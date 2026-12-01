@@ -71,7 +71,7 @@ theorem sourcePrefix_stopped_freshFirstLane_eq (adversary : Adversary) (q : ℕ)
   have heq (adv : Adversary) :
       Pr{let x ← Deciding.sourcePrefixExecution adv key}[(FreshPrefixFirstLaneEvent key) x] =
         Pr{let x ← Deciding.sourcePrefixExecution adv key}[event x] := by
-    apply probEvent_congr' (fun result hresult => ?_) rfl
+    refine prEvent_congr_of_support _ _ _ fun result hresult => ?_
     exact ⟨fun h => ⟨h, sourcePrefix_freshAccepted_active adv key hkey result hresult h.2⟩, And.left⟩
   rw [heq, heq]
   exact sourcePrefix_stopped_event_eq adversary q hbound key hkey event (fun _ h => h.2)

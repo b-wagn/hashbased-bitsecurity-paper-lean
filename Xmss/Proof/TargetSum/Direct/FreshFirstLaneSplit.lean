@@ -12,7 +12,6 @@ value. The encoding collision is paid by the source's acceptance credit. -/
 open OracleComp OracleSpec ENNReal
 open scoped Classical
 
-set_option backward.isDefEq.respectTransparency false
 
 open Xmss.Generic
 
@@ -93,7 +92,7 @@ theorem freshSourceEncodingProbability_le_source_credit (adversary : Adversary) 
           simp only [mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hpair
           obtain ⟨key, hkey, prefixResult, hprefix, rfl⟩ := hpair
           exact sourcePrefixFinish_fresh_encoding_probability_le adversary key hkey prefixResult hprefix hfresh
-        · simp only [hfresh, false_and, probEvent_False]
+        · simp only [hfresh, false_and, prEvent_false]
           exact zero_le
       · rw [(prEvent_eq_zero_of_not_mem_support _) hpair, zero_mul, zero_mul]
     _ = Pr{let result ← Deciding.sourcePrefixProgram adversary}[HasAcceptedEncoding result.1.secretKey.parameter result.2.2.1.1.1] * rate := by

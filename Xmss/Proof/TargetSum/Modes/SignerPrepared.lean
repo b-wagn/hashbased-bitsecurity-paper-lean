@@ -7,8 +7,6 @@ the complete counted game, including before key generation. -/
 
 open OracleComp OracleSpec
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.TargetSum.Modes
@@ -34,8 +32,8 @@ theorem signer_adversaryPhase_hashQueryBound_after_initial_preparation
   apply hbound (decide (SigningTranscript.Valid log ∧ ¬SigningTranscript.Contains log forgery) &&
     verification.1, charged)
   simp only [SUFCMA.notion, RandomOracleModel.run]
-  rw [← AdversaryBridge.romImpl_eq, mem_support_iff_of_evalDist_eq
-    (Seeded.evalDist_presample_computation _ preparation ∅), mem_support_bind_iff]
+  rw [← AdversaryBridge.romImpl_eq, support_eq_of_evalDistEq
+    (Seeded.evalDistEq_presample_computation _ preparation ∅), mem_support_bind_iff]
   refine ⟨prepared, hprepared, ?_⟩
   rw [gameCounted_signer_eq, StateT.run'_eq, support_map]
   refine ⟨((decide (SigningTranscript.Valid log ∧ ¬SigningTranscript.Contains log forgery) &&

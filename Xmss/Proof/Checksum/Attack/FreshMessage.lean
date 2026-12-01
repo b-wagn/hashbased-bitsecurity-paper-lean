@@ -18,7 +18,6 @@ probability `2^-128`. -/
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 1000
 
 open Xmss.Generic
@@ -109,17 +108,8 @@ theorem fresh_referenceRest_run (publicKey : PublicKey) (secretKey : Generic.Sec
 /-- A lower bound on an event after a bind, from a lower bound after every result. -/
 theorem le_probEvent_bind_of_forall {α β : Type} (mx : ProbComp α) (f : α → ProbComp β)
     (event : β → Prop) (bound : ℝ≥0∞) (h : ∀ x ∈ support mx, bound ≤ Pr{let y ← f x}[event y]) :
-    bound ≤ Pr{let x ← mx >>= f}[event x] := by
-  rw [OracleComp.prEvent_bind_eq_tsum]
-  have hmass : ∑' x, Pr{let y ← mx}[y = x] = 1 := OracleComp.tsum_prEvent_eq_one (by simp)
-  calc
-    bound = ∑' x, Pr{let y ← mx}[y = x] * bound := by rw [ENNReal.tsum_mul_right, hmass, one_mul]
-    _ ≤ _ := by
-      apply ENNReal.tsum_le_tsum
-      intro x
-      by_cases hx : x ∈ support mx
-      · exact mul_le_mul' le_rfl (h x hx)
-      · simp [(prEvent_eq_zero_of_not_mem_support _) hx]
+    bound ≤ Pr{let x ← mx >>= f}[event x] :=
+  le_prEvent_bind_of_forall_le_of_support mx (OracleComp.prEvent_true_eq_one _) f event h
 
 /-- A computation that does not query `target` leaves its cache entry unchanged. -/
 theorem cache_eq_of_zero_query_bound {α : Type} (computation : OracleComp HashSpec α)
@@ -361,7 +351,9 @@ theorem freshVerification_lower
           ← ENNReal.tsum_mul_right, ← ENNReal.tsum_add]
         apply tsum_congr
         intro output
-        by_cases h : output = honest start <;> simp [h]
+        by_cases h : output = honest start
+        · simp only [h, ↓reduceIte, mul_one, ne_eq, not_true_eq_false, zero_mul, add_zero]
+        · simp only [h, ↓reduceIte, mul_zero, ne_eq, not_false_eq_true, mul_one, zero_add]
 
 
 /-! ### The advantage of the fresh-message adversary -/
@@ -407,7 +399,7 @@ theorem fresh_reference_advantage_lower :
     (127 / 128 : ℝ≥0∞) * freshPathLower ≤ forgeAdvantage precomputedScheme freshAdversary := by
   let lower : ℝ≥0∞ := (127 / 128) * freshPathLower
   let keys := (simulateQ romImpl precomputedScheme.keygen).run ∅
-  have hmass : ∑' keyResult, Pr{let x ← keys}[x = keyResult] = 1 := OracleComp.tsum_prEvent_eq_one (by simp)
+  have hmass : ∑' keyResult, Pr{let x ← keys}[x = keyResult] = 1 := OracleComp.tsum_prEvent_eq_one keys
   rw [forgeAdvantage_eq_gameWithCache]
   unfold gameWithCache gameCore
   rw [simulateQ_bind, StateT.run_bind, OracleComp.prEvent_bind_eq_tsum]
@@ -476,7 +468,7 @@ theorem oneRequest_seeded_advantage_eq_reference
     forgeAdvantage Seeded.scheme (oneRequestAdversary finish) =
       forgeAdvantage precomputedScheme (oneRequestAdversary finish) := by
   unfold forgeAdvantage
-  apply probOutput_congr rfl
+  refine (EvalDistEq.of_evalDist_eq ?_).prEvent_eq (· = true)
   calc
     _ = evalDist (Seeded.independentTableGame (oneRequestAdversary finish)) :=
       Seeded.evalDist_deterministic_eq_table_of_direct_zero _ (oneRequest_direct_zero finish)

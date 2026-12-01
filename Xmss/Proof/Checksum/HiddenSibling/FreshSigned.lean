@@ -6,8 +6,6 @@ import Xmss.Proof.Generic.Direct.SourcePrefixProbability
 open OracleComp OracleSpec ENNReal
 open Xmss.Generic
 
-set_option backward.isDefEq.respectTransparency false
-
 namespace Xmss.Checksum.HiddenSibling
 
 open Generic.Deciding Generic.CappedExecution
@@ -30,8 +28,7 @@ theorem freshHonestGuess_probability_le (adversary : Generic.Adversary)
       sample.1.1.secretKey.parameter sample.1.2.2.2.toSigningLog sample.1.2.1.epoch
   calc
     _ ≤ Pr{let sample ← sourceSampledPrefixProgram adversary}[equalDigest sample ∨ SourceFreshGuess sample] := by
-      apply prEvent_mono
-      intro sample _ hguess
+      refine prEvent_mono _ _ _ fun sample hguess => ?_
       by_cases heq : sample.2 = referenceDigest sample.1.2.2.1.1.1 sample.1.1.secretKey.parameter
           sample.1.2.2.2.toSigningLog sample.1.2.1.epoch
       · exact Or.inl ⟨hguess.1, heq⟩
@@ -84,8 +81,7 @@ theorem fresh_signed_verification_probability_le (adversary : Generic.Adversary)
       refine hbound.trans (le_of_eq ?_)
       congr 1
       rw [prEvent_map]
-      apply probEvent_congr' _ rfl
-      intro digest _
+      refine prEvent_congr _ _ _ fun digest => ?_
       have hle : before.1.cache ≤ before.2.2.1.1.1 :=
         xmssRom_cache_le _ before.1.cache _ hphase
       change before.2.1.signature.chainValue (freshChain signed digest) =

@@ -81,14 +81,12 @@ theorem sourcePrefixProgram_signingActivity_probability_le (adversary : Adversar
         rw [OracleComp.tsum_prEvent_map_mul]
       _ = _ := by
         unfold expectedSigningRequests
-        apply tsum_congr
-        intro keyResult
-        rw [probOutput_congr rfl CappedExecution.evalDist_materializedTrajectoryGlobalChainKeygen_eq_cappedKeygen]
+        refine tsum_congr fun keyResult => ?_
+        rw [CappedExecution.evalDist_materializedTrajectoryGlobalChainKeygen_eq_cappedKeygen.prEvent_eq
+          (· = keyResult)]
   unfold Deciding.sourcePrefixProgram
   rw [OracleComp.prEvent_bind_eq_tsum, ← hmean]
-  apply ENNReal.tsum_le_tsum
-  intro key
-  apply mul_le_mul' le_rfl
+  refine tsum_le_tsum fun key => mul_le_mul' le_rfl ?_
   simp only [bind_pure_comp, prEvent_map, Function.comp_def]
   simpa only [credit, Keygen.materializeCachedKeyResult, CappedExecution.ProgrammedGlobalChainKeygenView.keyResult,
     Keygen.materializePrecomputation, Generic.Keygen.precomputedSecretKey] using sourcePrefix_signingActivity_probability_le adversary key

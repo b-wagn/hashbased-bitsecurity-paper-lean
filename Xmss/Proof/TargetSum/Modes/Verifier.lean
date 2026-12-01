@@ -107,9 +107,7 @@ theorem verifierPayoff_eq_zero_of_over_budget
     (hover : q < charged + Direct.verifierQueryBound) :
     verifierPayoff publicKey ((forgery, log), cache') = 0 := by
   unfold verifierPayoff
-  rw [← probEvent_eq_eq_probOutput]
-  apply probEvent_eq_zero
-  intro result hresult htrue
+  refine prEvent_eq_zero_of_forall_mem_support _ _ fun result hresult htrue => ?_
   simp only [simulateQ_bind, StateT.run'_bind', mem_support_bind_iff] at hresult
   obtain ⟨verification, hverification, hfinal⟩ := hresult
   simp only [simulateQ_pure, StateT.run'_eq, StateT.run_pure, map_pure,
