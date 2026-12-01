@@ -130,7 +130,7 @@ theorem Merkle.rootTree_queryBound_leafAddress
     unfold TreeCovers Merkle.rootNode
     constructor
     · simp
-    · simp [lifetime]
+    · simpa [lifetime] using targetLeafIndex.isLt
   simpa [hcover] using hbound
 
 /-- A supported root-tree execution from an empty cache contains at most one input at each leaf address. -/
@@ -227,7 +227,7 @@ theorem Merkle.rootTree_queryBound_chainAddress
     unfold TreeCovers Merkle.rootNode
     constructor
     · simp
-    · simp [lifetime]
+    · simpa [lifetime] using targetLeafIndex.isLt
   simpa [hcover] using hbound
 
 /-- A supported root-tree execution from an empty cache contains at most one input at each chain-step address. -/

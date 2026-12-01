@@ -21,7 +21,7 @@ omit [Code] in
 theorem probEvent_seedHitLog_le (inputs : List HashInput) :
     Pr{let x ← sampleMasterSeed}[(SeedHitLog inputs) x] ≤ inputs.length / ((2 ^ 256 : Nat) : ℝ≥0∞) := by
   induction inputs with
-  | nil => simp [SeedHitLog]
+  | nil => unfold SeedHitLog; simp
   | cons input inputs ih =>
       have hevent : SeedHitLog (input :: inputs) = fun seed =>
           SeedHit input seed ∨ SeedHitLog inputs seed := by

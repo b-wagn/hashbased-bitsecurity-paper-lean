@@ -81,7 +81,11 @@ inductive QueryKind where
   | signer
   /-- `q_Verify`: the hash queries of the verification of the forgery. -/
   | verifier
-deriving DecidableEq, Fintype, Repr
+deriving DecidableEq, Repr
+
+instance : Fintype QueryKind where
+  elems := {.sign, .hash, .keygen, .signer, .verifier}
+  complete kind := by cases kind <;> simp
 
 /-- A count per kind of query. -/
 abbrev QueryCounts := QueryKind → ℕ
@@ -111,7 +115,7 @@ abbrev CountedRun (spec : OracleSpec ι) (Msg Sig : Type) (L : ℕ) : Type → T
 def countedSigningOracle (cost : spec.Domain → ℕ)
     (scheme : EpochBasedSignature spec PK SK Msg Sig L) (sk : SK) :
     QueryImpl (SigningSpec Msg Sig L) (CountedRun spec Msg Sig L) :=
-  fun request => do
+  ⟨fun request => do
     AddWriterT.addTell (QueryCounts.single .sign 1)
     let signed ← liftM (get : StateT (QueryLog (SigningSpec Msg Sig L)) (OracleComp spec) _)
     if SigningTranscript.Signed signed request.epoch then
@@ -122,7 +126,7 @@ def countedSigningOracle (cost : spec.Domain → ℕ)
       AddWriterT.addTell signerCounts
       liftM (set (signed ++ [⟨request, answer⟩]) :
         StateT (QueryLog (SigningSpec Msg Sig L)) (OracleComp spec) Unit)
-      return answer
+      return answer⟩
 
 /-- Generate keys, run the adversary, and check freshness and verification; return win and counts. -/
 def experiment (Fresh : QueryLog (SigningSpec Msg Sig L) → Forgery Msg Sig L → Prop)

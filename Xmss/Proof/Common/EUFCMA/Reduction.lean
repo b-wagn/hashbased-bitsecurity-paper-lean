@@ -138,9 +138,7 @@ theorem advantage_le_strong (mode : CountingMode)
     (notion mode).advantage scheme adversary ≤ (SUFCMA.notion mode).advantage scheme adversary := by
   unfold SecurityNotion.advantage
   rw [experiment_eq_map_recordedExperiment, strong_experiment_eq_map_recordedExperiment, prEvent_map, prEvent_map]
-  apply probEvent_mono''
-  intro outcome hwin
-  exact outcome.strongWin_of_standardWin hwin
+  exact prEvent_mono _ _ _ fun outcome hwin => outcome.strongWin_of_standardWin hwin
 
 theorem security_of_strong (mode : CountingMode)
     (scheme : EpochBasedSignature (RandomOracleModel.World Input Output) PK SK Msg Sig L) (bits : ℕ)

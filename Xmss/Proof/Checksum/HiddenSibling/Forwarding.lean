@@ -34,11 +34,11 @@ def NoSignQueries (adversary : Adversary) : Prop :=
 
 /-- Forward private sampling and hash queries. -/
 def forwardWorld : QueryImpl OracleWorld (OracleComp OracleWorld) :=
-  fun input => liftM (OracleWorld.query input)
+  ⟨fun input => liftM (OracleWorld.query input)⟩
 
 /-- Answer every signing request by `none`. -/
 def refuseSigning : QueryImpl SigningSpec (OracleComp OracleWorld) :=
-  fun _ => pure none
+  ⟨fun _ => pure none⟩
 
 /-- Forward private sampling and hash queries; answer a signing request, which a program without
 signing requests never makes, by `none`. -/

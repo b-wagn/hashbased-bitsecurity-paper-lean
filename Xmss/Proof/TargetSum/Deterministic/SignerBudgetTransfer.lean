@@ -17,10 +17,10 @@ open DeterministicSigning
 
 attribute [local irreducible] Seeded.tableSign
 
-noncomputable def twiceHashQuery : QueryImpl HashSpec (OracleComp HashSpec) := fun input => do
+noncomputable def twiceHashQuery : QueryImpl HashSpec (OracleComp HashSpec) := ⟨fun input => do
   let answer ← liftM (HashSpec.query input)
   let _ ← liftM (HashSpec.query input)
-  pure answer
+  pure answer⟩
 
 noncomputable def twiceHashQueries {α : Type} (computation : OracleComp HashSpec α) :
     OracleComp HashSpec α := simulateQ twiceHashQuery computation

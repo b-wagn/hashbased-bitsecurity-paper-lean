@@ -36,7 +36,7 @@ theorem atHashAddress_tweakableHashInput_iff (parameter : PublicParameter)
       (tweakableHashInput parameter calledDomain payload) ↔
       calledDomain = targetDomain := by
   have hprefix : (tweakBytes calledDomain ++ bytesLE 16 parameter).length = 25 := by
-    simp [tweakBytes]
+    simp [tweakBytes, length_bytesLE 16 parameter]
   rw [AtHashAddress, tweakableHashInput,
     List.take_append_of_le_length (by omega : 25 ≤
       (tweakBytes calledDomain ++ bytesLE 16 parameter).length)]

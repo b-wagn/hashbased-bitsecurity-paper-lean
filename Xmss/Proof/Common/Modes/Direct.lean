@@ -67,13 +67,11 @@ theorem impl_direct_eq (cost : spec.Domain → ℕ)
       signingOracleCounted (fun _ => 0) 0 scheme sk =
     (QueryImpl.ofLift spec (WriterT (QueryLog (SigningSpec Msg Sig L)) (OracleComp spec)) +
         signingOracle scheme sk).withAddCost (fun | .inl input => cost input | .inr _ => 0) := by
-  funext t
+  ext t
   rcases t with t | request
   · simp only [QueryImpl.add_apply_inl, QueryImpl.withAddCost_apply]
-    rfl
   · simp only [QueryImpl.add_apply_inr, QueryImpl.withAddCost_apply, signingOracleCounted_zero,
       addTell_zero, pure_bind]
-    rfl
 
 /-- The counted game of the direct mode is the legacy direct game. -/
 theorem gameCounted_direct_eq [DecidableEq Msg] [DecidableEq Sig] (cost : spec.Domain → ℕ)

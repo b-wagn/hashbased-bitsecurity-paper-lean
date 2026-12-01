@@ -21,9 +21,9 @@ noncomputable def actionTracedStateImpl
     (fragment : (input : spec.Domain) → spec.Range input →
       AttackerActionTrace) :
     QueryImpl spec (StateT (σ × AttackerActionTrace) ProbComp) :=
-  fun input => StateT.mk fun state => do
+  ⟨fun input => StateT.mk fun state => do
     let result ← (impl input).run state.1
-    pure (result.1, (result.2, state.2 ++ fragment input result.1))
+    pure (result.1, (result.2, state.2 ++ fragment input result.1))⟩
 
 noncomputable def sourceDirectTracedMappedAdversaryImpl
     (publicKey : PublicKey) (secretKey : SecretKey) :
@@ -41,12 +41,12 @@ noncomputable abbrev sourceDirectTracedHashVerifierImpl
 
 noncomputable def sourceDirectTracedVerifierImpl :
     QueryImpl OracleWorld (StateT SourceTracedState ProbComp) :=
-  fun input =>
+  ⟨fun input =>
     match input with
     | .inl n => StateT.mk fun state =>
         (fun result => (result.1, (result.2, state.2))) <$>
           (romImpl (.inl n)).run state.1
-    | .inr hashInput => sourceDirectTracedHashVerifierImpl hashInput
+    | .inr hashInput => sourceDirectTracedHashVerifierImpl hashInput⟩
 
 theorem sourceDirectTracedVerifierImpl_query_run_eq
     (input : OracleWorld.Domain)

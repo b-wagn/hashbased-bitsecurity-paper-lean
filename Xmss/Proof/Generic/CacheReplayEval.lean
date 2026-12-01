@@ -17,7 +17,7 @@ def answer (cache : QueryCache HashSpec) (input : HashInput) : Digest :=
   (cache input).getD 0
 
 def answerFn (cache : QueryCache HashSpec) : QueryImpl HashSpec Id :=
-  fun input => answer cache input
+  ⟨fun input => answer cache input⟩
 
 omit [Code] in
 @[simp]

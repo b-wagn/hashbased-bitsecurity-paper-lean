@@ -45,7 +45,7 @@ by a fixed value and the state stands still. -/
 noncomputable def stalled (impl : QueryImpl spec (StateT (σ × Bool) ProbComp))
     (Frozen : σ → Prop) (stall : (t : spec.Domain) → spec.Range t) :
     QueryImpl spec (StateT (σ × Bool) ProbComp) :=
-  fun t p => if Frozen p.1 then pure (stall t, p) else impl t p
+  ⟨fun t p => if Frozen p.1 then pure (stall t, p) else impl t p⟩
 
 open scoped Classical in
 theorem stalled_run_of_frozen (impl : QueryImpl spec (StateT (σ × Bool) ProbComp))

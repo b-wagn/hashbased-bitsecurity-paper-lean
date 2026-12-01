@@ -230,7 +230,7 @@ returns the cached answer and leaves the state, a miss draws and installs — so
 is `SplitPrefix.recorder` and not merely something with its law. -/
 noncomputable def recorderOf (leftKeep rightKeep : Bytes → σ → Prop) :
     QueryImpl OracleWorld (StateT (StateOf σ) ProbComp) :=
-  fun queried state =>
+  ⟨fun queried state =>
     match queried with
     | Sum.inl coin => do
         let value ← ($ᵗ (OracleWorld.Range (Sum.inl coin)) : ProbComp _)
@@ -244,7 +244,7 @@ noncomputable def recorderOf (leftKeep rightKeep : Bytes → σ → Prop) :
             (fun answer => (answer,
               (CacheView.update state.1 input answer,
                 appendedOf leftKeep rightKeep input state answer))) <$>
-              ($ᵗ HashOutput : ProbComp _)
+              ($ᵗ HashOutput : ProbComp _)⟩
 
 open scoped Classical in
 theorem recorderOf_run_inl (leftKeep rightKeep : Bytes → σ → Prop) (coin : unifSpec.Domain)
@@ -497,12 +497,12 @@ open scoped Classical in
 /-- The recorder, with the view told about each hash query before it is answered. -/
 noncomputable def noticingRecorderOf (leftKeep rightKeep : Bytes → σ → Prop) :
     QueryImpl OracleWorld (StateT (StateOf σ) ProbComp) :=
-  fun queried state =>
+  ⟨fun queried state =>
     match queried with
     | Sum.inl coin => ((recorderOf leftKeep rightKeep) (Sum.inl coin)).run state
     | Sum.inr input =>
         ((recorderOf leftKeep rightKeep) (Sum.inr input)).run
-          (CacheView.onQuery state.1 input, state.2)
+          (CacheView.onQuery state.1 input, state.2)⟩
 
 open scoped Classical in
 theorem noticingRecorderOf_run_inl (leftKeep rightKeep : Bytes → σ → Prop)

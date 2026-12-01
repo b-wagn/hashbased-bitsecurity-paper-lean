@@ -103,7 +103,7 @@ def charge {α : Type} (cost : spec.Domain → ℕ) (computation : OracleComp sp
 def signingOracle (scheme : EpochBasedSignature spec PK SK Msg Sig L) (sk : SK) :
     QueryImpl (SigningSpec Msg Sig L)
       (WriterT (QueryLog (SigningSpec Msg Sig L)) (OracleComp spec)) :=
-  QueryImpl.withLogging fun request => scheme.sign sk request.epoch request.message
+  QueryImpl.withLogging ⟨fun request => scheme.sign sk request.epoch request.message⟩
 
 /-- The monad of the adversary's run in `gameCounted`: the charged units, the signing log, and
 the ambient oracles. -/
@@ -115,12 +115,12 @@ queries by `signerCost` and `requestCost` units per request. -/
 def signingOracleCounted (signerCost : spec.Domain → ℕ) (requestCost : ℕ)
     (scheme : EpochBasedSignature spec PK SK Msg Sig L) (sk : SK) :
     QueryImpl (SigningSpec Msg Sig L) (ChargedRun spec Msg Sig L) :=
-  fun request => do
+  ⟨fun request => do
     let (answer, charged) ← liftM (charge signerCost (scheme.sign sk request.epoch request.message))
     AddWriterT.addTell (M := WriterT (QueryLog (SigningSpec Msg Sig L)) (OracleComp spec))
       (requestCost + charged)
     liftM (tell [⟨request, answer⟩] : WriterT (QueryLog (SigningSpec Msg Sig L)) (OracleComp spec) Unit)
-    return answer
+    return answer⟩
 
 end Xmss.Unforgeability
 

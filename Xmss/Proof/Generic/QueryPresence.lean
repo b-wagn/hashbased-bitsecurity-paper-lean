@@ -134,7 +134,7 @@ theorem rootTree_leaf_query_cached
   · unfold TreeCovers Merkle.rootNode
     constructor
     · simp
-    · simp [lifetime]
+    · simpa [lifetime] using leafIndex.isLt
   · exact hmem
   · exact le_rfl
 
@@ -258,7 +258,7 @@ theorem rootTree_oneTimePublicKey_eq_in_largerCache
   · unfold TreeCovers Merkle.rootNode
     constructor
     · simp
-    · simp [lifetime]
+    · simpa [lifetime] using leafIndex.isLt
   · exact hmem
   · exact hle
 

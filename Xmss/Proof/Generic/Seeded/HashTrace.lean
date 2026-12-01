@@ -7,8 +7,6 @@ namespace Xmss.Generic.Seeded
 
 variable [Code]
 
-set_option backward.isDefEq.respectTransparency false
-
 def prependHash (input : OracleWorld.Domain) (inputs : List HashInput) : List HashInput :=
   match input with
   | .inl _ => inputs
@@ -55,10 +53,9 @@ theorem probOutput_stopBefore_none {α : Type} (bad : HashInput → Prop) [Decid
       rw [stopBefore_query_bind, traceHashes_query_bind]
       by_cases hbad : hashBad bad input
       · rw [if_pos hbad, run'_query_bind]
-        simp [bind_pure_comp, simulateQ_map, StateT.run'_eq, StateT.run_map]
-        intro a b answer cache' _ a' inputs cache'' _ _ hb
-        rw [← hb, traceHits_prepend]
-        exact Or.inl hbad
+        simp [bind_pure_comp, simulateQ_map, StateT.run'_eq, StateT.run_map, traceHits_prepend,
+          hbad]
+        rw [← map_bind (f := fun _ => True), OracleComp.prEvent_true_eq_one]
       · rw [if_neg hbad, run'_query_bind, run'_query_bind]
         simp only [OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_bind_eq_tsum]
         apply tsum_congr

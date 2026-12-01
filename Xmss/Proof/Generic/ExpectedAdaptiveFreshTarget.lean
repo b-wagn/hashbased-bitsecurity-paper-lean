@@ -10,7 +10,7 @@ variable [Code]
 
 open OracleSpec
 
-noncomputable local instance : IsUniformSpec HashSpec :=
+noncomputable local instance : UniformAnswerMeasure HashSpec :=
   UniformAnswerMeasure.ofFiniteNonempty _
 
 def IsRelevantHashQuery (relevant : HashInput → Prop) : OracleWorld.Domain → Prop
@@ -39,7 +39,7 @@ theorem mixed_adaptive_output_fresh_relevant_hit_from_cache_le_expected
   | pure value =>
       refine le_of_eq_of_le (b := 0) ?_ zero_le
       rw [simulateQ_pure]
-      refine probEvent_eq_zero fun result hresult hhit => ?_
+      refine prEvent_eq_zero_of_forall_mem_support _ _ fun result hresult hhit => ?_
       change result ∈ support (pure (value, cache) : ProbComp _) at hresult
       rw [support_pure, Set.mem_singleton_iff] at hresult
       subst result
@@ -53,8 +53,7 @@ theorem mixed_adaptive_output_fresh_relevant_hit_from_cache_le_expected
               (liftM (OracleWorld.query (.inl uniformIndex)) >>= next)).run cache =
             ((unifSpec.query uniformIndex : ProbComp _) >>= fun sampled =>
               (simulateQ romImpl (next sampled)).run cache) := by
-          simp [StateT.run_bind, romImpl, unifFwdImpl,
-            QueryImpl.liftTarget_apply, HasQuery.toQueryImpl_apply]
+          simp [StateT.run_bind, romImpl, unifFwdImpl, QueryImpl.liftTarget_apply]
         have hcount :
             expectedSimulatedQueryCount romImpl (IsRelevantHashQuery relevant)
                 (liftM (OracleWorld.query (.inl uniformIndex)) >>= next) cache =
@@ -103,9 +102,8 @@ theorem mixed_adaptive_output_fresh_relevant_hit_from_cache_le_expected
                   pure ((show OracleWorld.Range (.inr hashInput) from output), cache) := by
               change (randomOracle (spec := HashSpec) hashInput).run cache = _
               rw [QueryImpl.withCaching_run_some _ houtput]
-              simp
             rw [hhandler, OracleComp.tsum_prEvent_pure_mul]
-            convert rfl
+            exact congrArg₂ (· + ·) (if_congr Iff.rfl rfl rfl) rfl
           rw [hrun, hcount]
           by_cases hrelevant : relevant hashInput
           · simp only [hrelevant, if_true]
@@ -149,7 +147,7 @@ theorem mixed_adaptive_output_fresh_relevant_hit_from_cache_le_expected
               rw [QueryImpl.withCaching_run_none _ hnone]
               simp [uniformSampleImpl]
             rw [hhandler, OracleComp.tsum_prEvent_map_mul]
-            convert rfl
+            exact congrArg₂ (· + ·) (if_congr Iff.rfl rfl rfl) rfl
           rw [hrun, OracleComp.prEvent_bind_eq_tsum]
           by_cases hrelevant : relevant hashInput
           · have hrest : ∀ output : Digest,
@@ -172,7 +170,7 @@ theorem mixed_adaptive_output_fresh_relevant_hit_from_cache_le_expected
                       result.2 input = some candidateOutput ∧
                         (cache.cacheQuery hashInput output) input = none ∧
                         relevant input ∧ candidateOutput = target input] := by
-                    apply prEvent_mono
+                    apply prEvent_mono_of_support
                     intro result hresult
                     rintro ⟨input, candidateOutput, hfinal, hinitial,
                       hinputRelevant, htarget⟩
@@ -238,7 +236,7 @@ theorem mixed_adaptive_output_fresh_relevant_hit_from_cache_le_expected
                     expectedSimulatedQueryCount romImpl
                       (IsRelevantHashQuery relevant) (next output)
                         (cache.cacheQuery hashInput output)) / digestCard := by
-                simp [div_eq_mul_inv, add_mul]
+                rw [ENNReal.add_div, one_div]
               _ = expectedSimulatedQueryCount romImpl
                     (IsRelevantHashQuery relevant)
                     (liftM (OracleWorld.query (.inr hashInput)) >>= next) cache /
@@ -263,7 +261,7 @@ theorem mixed_adaptive_output_fresh_relevant_hit_from_cache_le_expected
                       result.2 input = some candidateOutput ∧
                         (cache.cacheQuery hashInput output) input = none ∧
                         relevant input ∧ candidateOutput = target input] := by
-                    apply prEvent_mono
+                    apply prEvent_mono_of_support
                     intro result _hresult
                     rintro ⟨input, candidateOutput, hfinal, hinitial,
                       hinputRelevant, htarget⟩
@@ -323,7 +321,7 @@ theorem mixed_adaptiveFreshDigestCollisionWith_le_expected_moved
         Pr{let result ← experiment}[∃ input output,
           result.2 input = some output ∧ cache input = none ∧
             targetInput input ≠ input ∧ output = target input] := by
-      apply prEvent_mono
+      apply prEvent_mono_of_support
       intro result hresult hresultWin
       obtain ⟨input, output, targetOutput, houtput, hfresh, htarget, hcollision⟩ :=
         hwin result hresult hresultWin

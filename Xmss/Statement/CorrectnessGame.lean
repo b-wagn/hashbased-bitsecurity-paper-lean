@@ -25,7 +25,7 @@ abbrev Run (spec : OracleSpec ι) (Msg Sig : Type) (L : ℕ) : Type → Type :=
 verification failure. At a repeated epoch, return `none` without changing the record or flag. -/
 def signingOracle (scheme : EpochBasedSignature spec PK SK Msg Sig L) (pk : PK) (sk : SK) :
     QueryImpl (SigningSpec Msg Sig L) (Run spec Msg Sig L) :=
-  fun request => do
+  ⟨fun request => do
     AddWriterT.addTell 1
     let (signed, failed) ←
       liftM (get : StateT (QueryLog (SigningSpec Msg Sig L) × Bool) (OracleComp spec) _)
@@ -38,7 +38,7 @@ def signingOracle (scheme : EpochBasedSignature spec PK SK Msg Sig L) (pk : PK) 
         | some signature => scheme.verify pk request.epoch request.message signature)
       liftM (set (signed ++ [⟨request, answer⟩], failed || !verified) :
         StateT (QueryLog (SigningSpec Msg Sig L) × Bool) (OracleComp spec) Unit)
-      return answer
+      return answer⟩
 
 /-- Generate keys and run the adversary; return the failure flag and request count. -/
 def experiment (scheme : EpochBasedSignature spec PK SK Msg Sig L)

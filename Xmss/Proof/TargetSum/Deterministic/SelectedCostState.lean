@@ -17,7 +17,7 @@ namespace Xmss.TargetSum.Seeded
 variable [Code]
 
 noncomputable def selectedCostHash (selected : HashInput → Prop) [DecidablePred selected] :
-    QueryImpl HashSpec (StateT Seeded.CostState ProbComp) := fun input state => do
+    QueryImpl HashSpec (StateT Seeded.CostState ProbComp) := ⟨fun input state => do⟩
   let result ← (randomOracle input).run state.1
   pure (result.1, result.2, state.2 + if selected input then 1 else 0)
 

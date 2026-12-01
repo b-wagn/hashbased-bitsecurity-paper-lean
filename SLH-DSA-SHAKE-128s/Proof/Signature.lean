@@ -39,15 +39,18 @@ theorem XmssSignature.ext {left right : XmssSignature}
 
 @[simp] theorem Signature.toBytes_length (signature : Signature) :
     signature.toBytes.length = signatureBytes := by
-  simp [Signature.toBytes, signatureBytes, layers, totalHeight, subtreeHeight, forsTrees,
-    forsHeight, chains, messageDigits, checksumDigits, winternitzBits, n]
+  simp only [Signature.toBytes, List.length_append, length_bytesBE]
+  simp [signatureBytes, layers, totalHeight, subtreeHeight, forsTrees, forsHeight, chains,
+    messageDigits, checksumDigits, winternitzBits, n]
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem Signature.readDigest_bytesBE (value : Digest) :
     readDigest (bytesBE n value) 0 = value := by
   change BitVec 128 at value
-  simp only [readDigest, bytesBE, n, List.drop_zero, List.ofFn_succ, List.ofFn_zero,
+  show List.foldl (fun (value : BitVec 128) byte => value <<< 8 ||| BitVec.ofNat 128 byte.toNat) 0
+    ((bytesBE 16 value).drop 0 |>.take 16) = value
+  simp only [bytesBE, List.drop_zero, List.ofFn_succ, List.ofFn_zero,
     List.reverse_cons, List.reverse_nil, List.nil_append, List.cons_append,
     List.take_succ_cons, List.take_nil, List.foldl_cons, List.foldl_nil,
     UInt8.toNat_ofBitVec, Fin.val_zero, Fin.val_succ, Nat.reduceAdd, Nat.reduceMul]
@@ -56,7 +59,6 @@ theorem Signature.readDigest_bytesBE (value : Digest) :
     simp
   simp only [widen]
   clear widen
-  dsimp (config := { instances := true }) only [n, Digest] at *
   apply BitVec.eq_of_getLsbD_eq
   intro bit hbit
   interval_cases bit <;>

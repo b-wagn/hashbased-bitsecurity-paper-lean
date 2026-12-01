@@ -124,7 +124,9 @@ theorem findHash_failure_fresh (inputs : ℕ → HashInput) (accept : Digest →
           rw [OracleComp.prEvent_eq_tsum_ite, ← ENNReal.tsum_mul_right]
           apply tsum_congr
           intro output
-          by_cases haccept : accept output <;> simp [haccept]
+          by_cases haccept : accept output
+          · rw [ite_eq_right (not_not.mpr haccept), ite_eq_left haccept, zero_mul, mul_zero]
+          · rw [ite_eq_left haccept, ite_eq_right haccept]
         _ = _ := by rw [pow_succ]; ac_rfl
 
 omit [Code] in

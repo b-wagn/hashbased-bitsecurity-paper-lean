@@ -86,7 +86,7 @@ theorem idealSize_le (adversary : Adversary) (publicKey : PublicKey) :
 /-- The forwarded run as an implementation of the adversary's actions. -/
 noncomputable def idealImpl :
     QueryImpl (OracleWorld + SigningSpec) (StateT (QueryCache HashSpec) ProbComp) :=
-  fun input => simulateQ romImpl (forwardOnly input)
+  ⟨fun input => simulateQ romImpl (forwardOnly input)⟩
 
 theorem expectedWorldHash_forwardOnly_eq {α : Type}
     (computation : OracleComp (OracleWorld + SigningSpec) α) (cache : QueryCache HashSpec) :

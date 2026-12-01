@@ -18,7 +18,7 @@ open DeterministicSigning
 attribute [local irreducible] Seeded.tableSign Seeded.sampleRandomizerOutputs
 
 noncomputable def weightedCostHash (weight : Nat) :
-    QueryImpl HashSpec (StateT Seeded.CostState ProbComp) := fun input state => do
+    QueryImpl HashSpec (StateT Seeded.CostState ProbComp) := ⟨fun input state => do⟩
   let result ← (randomOracle input).run state.1
   return (result.1, result.2, state.2 + weight)
 

@@ -1,5 +1,6 @@
 import VCVio.OracleComp.QueryTracking.QueryBound
 import VCVio.OracleComp.ProbComp
+import VCVio.OracleComp.EvalDist.Sum
 
 open OracleSpec OracleComp ENNReal
 
@@ -151,7 +152,8 @@ theorem expectedSimulatedQueryCount_bind
             (continuation result.1) result.2 := by
   induction head using OracleComp.inductionOn generalizing initialState with
   | pure value =>
-      simp [simulateQ_pure, OracleComp.tsum_prEvent_pure_mul]
+      simp only [pure_bind, simulateQ_pure, StateT.run_pure, OracleComp.tsum_prEvent_pure_mul,
+        expectedSimulatedQueryCount_pure, zero_add]
   | query_bind input next ih =>
       rw [bind_assoc, expectedSimulatedQueryCount_query_bind,
         expectedSimulatedQueryCount_query_bind]
@@ -206,7 +208,8 @@ theorem expectedResource_le_initial_add_expectedSimulatedQueryCount
         expectedSimulatedQueryCount implementation predicate computation initialState := by
   induction computation using OracleComp.inductionOn generalizing initialState with
   | pure value =>
-      simp [simulateQ_pure, OracleComp.tsum_prEvent_pure_mul]
+      simp only [simulateQ_pure, StateT.run_pure, OracleComp.tsum_prEvent_pure_mul,
+        expectedSimulatedQueryCount_pure, add_zero, le_refl]
   | query_bind input next ih =>
       rw [simulateQ_bind, StateT.run_bind, simulateQ_query,
         OracleComp.tsum_prEvent_bind_mul]

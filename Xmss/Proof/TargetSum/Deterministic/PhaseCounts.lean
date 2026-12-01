@@ -25,7 +25,7 @@ def PhaseCounts.weighted (weight : Nat) (state : PhaseCounts) : Seeded.CostState
 
 noncomputable def phaseCountsImpl
     (signing : SignRequest → OracleComp OracleWorld (Option Generic.Signature)) :
-    QueryImpl (OracleWorld + SigningSpec) (StateT PhaseCounts ProbComp) := fun input state =>
+    QueryImpl (OracleWorld + SigningSpec) (StateT PhaseCounts ProbComp) := ⟨fun input state =>⟩
   match input with
   | .inl worldInput =>
       (fun result => (result.1, ⟨result.2, state.direct + Seeded.queryCost worldInput, state.signing⟩)) <$>

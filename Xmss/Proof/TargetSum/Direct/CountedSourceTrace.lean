@@ -60,7 +60,7 @@ noncomputable def countedSourceUpdate (secretKey : Generic.SecretKey)
     initial.attackerTrace ++ CappedExecution.attackerActionFragment input answer⟩
 
 noncomputable def countedSourceImpl (secretKey : Generic.SecretKey) :
-    QueryImpl (OracleWorld + SigningSpec) (StateT CountedSourceState ProbComp) := fun input state =>
+    QueryImpl (OracleWorld + SigningSpec) (StateT CountedSourceState ProbComp) := ⟨fun input state =>⟩
   (fun result => (result.1, countedSourceUpdate secretKey input state result.1 result.2)) <$>
     (referencePhaseCountsImpl secretKey input).run state.counts
 

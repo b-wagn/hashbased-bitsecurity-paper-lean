@@ -12,7 +12,7 @@ variable {Index : Type} [Fintype Index] [DecidableEq Index]
 
 noncomputable def hazardEnforcementImpl :
     QueryImpl (World Index) (StateT Nat (OracleComp (World Index))) :=
-  fun input fuel =>
+  ⟨fun input fuel =>
     match input with
     | .uniform n => do
         let output ← uniformQuery n
@@ -36,7 +36,7 @@ noncomputable def hazardEnforcementImpl :
             pure ((), remaining)
     | .reveal index => do
         let value ← revealQuery index
-        pure (value, fuel)
+        pure (value, fuel)⟩
 
 noncomputable def enforceHazardBound
     (fuel : Nat) (computation : OracleComp (World Index) α) :

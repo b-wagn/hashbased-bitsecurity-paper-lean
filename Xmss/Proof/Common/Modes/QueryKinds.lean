@@ -67,22 +67,19 @@ theorem hasClassicalSecurityBound_iff (Z : Finset QueryKind) (hZ : QueryKind.has
     intro adversary
     simp only [SecurityGame.advantage, SecurityNotion.advantage,
       notion_experiment_eq Z hZ scheme adversary, prEvent_map]
-    rfl
   have hbound : ∀ adversary q,
       (SUFCMA.lossyGame (PK := PK) (SK := SK)).HasQueryBound scheme Z adversary q ↔
         (notion (modeOf Z)).HasQueryBound scheme adversary q := by
     intro adversary q
     simp only [SecurityGame.HasQueryBound, SecurityNotion.HasQueryBound,
-      notion_experiment_eq Z hZ scheme adversary, probEvent_eq_one_iff, OracleComp.prFail_eq_zero,
-      true_and, support_map, Set.mem_image, forall_exists_index, and_imp,
+      notion_experiment_eq Z hZ scheme adversary, OracleComp.prEvent_eq_one_iff,
+      support_map, Set.mem_image, forall_exists_index, and_imp,
       forall_apply_eq_imp_iff₂]
   constructor
   · intro h q hq adversary hb
-    rw [← hadv]
-    exact h q hq adversary ((hbound adversary q).2 hb)
+    exact (hadv adversary).symm.trans_le (h q hq adversary ((hbound adversary q).2 hb))
   · intro h q hq adversary hb
-    rw [hadv]
-    exact h q hq adversary ((hbound adversary q).1 hb)
+    exact (hadv adversary).trans_le (h q hq adversary ((hbound adversary q).1 hb))
 
 
 theorem hasClassicalSecurityBits_iff (Z : Finset QueryKind) (hZ : QueryKind.hash ∈ Z)
@@ -96,22 +93,19 @@ theorem hasClassicalSecurityBits_iff (Z : Finset QueryKind) (hZ : QueryKind.hash
     intro adversary
     simp only [SecurityGame.advantage, SecurityNotion.advantage,
       notion_experiment_eq Z hZ scheme adversary, prEvent_map]
-    rfl
   have hbound : ∀ adversary q,
       (SUFCMA.lossyGame (PK := PK) (SK := SK)).HasQueryBound scheme Z adversary q ↔
         (notion (modeOf Z)).HasQueryBound scheme adversary q := by
     intro adversary q
     simp only [SecurityGame.HasQueryBound, SecurityNotion.HasQueryBound,
-      notion_experiment_eq Z hZ scheme adversary, probEvent_eq_one_iff, OracleComp.prFail_eq_zero,
-      true_and, support_map, Set.mem_image, forall_exists_index, and_imp,
+      notion_experiment_eq Z hZ scheme adversary, OracleComp.prEvent_eq_one_iff,
+      support_map, Set.mem_image, forall_exists_index, and_imp,
       forall_apply_eq_imp_iff₂]
   constructor
   · intro h q hq adversary hb
-    rw [← hadv]
-    exact h q hq adversary ((hbound adversary q).2 hb)
+    exact (hadv adversary).symm.trans_le (h q hq adversary ((hbound adversary q).2 hb))
   · intro h q hq adversary hb
-    rw [hadv]
-    exact h q hq adversary ((hbound adversary q).1 hb)
+    exact (hadv adversary).trans_le (h q hq adversary ((hbound adversary q).1 hb))
 
 /-- Exact bit security of the lossy game in mode `Z` is exact bit security of the
 per-mode notion. -/
@@ -155,22 +149,19 @@ theorem eufHasClassicalSecurityBound_iff (Z : Finset QueryKind) (hZ : QueryKind.
     intro adversary
     simp only [SecurityGame.advantage, SecurityNotion.advantage,
       eufNotion_experiment_eq Z hZ scheme adversary, prEvent_map]
-    rfl
   have hbound : ∀ adversary q,
       (EUFCMA.lossyGame (PK := PK) (SK := SK)).HasQueryBound scheme Z adversary q ↔
         (EUFCMA.notion (modeOf Z)).HasQueryBound scheme adversary q := by
     intro adversary q
     simp only [SecurityGame.HasQueryBound, SecurityNotion.HasQueryBound,
-      eufNotion_experiment_eq Z hZ scheme adversary, probEvent_eq_one_iff, OracleComp.prFail_eq_zero,
-      true_and, support_map, Set.mem_image, forall_exists_index, and_imp,
+      eufNotion_experiment_eq Z hZ scheme adversary, OracleComp.prEvent_eq_one_iff,
+      support_map, Set.mem_image, forall_exists_index, and_imp,
       forall_apply_eq_imp_iff₂]
   constructor
   · intro h q hq adversary hb
-    rw [← hadv]
-    exact h q hq adversary ((hbound adversary q).2 hb)
+    exact (hadv adversary).symm.trans_le (h q hq adversary ((hbound adversary q).2 hb))
   · intro h q hq adversary hb
-    rw [hadv]
-    exact h q hq adversary ((hbound adversary q).1 hb)
+    exact (hadv adversary).trans_le (h q hq adversary ((hbound adversary q).1 hb))
 
 
 theorem eufHasClassicalSecurityBits_iff (Z : Finset QueryKind) (hZ : QueryKind.hash ∈ Z)
@@ -184,22 +175,19 @@ theorem eufHasClassicalSecurityBits_iff (Z : Finset QueryKind) (hZ : QueryKind.h
     intro adversary
     simp only [SecurityGame.advantage, SecurityNotion.advantage,
       eufNotion_experiment_eq Z hZ scheme adversary, prEvent_map]
-    rfl
   have hbound : ∀ adversary q,
       (EUFCMA.lossyGame (PK := PK) (SK := SK)).HasQueryBound scheme Z adversary q ↔
         (EUFCMA.notion (modeOf Z)).HasQueryBound scheme adversary q := by
     intro adversary q
     simp only [SecurityGame.HasQueryBound, SecurityNotion.HasQueryBound,
-      eufNotion_experiment_eq Z hZ scheme adversary, probEvent_eq_one_iff, OracleComp.prFail_eq_zero,
-      true_and, support_map, Set.mem_image, forall_exists_index, and_imp,
+      eufNotion_experiment_eq Z hZ scheme adversary, OracleComp.prEvent_eq_one_iff,
+      support_map, Set.mem_image, forall_exists_index, and_imp,
       forall_apply_eq_imp_iff₂]
   constructor
   · intro h q hq adversary hb
-    rw [← hadv]
-    exact h q hq adversary ((hbound adversary q).2 hb)
+    exact (hadv adversary).symm.trans_le (h q hq adversary ((hbound adversary q).2 hb))
   · intro h q hq adversary hb
-    rw [hadv]
-    exact h q hq adversary ((hbound adversary q).1 hb)
+    exact (hadv adversary).trans_le (h q hq adversary ((hbound adversary q).1 hb))
 
 /-- Exact bit security of the lossy EUF-CMA game in mode `Z` is exact bit security of the
 per-mode notion. -/

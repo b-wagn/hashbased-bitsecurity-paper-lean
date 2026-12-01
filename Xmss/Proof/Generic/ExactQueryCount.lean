@@ -65,6 +65,7 @@ theorem withQueryLog {computation : OracleComp spec α} {count : Nat}
 
 omit [Code] in
 theorem liftComp_predicate
+    {index : Type} {spec : OracleSpec index}
     {superIndex : Type} {superSpec : OracleSpec superIndex}
     [inclusion : spec ⊂ₒ superSpec]
     {computation : OracleComp spec α} {count : Nat}

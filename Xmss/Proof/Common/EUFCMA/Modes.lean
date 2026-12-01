@@ -81,7 +81,6 @@ theorem advantage_eq_of_mode (m m' : CountingMode)
     (adversary : Adversary (RandomOracleModel.World Input Output) PK Msg Sig L) :
     (notion m).advantage scheme adversary = (notion m').advantage scheme adversary := by
   simp only [SecurityNotion.advantage, experiment_notion_eq, prEvent_map]
-  rfl
 
 /-- A query bound for a mode is a query bound for every mode charging less. -/
 theorem hasQueryBound_of_le {m m' : CountingMode} (h : m.Le m')
@@ -101,8 +100,8 @@ theorem hasClassicalSecurityBits_of_le {m m' : CountingMode} (h : m.Le m')
     (bits : ℕ) (hs : (notion m).HasClassicalSecurityBits scheme bits) :
     (notion m').HasClassicalSecurityBits scheme bits := by
   intro q hq adversary hb
-  rw [advantage_eq_of_mode m' m]
-  exact hs q hq adversary (hasQueryBound_of_le h scheme adversary q hb)
+  exact (advantage_eq_of_mode m' m scheme adversary).trans_le
+    (hs q hq adversary (hasQueryBound_of_le h scheme adversary q hb))
 
 /-- An attack on a mode is an attack on every mode charging less. -/
 theorem not_hasClassicalSecurityBits_of_le {m m' : CountingMode} (h : m.Le m')

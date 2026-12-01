@@ -74,7 +74,6 @@ theorem forgeAdvantage_eq_gameWithCache (scheme : Scheme SecretKey) (adversary :
     forgeAdvantage scheme adversary =
       Pr{let outcome ← gameWithCache scheme adversary}[outcome.1 = true] := by
   unfold forgeAdvantage gameWithCache
-  rw [StateT.run'_eq, ← probEvent_eq_eq_probOutput, prEvent_map]
-  rfl
+  rw [StateT.run'_eq, prEvent_map]
 
 end Xmss.Generic
