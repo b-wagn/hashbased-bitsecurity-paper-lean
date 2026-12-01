@@ -4,7 +4,7 @@ open Lake DSL
 package «xmss-security» where
   version := v!"0.1.0"
 
-require VCVio from git "https://github.com/Verified-zkEVM/VCVio.git" @ "cbd4144"
+require VCVio from git "https://github.com/Verified-zkEVM/VCVio.git" @ "bedea5ef31b17635590c18a11accaaf742a4239d"
 
 @[default_target]
 lean_lib Xmss
