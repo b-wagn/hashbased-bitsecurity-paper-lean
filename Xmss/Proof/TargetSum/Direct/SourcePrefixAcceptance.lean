@@ -35,7 +35,7 @@ theorem countedSource_accepted_probability_le {α : Type} (publicKey : PublicKey
   have hproject := countedSource_cache_projection publicKey secretKey computation (CountedSourceState.initial cache)
   have hprob := congrArg (fun run => Pr{let result ← run}[HasAcceptedEncoding secretKey.parameter result.2]) hproject
   rw [prEvent_map, CappedEncodingMonitor.cappedUnloggedMappedAdversary_simulateQ_run_eq_source] at hprob
-  simp only [Function.comp_def, CountedSourceState.initial] at hprob
+  simp only [CountedSourceState.initial] at hprob
   apply le_of_eq_of_le hprob
   apply (probEvent_hasAcceptedEncoding_le_expectedQueries secretKey.parameter _ cache hcache).trans
   apply mul_le_mul' le_rfl
@@ -108,7 +108,7 @@ theorem sourceCountedPrefix_accepted_probability_le (adversary : Adversary) :
       beta_reduce
       by_cases hkey : key ∈ support CappedExecution.trajectoryProgrammedGlobalChainKeygen
       · apply mul_le_mul' le_rfl
-        simp only [bind_pure_comp, prEvent_map, Function.comp_def, SourceCountedPrefixAccepted,
+        simp only [bind_pure_comp, prEvent_map, SourceCountedPrefixAccepted,
           sourceCountedPrefixExecution, credit, Keygen.materializeCachedKeyResult_publicKey,
           Keygen.materializeCachedKeyResult_secretKey, Keygen.materializeCachedKeyResult_cache,
           CappedExecution.ProgrammedGlobalChainKeygenView.keyResult, Keygen.materializePrecomputation_parameter]

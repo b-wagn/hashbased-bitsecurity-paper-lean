@@ -86,7 +86,7 @@ theorem sourcePrefixProgram_signingActivity_probability_le (adversary : Adversar
   unfold Deciding.sourcePrefixProgram
   rw [OracleComp.prEvent_bind_eq_tsum, ← hmean]
   refine tsum_le_tsum fun key => mul_le_mul' le_rfl ?_
-  simp only [bind_pure_comp, prEvent_map, Function.comp_def]
+  simp only [bind_pure_comp, prEvent_map]
   simpa only [credit, Keygen.materializeCachedKeyResult, CappedExecution.ProgrammedGlobalChainKeygenView.keyResult,
     Keygen.materializePrecomputation, Generic.Keygen.precomputedSecretKey] using sourcePrefix_signingActivity_probability_le adversary key
 

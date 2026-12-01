@@ -64,7 +64,7 @@ theorem freshMessage_strong_le_standard :
   simp only [bind_map_left, mem_support_bind_iff, support_pure, Set.mem_singleton_iff,
     bind_assoc, pure_bind] at hgame
   obtain ⟨keyResult, _, answer, _, choice, _, verified, _, rfl⟩ := hgame
-  simp only [Function.comp_apply, EUFCMA.CountedOutcome.strongResult,
+  simp only [EUFCMA.CountedOutcome.strongResult,
     EUFCMA.CountedOutcome.standardResult, Bool.and_eq_true, decide_eq_true_eq] at hwin ⊢
   exact ⟨⟨hwin.1.1, freshMessage_request_fresh answer choice⟩, hwin.2⟩
 

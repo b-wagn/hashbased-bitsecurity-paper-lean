@@ -63,7 +63,7 @@ theorem sourcePrefixProgram_freshAccepted_probability_le_expected (adversary : A
   intro key
   beta_reduce
   by_cases hkey : key ∈ support CappedExecution.trajectoryProgrammedGlobalChainKeygen
-  · simp only [bind_pure_comp, prEvent_map, Function.comp_def]
+  · simp only [bind_pure_comp, prEvent_map]
     simpa only [credit, Keygen.materializeCachedKeyResult_publicKey,
       Keygen.materializeCachedKeyResult_secretKey, Keygen.materializeCachedKeyResult_cache,
       CappedExecution.ProgrammedGlobalChainKeygenView.keyResult, Keygen.materializePrecomputation_parameter,

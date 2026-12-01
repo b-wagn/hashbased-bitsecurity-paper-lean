@@ -108,7 +108,7 @@ theorem marked_unsigned_add_sign_le {α : Type} (signCost budget : ℕ)
           (ih result.1 _ (h.2 result.1) (by omega) result.2)
       · rw [forwardMarked_sign_bind, simulateQ_map, StateT.run_map, prEvent_map]
         rw [prEvent_eq_zero_of_forall_mem_support _ _ (fun result _ hresult => by
-          simp only [Function.comp_def] at hresult
+          simp only at hresult
           omega), zero_add, expectedSimulatedQueryCount_query_bind]
         simp only [IsSignQuery, ite_true]
         have hnone : ∀ answer, (next answer).IsQueryBoundP IsSignQuery 0 := fun answer =>

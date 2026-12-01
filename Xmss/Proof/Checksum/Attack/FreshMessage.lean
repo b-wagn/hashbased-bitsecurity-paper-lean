@@ -278,7 +278,7 @@ theorem freshVerification_lower
       Pr{let result ← (simulateQ randomOracle (RandomOracle.hashPath inputs start treeHeight leaf)).run cache}[result.1 = honest (start + treeHeight)] := by
     intro leaf cache
     rw [hpath, simulateQ_map, StateT.run_map, prEvent_map, hroot]
-    simp [Function.comp_def]
+    simp
   by_cases hhonestEndpoints : endpoints = honestEndpoints
   · -- The honest leaf is cached, and the honest path leads to the root.
     obtain ⟨output, houtput, htarget⟩ := Attack.mutationReplayInputs_honest keyResult hkey leafIndex
@@ -353,7 +353,7 @@ theorem freshVerification_lower
         intro output
         by_cases h : output = honest start
         · simp only [h, ↓reduceIte, mul_one, ne_eq, not_true_eq_false, zero_mul, add_zero]
-        · simp only [h, ↓reduceIte, mul_zero, ne_eq, not_false_eq_true, mul_one, zero_add]
+        · simp only [h, ↓reduceIte, ne_eq, not_false_eq_true, mul_one, zero_add]
 
 
 /-! ### The advantage of the fresh-message adversary -/

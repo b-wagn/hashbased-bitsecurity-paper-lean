@@ -65,7 +65,7 @@ theorem mixedEncodingPrefixProbability_le_terminal_credit (adversary : Adversary
         (base + rate * (credit + if Code.ValidDigest (output) then 1 else 0)) := by
       refine tsum_le_tsum fun output => ?_
       apply mul_le_mul' le_rfl
-      simp only [bind_pure_comp, prEvent_map, Function.comp_def]
+      simp only [bind_pure_comp, prEvent_map]
       have h := mixedEncodingPrefixEvent_probability_le_terminal_credit adversary limit hpositive hbudget
         (Code.decodeDigest (output))
       have hvalid : (Code.decodeDigest (output)).isSome ↔

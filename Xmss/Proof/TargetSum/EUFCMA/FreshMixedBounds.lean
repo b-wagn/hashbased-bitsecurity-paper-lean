@@ -36,7 +36,7 @@ theorem freshMixedPrefixProbability_le_of_cached (adversary : Adversary) (D : â„
       intro output
       beta_reduce
       apply mul_le_mul' le_rfl
-      simp only [bind_pure_comp, prEvent_map, Function.comp_def]
+      simp only [bind_pure_comp, prEvent_map]
       by_cases hvalid : Code.ValidDigest (output)
       Â· rw [ite_eq_left hvalid]
         apply le_trans (prEvent_mono _ _ _ fun _ h => h.2)

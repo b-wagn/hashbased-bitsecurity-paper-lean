@@ -109,7 +109,7 @@ theorem mutationPath_chain (parameter : PublicParameter) (leafIndex : LeafIndex)
       rw [show 0 + steps = steps from Nat.zero_add _, mutationPathInput_chain _ _ _ _ _ _ _ hchain,
         dite_eq_left hposition]
       simp only [chainHash, tweakableHash, oracleHash, HasQuery.instOfMonadLift_query,
-        CacheView.chainInput, digestBytes, bind_pure]
+        CacheView.chainInput, digestBytes]
 
 theorem mutationPath_leaf (parameter : PublicParameter) (leafIndex : LeafIndex)
     (chain : ChainIndex) (digit : Digit) (signature : Signature)

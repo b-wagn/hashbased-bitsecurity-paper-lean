@@ -111,7 +111,7 @@ theorem decidingFirstLane_probability_le_mixed_add_encoding (adversary : Adversa
   unfold freshSourceEncodingProbability
   rw [OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_bind_eq_tsum, ← tsum_add]
   refine tsum_le_tsum fun pair => ?_
-  simp only [bind_pure_comp, prEvent_map, Function.comp_def]
+  simp only [bind_pure_comp, prEvent_map]
   rw [← mul_add]
   by_cases hpair : pair ∈ support (Deciding.sourcePrefixProgram adversary)
   · apply mul_le_mul' le_rfl

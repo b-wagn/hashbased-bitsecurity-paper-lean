@@ -156,7 +156,7 @@ theorem finalRootHash_probability_ge (parameter : PublicParameter) (leafIndex : 
           (RandomOracle.uniform_eq_probability root).ge
     | some output =>
         rw [QueryImpl.withCaching_run_some _ hcached]
-        simp only [Function.comp_def, prEvent_pure, hroot _ _ haddress hcached, ite_true]
+        simp only [prEvent_pure, hroot _ _ haddress hcached, ite_true]
         norm_num [digestBits]
   unfold Generic.Verify.authenticationNodeHash
   rw [dite_eq_left (by decide : 31 < treeHeight)]
@@ -178,7 +178,7 @@ theorem verifyAfterLeaf_probability_ge (publicKey : PublicKey) (leafIndex : Leaf
           OracleComp HashSpec Bool)).run cache)}[result.1 = true] := by
   rw [Generic.Verify.verifyAfterLeaf]
   simp only [bind_pure_comp, simulateQ_map, StateT.run_map, prEvent_map,
-    Function.comp_def, decide_eq_true_eq]
+    decide_eq_true_eq]
   rw [show treeHeight = 31 + 1 from rfl, Generic.Verify.authenticationRoot, simulateQ_bind, StateT.run_bind]
   refine le_probEvent_bind_of_forall_le
     ((simulateQ randomOracle (Generic.Verify.authenticationRoot publicKey.parameter leafIndex signature 31 leaf :

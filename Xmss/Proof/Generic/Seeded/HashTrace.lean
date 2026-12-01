@@ -62,6 +62,6 @@ theorem probOutput_stopBefore_none {α : Type} (bad : HashInput → Prop) [Decid
         intro result
         rw [ih result.1 result.2]
         simp only [bind_pure_comp, simulateQ_map, StateT.run'_eq, StateT.run_map,
-          Functor.map_map, prEvent_map, Function.comp_def, traceHits_prepend, hbad, false_or]
+          Functor.map_map, traceHits_prepend, hbad, false_or]
 
 end Xmss.Generic.Seeded

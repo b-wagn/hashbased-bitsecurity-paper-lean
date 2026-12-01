@@ -73,7 +73,7 @@ theorem probEvent_verificationPhase_log (publicKey : PublicKey) (secretKey : Sec
       if predicate before.2 then 1 else 0 := by
   unfold verificationPhase
   simp only [
-    bind_pure_comp, simulateQ_map, StateT.run_map, prEvent_map, Function.comp_def]
+    bind_pure_comp, simulateQ_map, StateT.run_map, prEvent_map]
   split_ifs with h
   · exact prEvent_const_of_lossless _ (OracleComp.prEvent_true_eq_one _) h
   · exact prEvent_const_of_not _ h

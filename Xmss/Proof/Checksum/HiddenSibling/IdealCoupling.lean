@@ -77,7 +77,7 @@ theorem probEvent_run_unionCache_le {α : Type} (computation : OracleComp Oracle
               (simulateQ romImpl (next sampled)).run start) := by
           intro start
           simp [StateT.run_bind, Generic.romImpl, unifFwdImpl,
-            QueryImpl.liftTarget_apply, HasQuery.toQueryImpl_apply]
+            QueryImpl.liftTarget_apply]
         rw [hrun, hrun]
         exact prEvent_bind_mono_of_forall_le _ _ _ _ _ fun sampled => ih sampled cache hdisjoint
       · change Digest → OracleComp OracleWorld α at next

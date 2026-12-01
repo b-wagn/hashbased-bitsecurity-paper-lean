@@ -48,7 +48,7 @@ theorem mixedEncodingPrefixProbability_le (adversary : Adversary) (limit : Nat)
       intro output
       beta_reduce
       apply mul_le_mul' le_rfl
-      simp only [bind_pure_comp, prEvent_map, Function.comp_def]
+      simp only [bind_pure_comp, prEvent_map]
       have h := mixedEncodingPrefixEvent_probability_le_source_credit adversary limit hbudget
         (Code.decodeDigest (output))
       have hvalid : (Code.decodeDigest (output)).isSome ↔

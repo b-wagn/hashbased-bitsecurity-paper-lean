@@ -48,8 +48,8 @@ theorem romImpl_cacheSize_le (input : OracleWorld.Domain) (cache : QueryCache Ha
     cacheSize result.2 ≤ cacheSize cache + if IsWorldHashQuery input then 1 else 0 := by
   rcases input with uniformIndex | hashInput
   · have hcache : result.2 = cache := by
-      simp [Generic.romImpl, unifFwdImpl, QueryImpl.liftTarget_apply,
-        HasQuery.toQueryImpl_apply] at hresult
+      simp [Generic.romImpl, unifFwdImpl, QueryImpl.liftTarget_apply
+        ] at hresult
       obtain ⟨_, rfl⟩ := hresult
       rfl
     rw [hcache]
@@ -118,7 +118,7 @@ theorem expectedWorldHash_forwardOnly_eq {α : Type}
 theorem romImpl_uniformFaithful (n : ℕ) (cache : QueryCache HashSpec) :
     (romImpl (.inl n)).run cache =
       (fun sample => (sample, cache)) <$> (unifSpec.query n : ProbComp (Fin (n + 1))) := by
-  simp [Generic.romImpl, unifFwdImpl, QueryImpl.liftTarget_apply, HasQuery.toQueryImpl_apply]
+  simp [Generic.romImpl, unifFwdImpl, QueryImpl.liftTarget_apply]
 
 theorem idealImpl_uniformFaithful : UniformFaithful idealImpl := fun n cache => by
   simp only [idealImpl, forwardOnly, forwardWorld, QueryImpl.add_apply_inl, simulateQ_spec_query]

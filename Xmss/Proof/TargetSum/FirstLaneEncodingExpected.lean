@@ -224,8 +224,7 @@ theorem encodingFirstLane_eager_probability_le_expected
     Pr{let result ← FirstLaneOracleSimulation.eagerExperiment computation}[CappedEncodingMonitor.runObserved EncodingMonitor.State.empty
         result.2.2.encodingActions = true] ≤
       ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹ * expectedEagerQueryCount IsEncodingQuery computation := by
-  simp only [FirstLaneOracleSimulation.eagerExperiment, bind_pure_comp, OracleComp.prEvent_bind_eq_tsum, prEvent_map,
-    Function.comp_def]
+  simp only [FirstLaneOracleSimulation.eagerExperiment, bind_pure_comp, OracleComp.prEvent_bind_eq_tsum, prEvent_map]
   calc
     _ ≤ ∑' table, Pr{let x ← RevealProbeOracleSimulation.eagerTableSample}[x = table] *
         (((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹ *

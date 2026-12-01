@@ -61,7 +61,7 @@ theorem probEvent_state_le_initial_add_expectedQueryCount
       (if event initialState then 1 else 0) +
         rate * expectedSimulatedQueryCount implementation predicate computation initialState := by
   induction computation using OracleComp.inductionOn generalizing initialState with
-  | pure value => simp [simulateQ_pure, prEvent_pure]
+  | pure value => simp [simulateQ_pure]
   | query_bind input next ih =>
       by_cases hinitial : event initialState
       · simp only [ite_eq_left hinitial]

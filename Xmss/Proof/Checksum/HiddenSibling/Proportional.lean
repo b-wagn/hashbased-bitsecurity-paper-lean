@@ -296,7 +296,7 @@ theorem probEvent_realRun_sign_eq {α : Type} (secretKey : Generic.SecretKey) (s
             rfl
           congr 1
           rw [prEvent_map, prEvent_map]
-          simp only [Function.comp_def, hlog, List.nil_append]
+          simp only [hlog, List.nil_append]
           exact ih step.1.1 _ (h.2 step.1.1) (by simpa [actionWeight] using hbudget) step.2 _
         · rw [(prEvent_eq_zero_of_not_mem_support _) hstep, zero_mul, zero_mul]
       · -- After a hash query no request follows: neither side signs.

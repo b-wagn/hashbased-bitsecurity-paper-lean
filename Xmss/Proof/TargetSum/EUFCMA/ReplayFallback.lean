@@ -71,7 +71,7 @@ theorem replayFallbackExperiment_lower
     ← replayFallbackScore_average (digestOfEncoding encoding)]
   refine tsum_le_tsum fun output => ?_
   apply mul_le_mul' le_rfl
-  simp only [bind_pure_comp, prEvent_map, Function.comp_def]
+  simp only [bind_pure_comp, prEvent_map]
   by_cases haccepted : Code.ValidDigest (output)
   · simp only [haccepted, ite_true, not_true_eq_false, ite_false, add_zero]
     exact replayScore_le_cached_verification keyResult hkey leafIndex candidate encoding hvalid randomness

@@ -607,7 +607,7 @@ theorem hasClassicalSecurityBound_of_lossy
       (lossyGameWith (PK := PK) (SK := SK) Fresh).advantage scheme (filtered adversary) := by
     simp only [SecurityGame.advantage, hpaper, hlossy, prEvent_map]
     refine prEvent_congr_of_support _ _ _ fun result hr => ?_
-    simp [Function.comp, hvalid result hr]
+    simp [hvalid result hr]
   have hboundLossy : (lossyGameWith (PK := PK) (SK := SK) Fresh).HasQueryBound scheme Z
       (filtered adversary) q := by
     unfold SecurityGame.HasQueryBound at hbound ⊢
@@ -645,7 +645,7 @@ theorem hasClassicalSecurityBits_of_lossy
       (lossyGameWith (PK := PK) (SK := SK) Fresh).advantage scheme (filtered adversary) := by
     simp only [SecurityGame.advantage, hpaper, hlossy, prEvent_map]
     refine prEvent_congr_of_support _ _ _ fun result hr => ?_
-    simp [Function.comp, hvalid result hr]
+    simp [hvalid result hr]
   have hboundLossy : (lossyGameWith (PK := PK) (SK := SK) Fresh).HasQueryBound scheme Z
       (filtered adversary) q := by
     unfold SecurityGame.HasQueryBound at hbound ⊢

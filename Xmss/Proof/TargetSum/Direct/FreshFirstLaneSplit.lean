@@ -85,7 +85,7 @@ theorem freshSourceEncodingProbability_le_source_credit (adversary : Adversary) 
       beta_reduce
       by_cases hpair : pair ∈ support (Deciding.sourcePrefixProgram adversary)
       · apply mul_le_mul' le_rfl
-        simp only [bind_pure_comp, prEvent_map, Function.comp_def]
+        simp only [bind_pure_comp, prEvent_map]
         by_cases hfresh : SourcePrefixForgedEncodingFresh pair
         · simp only [hfresh, true_and]
           unfold Deciding.sourcePrefixProgram at hpair

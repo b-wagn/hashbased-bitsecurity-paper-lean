@@ -126,7 +126,7 @@ theorem randomDigestPreimage_failure (input : Digest → HashInput) (hinj : Func
   classical
   unfold randomDigestPreimage
   rw [OracleComp.prEvent_bind_eq_tsum]
-  simp only [bind_pure_comp, prEvent_map, Function.comp_def,
+  simp only [bind_pure_comp, prEvent_map,
     findDigestPreimage_failure input hinj target genuine cache hhit hfresh]
   calc
     _ = Pr{let block ← $ᵗ PreimagePrefix}[block ≠ preimagePrefix genuine] *

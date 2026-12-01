@@ -1309,7 +1309,7 @@ theorem evalDistEq_uniformAllChainTrajectories_edgeTable_uniform
           ((fun trajectories =>
             allChainTrajectoryDrawTape trajectories allChains) <$>
               uniformAllChainTrajectories secret allChains) := by
-      simp only [map_eq_bind_pure_comp, bind_assoc, pure_bind]
+      simp only [map_eq_bind_pure_comp, bind_assoc]
       refine EvalDistEq.bind_congr_of_support _ fun trajectories htrajectories => ?_
       have hinfo := uniformAllChainTrajectories_support_info secret allChains
         trajectories allChains_nodup htrajectories

@@ -172,14 +172,14 @@ theorem tweakable_replayQuery (cache : QueryCache HashSpec) (publicSeed : Digest
       Hashing.truncate output := by
   simp only [Hashing.tweakable, Hashing.shortHash, Hashing.hash, query_replayQuery, hentry,
     Option.getD_some]
-  simp [Functor.map, hentry]
+  simp [Functor.map]
 
 /-- The same for a bare `shortHash`, which the FORS compression collision is stated with. -/
 theorem shortHash_replayQuery (cache : QueryCache HashSpec) (input : Bytes)
     (output : HashOutput) (hentry : cache input = some output) :
     @Hashing.shortHash Id _ (replayQuery cache) input = Hashing.truncate output := by
   simp only [Hashing.shortHash, Hashing.hash, query_replayQuery, hentry, Option.getD_some]
-  simp [Functor.map, hentry]
+  simp [Functor.map]
 
 /-! ## Which inputs a replayed run has cached
 

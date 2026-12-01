@@ -105,7 +105,7 @@ theorem hasFreshAcceptedEncoding_query_le (publicKey : PublicKey) (secretKey : G
         bind_pure_comp]
       rfl
     rw [hrun, prEvent_map]
-    simp only [Function.comp_def, hasFreshAcceptedEncoding_append_hash]
+    simp only [hasFreshAcceptedEncoding_append_hash]
     cases hcached : cache hashInput with
     | some output =>
         rw [QueryImpl.withCaching_run_some _ hcached]

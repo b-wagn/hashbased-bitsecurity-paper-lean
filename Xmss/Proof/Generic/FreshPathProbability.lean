@@ -152,7 +152,7 @@ theorem randomHashPath_distinct_hit_probability
   classical
   unfold randomHashPath
   rw [OracleComp.prEvent_bind_eq_tsum]
-  simp only [bind_pure_comp, prEvent_map, Function.comp_def]
+  simp only [bind_pure_comp, prEvent_map]
   calc
     _ = Pr{let value ← $ᵗ Digest}[value ≠ honest start] *
         (1 - (1 - ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹) ^ steps) := by

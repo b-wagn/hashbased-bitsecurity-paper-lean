@@ -40,7 +40,7 @@ theorem sourcePrefixProgram_stopped_encodingActivity_eq (adversary : Adversary) 
   apply tsum_congr
   intro key
   by_cases hkey : key ∈ support CappedExecution.trajectoryProgrammedGlobalChainKeygen
-  · simp only [bind_pure_comp, prEvent_map, Function.comp_def, SourcePrefixEncoded]
+  · simp only [bind_pure_comp, prEvent_map, SourcePrefixEncoded]
     rw [sourcePrefix_stopped_event_eq adversary q hbound key hkey _
       (fun result h => encodingActive_implies_active _ _ h)]
   · rw [(prEvent_eq_zero_of_not_mem_support _) hkey, zero_mul, zero_mul]
@@ -93,7 +93,7 @@ theorem sourcePrefixProgram_encodingActivity_probability_le (adversary : Adversa
   intro key
   beta_reduce
   apply mul_le_mul' le_rfl
-  simp only [bind_pure_comp, prEvent_map, Function.comp_def, SourcePrefixEncoded]
+  simp only [bind_pure_comp, prEvent_map, SourcePrefixEncoded]
   simpa only [credit, Keygen.materializeCachedKeyResult_publicKey,
     Keygen.materializeCachedKeyResult_secretKey, Keygen.materializeCachedKeyResult_cache,
     CappedExecution.ProgrammedGlobalChainKeygenView.keyResult, Keygen.materializePrecomputation_parameter,

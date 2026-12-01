@@ -118,7 +118,7 @@ theorem sourceCountedPrefix_encodingActivity_probability_le (adversary : Adversa
   intro key
   beta_reduce
   apply mul_le_mul' le_rfl
-  simp only [bind_pure_comp, prEvent_map, Function.comp_def, SourceCountedPrefixEncodingActivity,
+  simp only [bind_pure_comp, prEvent_map, SourceCountedPrefixEncodingActivity,
     sourceCountedPrefixExecution, credit, Keygen.materializeCachedKeyResult_publicKey,
     Keygen.materializeCachedKeyResult_secretKey, Keygen.materializeCachedKeyResult_cache,
     CappedExecution.ProgrammedGlobalChainKeygenView.keyResult, Keygen.materializePrecomputation_parameter]

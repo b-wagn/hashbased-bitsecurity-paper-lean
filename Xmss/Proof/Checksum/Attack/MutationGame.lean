@@ -181,7 +181,7 @@ theorem mutationOutcomeRun_some_probability (publicKey : PublicKey) (signature :
       fun result : Bool × QueryCache HashSpec => result.1 = true]
   unfold uniformChainVerification Attack.randomMutationVerification
   simp only [mutationOutcome_some, bind_pure_comp, simulateQ_map, StateT.run_map,
-    OracleComp.prEvent_bind_eq_tsum, prEvent_map, Function.comp_def,
+    OracleComp.prEvent_bind_eq_tsum, prEvent_map,
     Bool.and_eq_true, decide_eq_true_eq]
 
 theorem signedMutationExperiment_le_referenceRest

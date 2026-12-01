@@ -117,7 +117,7 @@ theorem sourcePrefixProgram_freshAccepted_probability_le (adversary : Adversary)
       TargetSum.acceptanceProbability * (D : ℝ≥0∞) := by
   unfold Deciding.sourcePrefixProgram
   refine prEvent_bind_le_of_forall_le_of_support _ _ _ fun key hkey => ?_
-  simp only [bind_pure_comp, prEvent_map, Function.comp_def]
+  simp only [bind_pure_comp, prEvent_map]
   exact sourcePrefix_freshAccepted_probability_le adversary key hkey D hD
 
 theorem freshPrefixFirstLane_probability_le (adversary : Adversary) (D : ℕ)

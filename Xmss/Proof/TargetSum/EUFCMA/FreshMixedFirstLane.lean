@@ -100,7 +100,7 @@ theorem freshFirstLane_probability_le_mixed_add_encoding (adversary : Adversary)
   apply tsum_le_tsum
   intro pair
   beta_reduce
-  simp only [bind_pure_comp, prEvent_map, Function.comp_def]
+  simp only [bind_pure_comp, prEvent_map]
   rw [← mul_add]
   by_cases hpair : pair ∈ support (Deciding.sourcePrefixProgram adversary)
   · apply mul_le_mul' le_rfl

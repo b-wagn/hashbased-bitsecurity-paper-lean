@@ -71,7 +71,7 @@ theorem uniformChainVerification_probability
   refine ⟨encoding, (CacheView.decodedEncoding_valid hdecode), ?_⟩
   unfold uniformChainVerification
   rw [OracleComp.prEvent_bind_eq_tsum]
-  simp only [bind_pure_comp, prEvent_map, Function.comp_def, decide_eq_true_eq,
+  simp only [bind_pure_comp, prEvent_map, decide_eq_true_eq,
     hprob, SampleableType.prEvent_uniformSample_eq_singleton, Fintype.card_fin, code_numChains]
   rw [tsum_fintype, ← Finset.mul_sum]
   simp only [div_eq_mul_inv, mul_comm]
