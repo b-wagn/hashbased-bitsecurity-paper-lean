@@ -5,8 +5,6 @@ import Xmss.Proof.Checksum.HiddenSibling.Signed
 open OracleComp OracleSpec ENNReal
 open Xmss.Generic
 
-set_option backward.isDefEq.respectTransparency false
-
 namespace Xmss.Checksum.HiddenSibling
 
 noncomputable def idealProgram (body : PublicKey → OracleComp OracleWorld α)
@@ -30,11 +28,11 @@ theorem probEvent_subtrees_guarded_le_size (parameter : PublicParameter) (output
   · simp only [hguard, and_false, false_or, if_false, zero_add]
     calc
       _ ≤ ∑' input, if finalCache input ≠ none then digestInverse else 0 := by
-        refine (probEvent_exists_le_tsum _ _).trans (ENNReal.tsum_le_tsum fun input => ?_)
+        refine (probEvent_exists_le_tsum _ _).trans (tsum_le_tsum fun input => ?_)
         split_ifs with hfinal
-        · exact (prEvent_mono fun _ _ h => h.2).trans
+        · exact (prEvent_mono _ _ _ fun _ h => h.2).trans
             (probEvent_subtrees_cached_le parameter output input)
-        · exact le_of_eq (probEvent_eq_zero fun _ _ h => hfinal h.1)
+        · exact le_of_eq (prEvent_eq_zero_of_forall_not _ _ fun _ h => hfinal h.1)
       _ = _ := by
         rw [cacheSize, ← ENNReal.tsum_mul_left]
         exact tsum_congr fun input => by split_ifs <;> simp
@@ -51,7 +49,7 @@ theorem hiddenSibling_program_guard_le {α : Type}
   calc
     _ ≤ ∑' keyResult, Pr{let x ← (simulateQ romImpl Keygen.keygen).run ∅}[x = keyResult] *
           Pr{let x ← idealProgram body keyResult.1.1}[(event keyResult) x] :=
-      ENNReal.tsum_le_tsum fun keyResult => mul_le_mul' le_rfl
+      tsum_le_tsum fun keyResult => mul_le_mul' le_rfl
         (probEvent_run_le_empty (body keyResult.1.1) keyResult.2
           (fun result => HiddenSiblingGuessed keyResult.2 keyResult.1.2 (extract result) ∧ guard result))
     _ = Pr{let joint ← ((simulateQ romImpl Keygen.keygen).run ∅ >>= fun keyResult =>
@@ -59,14 +57,13 @@ theorem hiddenSibling_program_guard_le {α : Type}
       rw [OracleComp.prEvent_bind_eq_tsum]
       refine tsum_congr fun keyResult => ?_
       rw [prEvent_map]
-      rfl
     _ ≤ _ := by
       rw [keygen_run_eq]
       simp only [bind_assoc, pure_bind]
       rw [OracleComp.prEvent_bind_eq_tsum]
       unfold publicKeyAverage
       rw [← ENNReal.tsum_mul_left]
-      refine ENNReal.tsum_le_tsum fun parameter => ?_
+      refine tsum_le_tsum fun parameter => ?_
       rw [mul_left_comm]
       refine mul_le_mul' le_rfl ?_
       let keyOf : (LeafIndex → ChainIndex → Digest) → Digest × QueryCache HashSpec →
@@ -83,14 +80,14 @@ theorem hiddenSibling_program_guard_le {α : Type}
         fun sample seen =>
           (keyOf sample.1 (seen.1, splitCache parameter sample seen.1), seen.2)
       have hsplit :
-          𝒟[Keygen.sampleSecret >>= fun secret =>
+          (Keygen.sampleSecret >>= fun secret =>
             (simulateQ randomOracle
               (Generic.Merkle.treeNode parameter secret treeHeight Generic.Merkle.rootNode :
                 OracleComp HashSpec Digest)).run ∅ >>= fun tree =>
               (fun result => (keyOf secret tree, result)) <$>
-                idealProgram body (keyOf secret tree).1.1] =
-          𝒟[subtrees parameter >>= fun sample => observed >>= fun seen =>
-            pure (finish sample seen)] := by
+                idealProgram body (keyOf secret tree).1.1) =ᵈ
+          (subtrees parameter >>= fun sample => observed >>= fun seen =>
+            pure (finish sample seen)) := by
         have hkeygen : (Keygen.sampleSecret >>= fun secret =>
             (simulateQ randomOracle
               (Generic.Merkle.treeNode parameter secret treeHeight Generic.Merkle.rootNode :
@@ -102,16 +99,18 @@ theorem hiddenSibling_program_guard_le {α : Type}
                 idealProgram body ⟨sampled.2.1, parameter⟩ := by
           simp only [keygenTree, bind_assoc, pure_bind]
           rfl
-        rw [hkeygen, evalDist_bind, evalDist_keygenTree_split, ← evalDist_bind]
+        rw [hkeygen]
+        refine ((evalDistEq_keygenTree_split parameter).bind_left _).trans ?_
         simp only [observed, finish, keyOf, bind_assoc, map_eq_bind_pure_comp, pure_bind,
           Function.comp_apply]
-        rfl
-      rw [probEvent_congr' (fun _ _ => Iff.rfl) hsplit, OracleComp.prEvent_bind_bind_swap,
-        OracleComp.prEvent_bind_eq_tsum]
+        exact EvalDistEq.rfl
+      rw [hsplit.prEvent_eq _]
+      simp only [map_bind, map_pure]
+      rw [OracleComp.prEvent_bind_bind_swap, OracleComp.prEvent_bind_eq_tsum_prEvent]
       calc
         _ ≤ ∑' seen, Pr{let x ← observed}[x = seen] * (digestInverse * ((if guard seen.2.1 then 1 else 0) + cacheSize seen.2.2)) := by
-          refine ENNReal.tsum_le_tsum fun seen => mul_le_mul' le_rfl ?_
-          rw [bind_pure_comp, prEvent_map]
+          refine tsum_le_tsum fun seen => mul_le_mul' le_rfl ?_
+          rw [bind_pure_comp]
           exact probEvent_subtrees_guarded_le_size parameter seen.1 (extract seen.2.1) seen.2.2 (guard seen.2.1)
         _ = digestInverse * ∑' output, Pr{let x ← ($ᵗ Digest : ProbComp Digest)}[x = output] *
             ∑' result, Pr{let x ← idealProgram body ⟨output, parameter⟩}[x = result] *
@@ -122,12 +121,11 @@ theorem hiddenSibling_program_guard_le {α : Type}
           rw [← ENNReal.tsum_mul_left]
           exact tsum_congr fun output => mul_left_comm _ _ _
         _ ≤ _ := by
-          refine mul_le_mul' le_rfl (ENNReal.tsum_le_tsum fun output => mul_le_mul' le_rfl ?_)
-          simp only [mul_add, ENNReal.tsum_add, idealProgramSize]
+          refine mul_le_mul' le_rfl (tsum_le_tsum fun output => mul_le_mul' le_rfl ?_)
+          simp only [mul_add, tsum_add, idealProgramSize]
           apply add_le_add _ le_rfl
           rw [OracleComp.prEvent_eq_tsum_ite]
-          apply ENNReal.tsum_le_tsum
-          intro result
+          refine tsum_le_tsum fun result => ?_
           split_ifs <;> simp
 
 

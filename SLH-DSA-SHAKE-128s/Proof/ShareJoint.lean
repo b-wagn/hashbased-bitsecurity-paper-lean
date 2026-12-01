@@ -52,8 +52,9 @@ def verifierAllowance : Nat := 330
 /-- A world computation, as queries of the shared games. -/
 noncomputable def toShare {α : Type} (computation : OracleComp OracleWorld α) :
     OracleComp ShareSpec α :=
-  simulateQ (fun world => (query (spec := ShareSpec) (worldQuery world) :
-      OracleComp ShareSpec (OracleWorld.Range world))) computation
+  simulateQ (⟨fun world => (query (spec := ShareSpec) (worldQuery world) :
+      OracleComp ShareSpec (OracleWorld.Range world))⟩ :
+    QueryImpl OracleWorld (OracleComp ShareSpec)) computation
 
 /-- The verifier, capped on its charged queries. -/
 noncomputable def cappedVerify (pk : PublicKey) (limit : Nat) (forgery : Forgery) :
@@ -171,32 +172,33 @@ theorem probEvent_realFlat_le (adversary : Adversary) (limit : Nat)
     rw [prEvent_map]
     by_cases hcost : ShareRealCap.realCost z.2 ≤ limit
     · -- within the cap, the capped verifier is the verifier
-      have hlaw : 𝒟[(simulateQ realWorldImpl
+      have hlaw : (simulateQ realWorldImpl
             (cappedVerify keys.2 (limit - ShareRealCap.realCost z.2 + verifierAllowance) z.1)).run
-            (1, z.2.2.2)] =
-          𝒟[(fun w => (some w.1, w.2)) <$> verRun keys z] := by
+            (1, z.2.2.2) =ᵈ
+          (fun w => (some w.1, w.2)) <$> verRun keys z := by
         refine evalDist_capCompOpt realWorldImpl (chargedWeight keys.2.seed)
-          (verifyCost keys.2.seed) (reportsCost_verify keys.2.seed) (fun _ _ => OracleComp.prFail_eq_zero)
+          (verifyCost keys.2.seed) (reportsCost_verify keys.2.seed) (fun _ _ => OracleComp.prFail_eq_zero _)
           _ _ (1, z.2.2.2) fun w hw => ?_
         rw [verifyCost_one, Nat.zero_add]
         exact hverify z hz hcost w hw
-      have hbind : 𝒟[capped ((z.1, limit - ShareRealCap.realCost z.2), z.2)] =
-          𝒟[verRun keys z >>= fun w => pure (assemble z w)] := by
-        show 𝒟[(simulateQ realWorldImpl
+      have hbind : capped ((z.1, limit - ShareRealCap.realCost z.2), z.2) =ᵈ
+          (verRun keys z >>= fun w => pure (assemble z w)) := by
+        show ((simulateQ realWorldImpl
             (cappedVerify keys.2 (limit - ShareRealCap.realCost z.2 + verifierAllowance) z.1)).run
-              (1, z.2.2.2) >>= _] = _
-        rw [evalDist_bind, hlaw, ← evalDist_bind, bind_map_left]
-        rfl
+              (1, z.2.2.2) >>= _) =ᵈ _
+        refine (hlaw.bind_left _).trans ?_
+        rw [bind_map_left]
+        exact EvalDistEq.rfl
       calc Pr{let r ← verRun keys z >>= fun w => pure (assemble z w)}[event r ∧ r.1.1.2.1 = true]
           ≤ Pr{let x ← verRun keys z >>= fun w => pure (assemble z w)}[event x] :=
-            prEvent_mono fun r _ h => h.1
+            prEvent_mono _ _ _ fun r h => h.1
         _ = Pr{let x ← capped ((z.1, limit - ShareRealCap.realCost z.2), z.2)}[event x] :=
-            (probEvent_congr' (fun _ _ => Iff.rfl) hbind).symm
+            (hbind.prEvent_eq event).symm
         _ = Pr{let x ← capped ((z.1, limit - ShareRealCap.realCost z.2), z.2)}[((fun p : (Forgery × RealState) × _ =>
               ShareRealCap.realCost p.1.2 ≤ limit ∧ event p.2) ∘ fun b => (z, b)) x] :=
-            probEvent_congr' (fun b _ => by simp [hcost]) rfl
+            prEvent_congr _ _ _ fun b => by simp [hcost]
     · -- beyond the cap the forgery is not accepted
-      refine le_of_eq_of_le (b := 0) (probEvent_eq_zero fun r hr hev => ?_) zero_le
+      refine le_of_eq_of_le (b := 0) (prEvent_eq_zero_of_forall_mem_support _ _ fun r hr hev => ?_) zero_le
       simp only [mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hr
       obtain ⟨w, hw, rfl⟩ := hr
       exact hcost (haccepted z hz w hw hev.2)
