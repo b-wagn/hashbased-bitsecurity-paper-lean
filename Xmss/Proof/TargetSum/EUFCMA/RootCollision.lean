@@ -8,8 +8,6 @@ answer or samples a fresh digest. Earlier verification steps avoid that address.
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.TargetSum.EUFCMA
@@ -148,9 +146,9 @@ theorem finalRootHash_probability_ge (parameter : PublicParameter) (leafIndex : 
     let input := CacheView.merkleInput parameter finalRootLevel (Generic.Merkle.nodeIndex leafIndex 31) left right
     have haddress : AtHashAddress parameter (finalRootDomain leafIndex) input := by
       simp [input, CacheView.merkleInput, finalRootDomain, finalRootLevel]
-    change _ ≤ Pr{let result ← ((fun result : Digest × QueryCache HashSpec => (result.1, result.2)) <$>
-        (randomOracle input).run cache)}[result.1 = root]
-    rw [prEvent_map]
+    rw [Generic.Hashing.nodeHash, Generic.Hashing.tweakableHash, Generic.Hashing.oracleHash,
+      simulateQ_HasQuery_query]
+    change _ ≤ Pr{let result ← (randomOracle input).run cache}[result.1 = root]
     cases hcached : cache input with
     | none =>
         rw [randomOracle_run_none_eq_uniformHashOutput _ _ hcached, prEvent_map]
@@ -169,18 +167,8 @@ theorem finalRootHash_probability_ge (parameter : PublicParameter) (leafIndex : 
 theorem le_probEvent_bind_of_forall_le {α β : Type} (first : ProbComp α)
     (next : α → ProbComp β) (event : β → Prop) (bound : ℝ≥0∞)
     (hbound : ∀ value ∈ support first, bound ≤ Pr{let x ← next value}[event x]) :
-    bound ≤ Pr{let x ← first >>= next}[event x] := by
-  have hmass : ∑' value, Pr{let x ← first}[x = value] = 1 := OracleComp.tsum_prEvent_eq_one (by simp)
-  calc
-    bound = ∑' value, Pr{let x ← first}[x = value] * bound := by rw [ENNReal.tsum_mul_right, hmass, one_mul]
-    _ ≤ _ := by
-      rw [OracleComp.prEvent_bind_eq_tsum]
-      apply ENNReal.tsum_le_tsum
-      intro value
-      by_cases hmem : value ∈ support first
-      · exact mul_le_mul' le_rfl (hbound value hmem)
-      · rw [(prEvent_eq_zero_of_not_mem_support _) hmem]
-        simp
+    bound ≤ Pr{let x ← first >>= next}[event x] :=
+  le_prEvent_bind_of_forall_le_of_support first (OracleComp.prEvent_true_eq_one _) next event hbound
 
 theorem verifyAfterLeaf_probability_ge (publicKey : PublicKey) (leafIndex : LeafIndex)
     (signature : Generic.Signature) (leaf : Digest) (cache : QueryCache HashSpec)

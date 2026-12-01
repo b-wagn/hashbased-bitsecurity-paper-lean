@@ -7,7 +7,6 @@ collisions; direct encoding queries pay for the 48-query verification allowance.
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 1000
 
 open Xmss.Generic
@@ -79,8 +78,7 @@ theorem decidingSecondLane_afterKeygen_le_expected_accepted (adversary : Adversa
                 result.1.1.epoch result.1.1.message result.1.1.signature _ result.2
     · have hzero : Pr{let x ← ((simulateQ romImpl
           (Deciding.verificationPhase keyResult.1.1 keyResult.1.2 result.1)).run result.2)}[event x] = 0 := by
-        apply probEvent_eq_zero
-        intro execution hexecution hwin
+        refine prEvent_eq_zero_of_forall_mem_support _ _ fun execution hexecution hwin => ?_
         exact haccepted (winning_verification_hasFreshAcceptedEncoding_at_prefix adversary keyResult
           hkey result hresult (hcached result hresult) execution hexecution hwin.1)
       rw [hzero]

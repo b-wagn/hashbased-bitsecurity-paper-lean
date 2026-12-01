@@ -8,7 +8,7 @@ Off the flag the lenient and the blind handler take the same step. The flag is r
 the queries at which their answers could differ — a canonical input at a closed node is a
 sensitive probe, a `PRF_msg` input at the real seed is in its class, and a drawn randomiser
 equal to the seed is the signer's coincidence — so VCVio's identical-until-bad law
-(`OracleComp.ProgramLogic.Relational.probEvent_output_bad_eq'`) gives the flag the same
+(`OracleComp.ProgramLogic.Relational.prEvent_simulateQ_run_bad_eq`) gives the flag the same
 probability in both.
 
 The two facts about the table that make "closed" mean "sensitive" are here too:
@@ -34,6 +34,7 @@ theorem openAt_le_warm (setup : Setup) (served : List HashOutput) (input : Bytes
   split_ifs at hopen with hmem
   · rw [Setup.warm, Programming.cacheFrom_lookup, if_pos (Programming.mem_order parent)]
     exact hopen
+  · simp at hopen
 
 /-- The revealed digits never exceed the last chain position. -/
 theorem revealed_le (setup : Setup) (key : WotsKey) (chain : Fin chains) :
@@ -214,10 +215,14 @@ theorem probEvent_bad_eq (setup : Setup) {α : Type} (computation : OracleComp S
     (start : St) :
     Pr{let z ← (simulateQ (handler true setup) computation).run (start, false)}[z.2.2 = true] =
       Pr{let z ← (simulateQ (handler false setup) computation).run (start, false)}[z.2.2 = true] :=
-  OracleComp.ProgramLogic.Relational.probEvent_output_bad_eq' _ _
-    (fun queried state answer next => agree_good setup queried state answer next)
+  OracleComp.ProgramLogic.Relational.prEvent_simulateQ_run_bad_eq _ _ (fun p => p.2 = true)
+    (fun queried state hgood q => by
+      obtain ⟨state, flag⟩ := state
+      obtain rfl : flag = false := by simpa using hgood
+      exact OracleComp.ProgramLogic.Relational.prEvent_and_not_flag_eq_of_forall_prEvent_eq
+        (fun answer next => agree_good setup queried state answer next) q)
     (fun queried state hbad z hz => mono true setup queried state hbad z hz)
     (fun queried state hbad z hz => mono false setup queried state hbad z hz)
-    computation start
+    computation (start, false)
 
 end SlhDsaSecurity.ShareUntilBad

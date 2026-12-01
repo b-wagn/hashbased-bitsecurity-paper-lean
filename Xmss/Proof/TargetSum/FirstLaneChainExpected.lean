@@ -6,7 +6,6 @@ import Xmss.Proof.TargetSum.EncodingProbability
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 1000
 
 open Xmss.Generic
@@ -39,7 +38,15 @@ theorem expected_uniformTable_update (index : Index) (weight : (Index → Digest
       ∑' value, Pr{let x ← $ᵗ Digest}[x = value] *
         ∑' base, Pr{let x ← RevealProbeOracleSimulation.eagerTableSample}[x = base] *
           weight (Function.update base index value) := by
-  have hdist := evalDist_uniformSample_bind_update (R := Digest) index
+  have hdist : (do
+      let value ← $ᵗ Digest
+      let base ← RevealProbeOracleSimulation.eagerTableSample
+      pure (Function.update base index value) : ProbComp (Index → Digest)) =ᵈ
+        RevealProbeOracleSimulation.eagerTableSample := by
+    unfold RevealProbeOracleSimulation.eagerTableSample
+    simpa only [bind_pure] using
+      (RevealProbeOracleSimulation.evalDistEq_uniformTable_eq_bind_update index
+        (pure : (Index → Digest) → ProbComp (Index → Digest))).symm
   calc
     _ = ∑' base, Pr{let x ← (do
           let value ← $ᵗ Digest
@@ -48,7 +55,7 @@ theorem expected_uniformTable_update (index : Index) (weight : (Index → Digest
       apply tsum_congr
       intro base
       congr 1
-      exact (probOutput_congr rfl hdist).symm
+      exact (hdist.prEvent_eq (· = base)).symm
     _ = _ := by
       simp only [OracleComp.tsum_prEvent_bind_mul, OracleComp.tsum_prEvent_pure_mul]
 
@@ -78,8 +85,7 @@ theorem expectedDeferredProbeQueries_query_bind (state : AdaptiveRevealMonitor.S
               IsProbeQuery (next output) () := by
   unfold expectedDeferredProbeQueries
   simp_rw [expected_eagerUnit_query_bind, mul_add]
-  rw [ENNReal.tsum_add, ENNReal.tsum_mul_right,
-    OracleComp.tsum_prEvent_eq_one (probFailure_of_liftM_PMF _), one_mul]
+  rw [tsum_add, ENNReal.tsum_mul_right, OracleComp.tsum_prEvent_eq_one, one_mul]
 
 omit [Code] in
 theorem expectedDeferredProbeQueries_independent (state : AdaptiveRevealMonitor.State Index)
@@ -106,8 +112,7 @@ theorem expectedDeferredProbeQueries_probe (state : AdaptiveRevealMonitor.State 
         (liftM ((FirstLaneOracleSimulation.World Index).query (.probe index target)) >>= next) =
       1 + expectedDeferredProbeQueries state (next ()) := by
   rw [expectedDeferredProbeQueries_query_bind]
-  simp only [IsProbeQuery, if_true, FirstLaneOracleSimulation.eagerImpl, OracleComp.tsum_prEvent_pure_mul]
-  rfl
+  simp [IsProbeQuery, FirstLaneOracleSimulation.eagerImpl, expectedDeferredProbeQueries]
 
 omit [Code] in
 theorem expectedDeferredProbeQueries_addPending (state : AdaptiveRevealMonitor.State Index)
@@ -122,8 +127,8 @@ theorem expectedDeferredProbeQueries_reveal_known (state : AdaptiveRevealMonitor
     expectedDeferredProbeQueries state (liftM ((FirstLaneOracleSimulation.World Index).query (.reveal index)) >>= next) =
       expectedDeferredProbeQueries state (next value) := by
   rw [expectedDeferredProbeQueries_query_bind]
-  simp only [IsProbeQuery, if_false, zero_add, FirstLaneOracleSimulation.eagerImpl, OracleComp.tsum_prEvent_pure_mul,
-    RevealProbeOracleSimulation.extendTable, hknown, Option.getD_some]
+  simp only [IsProbeQuery, ↓reduceIte, zero_add, FirstLaneOracleSimulation.eagerImpl,
+    OracleComp.tsum_prEvent_pure_mul, RevealProbeOracleSimulation.extendTable, hknown, Option.getD_some]
   rfl
 
 omit [Code] in
@@ -134,7 +139,8 @@ theorem expectedDeferredProbeQueries_reveal_fresh (state : AdaptiveRevealMonitor
       ∑' value, Pr{let x ← $ᵗ Digest}[x = value] *
         expectedDeferredProbeQueries (state.install index value) (next value) := by
   rw [expectedDeferredProbeQueries_query_bind]
-  simp only [IsProbeQuery, if_false, zero_add, FirstLaneOracleSimulation.eagerImpl, OracleComp.tsum_prEvent_pure_mul]
+  simp only [IsProbeQuery, ↓reduceIte, zero_add, FirstLaneOracleSimulation.eagerImpl,
+    OracleComp.tsum_prEvent_pure_mul]
   rw [expected_uniformTable_update index]
   apply tsum_congr
   intro value
@@ -174,9 +180,9 @@ theorem expected_affine (computation : ProbComp α) (constant rate : ℝ≥0∞)
     (weight : α → ℝ≥0∞) :
     (∑' value, Pr{let x ← computation}[x = value] * (constant + rate * weight value)) =
       constant + rate * ∑' value, Pr{let x ← computation}[x = value] * weight value := by
-  simp_rw [mul_add, mul_left_comm (Pr{let x ← _}[x = _]) rate]
-  rw [ENNReal.tsum_add, ENNReal.tsum_mul_right, ENNReal.tsum_mul_left,
-    OracleComp.tsum_prEvent_eq_one (probFailure_of_liftM_PMF _), one_mul]
+  simp_rw [mul_add, mul_left_comm _ rate]
+  rw [tsum_add, ENNReal.tsum_mul_right, ENNReal.tsum_mul_left, OracleComp.tsum_prEvent_eq_one,
+    one_mul]
 
 omit [Fintype Index] [DecidableEq Index] in
 omit [Code] in
@@ -228,7 +234,7 @@ theorem applyRevealRequest_true_probability_le_expected
       · rw [OracleComp.prEvent_eq_tsum_ite]
         apply tsum_congr
         intro value
-        split_ifs <;> simp
+        split_ifs <;> simp only [mul_one, mul_zero]
       · simpa only [mul_add] using expected_affine ($ᵗ Digest) remaining
           ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹ cost
     _ ≤ ((state.pending index).card : ℝ≥0∞) * ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹ +
@@ -251,9 +257,9 @@ theorem structuralExperiment_chain_probability_le_expected
         RevealProbeOracleSimulation.eagerFinalize_true_probability_le state hvalid
   | query_bind input next ih =>
       have hindependent (answers : ProbComp ((FirstLaneOracleSimulation.World Index).Range input)) (nextFuel : Nat)
-          (hdist : evalDist (FirstLaneOracleSimulation.structuralExperiment none state fuel
-              (liftM ((FirstLaneOracleSimulation.World Index).query input) >>= next)) =
-            evalDist (answers >>= fun output => FirstLaneOracleSimulation.structuralExperiment none state nextFuel (next output)))
+          (hdist : FirstLaneOracleSimulation.structuralExperiment none state fuel
+              (liftM ((FirstLaneOracleSimulation.World Index).query input) >>= next) =ᵈ
+            (answers >>= fun output => FirstLaneOracleSimulation.structuralExperiment none state nextFuel (next output)))
           (hcount : expectedDeferredProbeQueries state (liftM ((FirstLaneOracleSimulation.World Index).query input) >>= next) =
             ∑' output, Pr{let x ← answers}[x = output] * expectedDeferredProbeQueries state (next output)) :
           Pr{let x ← (FirstLaneOracleSimulation.structuralExperiment none state fuel
@@ -261,7 +267,7 @@ theorem structuralExperiment_chain_probability_le_expected
             chainPendingRisk state + ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹ *
               expectedDeferredProbeQueries state (liftM ((FirstLaneOracleSimulation.World Index).query input) >>= next) := by
         rw [hcount]
-        refine (probEvent_congr' (fun _ _ => Iff.rfl) hdist).le.trans ?_
+        refine (hdist.prEvent_eq (· = true)).le.trans ?_
         exact probEvent_bind_le_affine answers
           (fun output => FirstLaneOracleSimulation.structuralExperiment none state nextFuel (next output))
           _ _ _ (fun output => ih output state hvalid nextFuel)
@@ -270,7 +276,7 @@ theorem structuralExperiment_chain_probability_le_expected
           apply hindependent (liftM (unifSpec.query n)) fuel
           · rw [FirstLaneOracleSimulation.structuralExperiment_query_bind]
             simp only [FirstLaneOracleSimulation.runEagerQuery]
-            exact OracleComp.DeferredSampling.evalDist_bind_comm _ _ _
+            exact OracleComp.EvalDistEq.bind_bind_swap _ _ _
           · exact expectedDeferredProbeQueries_independent state _ next _ (fun _ => rfl)
               (by simp [IsProbeQuery])
       | encodingQuery leafIndex =>
@@ -284,14 +290,14 @@ theorem structuralExperiment_chain_probability_le_expected
               apply hindependent uniformHashOutput remaining
               · rw [FirstLaneOracleSimulation.structuralExperiment_query_bind]
                 simp only [FirstLaneOracleSimulation.runEagerQuery, FirstLaneOracleSimulation.applyEncodingRequest]
-                exact OracleComp.DeferredSampling.evalDist_bind_comm _ _ _
+                exact OracleComp.EvalDistEq.bind_bind_swap _ _ _
               · exact expectedDeferredProbeQueries_independent state _ next _ (fun _ => rfl)
                   (by simp [IsProbeQuery])
       | encodingSignAttempt leafIndex =>
           apply hindependent uniformHashOutput fuel
           · rw [FirstLaneOracleSimulation.structuralExperiment_query_bind]
             simp only [FirstLaneOracleSimulation.runEagerQuery, FirstLaneOracleSimulation.applyEncodingRequest]
-            exact OracleComp.DeferredSampling.evalDist_bind_comm _ _ _
+            exact OracleComp.EvalDistEq.bind_bind_swap _ _ _
           · exact expectedDeferredProbeQueries_independent state _ next _ (fun _ => rfl)
               (by simp [IsProbeQuery])
       | probe index target =>
@@ -334,16 +340,16 @@ theorem structuralExperiment_chain_probability_le_expected
           | none =>
               let resume := fun value nextState =>
                 FirstLaneOracleSimulation.structuralExperiment none nextState fuel (next value)
-              have hdist : evalDist (FirstLaneOracleSimulation.structuralExperiment none state fuel
-                    (liftM ((FirstLaneOracleSimulation.World Index).query (.reveal index)) >>= next)) =
-                  evalDist (FirstLaneOracleSimulation.applyRevealRequest state index resume) := by
+              have hdist : FirstLaneOracleSimulation.structuralExperiment none state fuel
+                    (liftM ((FirstLaneOracleSimulation.World Index).query (.reveal index)) >>= next) =ᵈ
+                  FirstLaneOracleSimulation.applyRevealRequest state index resume := by
                 rw [FirstLaneOracleSimulation.structuralExperiment_query_bind]
                 simp only [FirstLaneOracleSimulation.runEagerQuery, hrevealed]
                 simpa [resume, FirstLaneOracleSimulation.structuralExperiment] using
-                  FirstLaneOracleSimulation.evalDist_eagerTableSample_applyRevealRequest state index hrevealed
+                  FirstLaneOracleSimulation.evalDistEq_eagerTableSample_applyRevealRequest state index hrevealed
                     fun table value nextState => FirstLaneOracleSimulation.runStructural table none nextState fuel (next value)
               rw [expectedDeferredProbeQueries_reveal_fresh state index hrevealed]
-              refine (probEvent_congr' (fun _ _ => Iff.rfl) hdist).le.trans ?_
+              refine (hdist.prEvent_eq (· = true)).le.trans ?_
               exact applyRevealRequest_true_probability_le_expected state index resume
                 (fun value => expectedDeferredProbeQueries (state.install index value) (next value))
                 (fun value => ih value (state.install index value) (hvalid.install index value) fuel)
@@ -368,11 +374,10 @@ theorem chainFirstLane_probability_eq_structuralExperiment
         AdaptiveRevealMonitor.State.empty result.2) <$>
           (simulateQ (FirstLaneOracleSimulation.eagerTraceImpl table) computation).run)}[x = true] := by
       rw [prEvent_map]
-      apply probEvent_congr' (fun result _ => ?_) rfl
+      refine prEvent_congr _ _ _ fun result => ?_
       simp [FirstLaneOracleSimulation.runObserved_eq_projected]
-    _ = _ := probEvent_congr' (fun _ _ => Iff.rfl)
-      (FirstLaneOracleSimulation.evalDist_runObserved_eagerTrace_eq_runStructural table none
-        AdaptiveRevealMonitor.State.empty fuel computation hbound)
+    _ = _ := (FirstLaneOracleSimulation.evalDistEq_runObserved_eagerTrace_runStructural table none
+      AdaptiveRevealMonitor.State.empty fuel computation hbound).prEvent_eq (· = true)
 
 /-- A probe costs at most one inverse digest-space factor even if the adversary probes
 before the value is revealed and chooses its later queries adaptively. -/
@@ -394,7 +399,7 @@ theorem expectedEagerQueryCount_hazards (computation : OracleComp (FirstLaneOrac
     expectedEagerQueryCount FirstLaneOracleSimulation.IsHazardQuery computation =
       expectedEagerQueryCount IsEncodingQuery computation + expectedEagerQueryCount IsProbeQuery computation := by
   unfold expectedEagerQueryCount
-  rw [← ENNReal.tsum_add]
+  rw [← tsum_add]
   apply tsum_congr
   intro table
   rw [← mul_add]
