@@ -14,7 +14,7 @@ open Xmss.Generic
 namespace Xmss.TargetSum.EUFCMA
 open Xmss.EUFCMA
 
-open Hashing Wots Merkle Verify Keygen Signing Deciding
+open Hashing Wots Merkle Verify Xmss.TargetSum.Keygen Xmss.Generic.Keygen Signing Deciding
 
 theorem decidingSecondLane_afterKeygen_le_expected_accepted (adversary : Adversary)
     (keyResult : (PublicKey × Generic.SecretKey) × QueryCache HashSpec)

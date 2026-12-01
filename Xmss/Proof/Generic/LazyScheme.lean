@@ -15,7 +15,7 @@ def SecretKey.withoutPrecomputation
     Vector.replicate lifetime (Vector.replicate Code.numChains (Vector.replicate chainLength 0)),
     Vector.replicate (treeHeight + 1) (Vector.replicate lifetime 0)⟩
 
-open Hashing Wots Merkle Verify Keygen Signing
+open Xmss.Generic.Hashing Xmss.Generic.Wots Xmss.Generic.Merkle Xmss.Generic.Verify Xmss.Generic.Keygen Xmss.Generic.Signing
 
 noncomputable local instance : SampleableType (LeafIndex → ChainIndex → Digest) :=
   SampleableType.ofFintype (LeafIndex → ChainIndex → Digest)

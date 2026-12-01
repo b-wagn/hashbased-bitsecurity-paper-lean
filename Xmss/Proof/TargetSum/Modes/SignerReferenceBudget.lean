@@ -13,7 +13,7 @@ open Xmss.Generic
 namespace Xmss.TargetSum.Modes
 open Xmss.Modes
 
-open Seeded DeterministicSigning
+open Xmss.TargetSum.Seeded Xmss.Generic.Seeded DeterministicSigning
 
 attribute [local irreducible] Generic.sampleMasterSeed Seeded.signingDerivationCache prepareSigningMaterial
 

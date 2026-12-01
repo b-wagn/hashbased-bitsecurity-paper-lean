@@ -12,7 +12,7 @@ open Xmss.Generic
 namespace Xmss.TargetSum.EUFCMA.Requests
 open Xmss.EUFCMA
 
-open Hashing Wots Merkle Verify Keygen Signing CappedExecution Deciding
+open Hashing Wots Merkle Verify Xmss.TargetSum.Keygen Xmss.Generic.Keygen Xmss.TargetSum.Signing Xmss.Generic.Signing CappedExecution Deciding
 
 theorem signingCount_append_fragment (trace : CappedExecution.AttackerActionTrace)
     (input : (OracleWorld + SigningSpec).Domain) (answer : (OracleWorld + SigningSpec).Range input) :

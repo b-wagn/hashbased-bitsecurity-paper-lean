@@ -15,7 +15,7 @@ open Xmss.Generic
 namespace Xmss.TargetSum.EUFCMA.Requests
 open Xmss.EUFCMA
 
-open Hashing Wots Merkle Verify Keygen Signing CappedExecution Deciding FirstLaneOracleSimulation
+open Hashing Wots Merkle Verify Xmss.TargetSum.Keygen Xmss.Generic.Keygen Xmss.TargetSum.Signing Xmss.Generic.Signing CappedExecution Deciding FirstLaneOracleSimulation
 
 theorem activity_coupling_afterKeygen (adversary : Adversary) (q : ℕ)
     (hbound : Direct.IsDirectQueryBound adversary q)

@@ -13,7 +13,7 @@ open Xmss.Generic
 namespace Xmss.TargetSum.EUFCMA
 open Xmss.EUFCMA
 
-open Hashing Wots Merkle Verify Keygen Signing Deciding Direct
+open Hashing Wots Merkle Verify Xmss.TargetSum.Keygen Xmss.Generic.Keygen Signing Deciding Direct
 
 theorem expectedEncodingQueries_withForgedEncodingQuery_eq (adversary : Adversary)
     (publicKey : PublicKey) (secretKey : Generic.SecretKey) (cache : QueryCache HashSpec)

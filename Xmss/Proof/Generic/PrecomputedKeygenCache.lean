@@ -87,7 +87,7 @@ theorem withQueryLog_cache_projection {alpha : Type}
     show Prod.fst <$> computation.withQueryLog = computation from
       loggingOracle.fst_map_run_simulateQ computation]
 
-open Hashing Wots Merkle Verify Keygen Signing
+open Xmss.Generic.Hashing Xmss.Generic.Wots Xmss.Generic.Merkle Xmss.Generic.Verify Xmss.Generic.Keygen Xmss.Generic.Signing
 
 theorem Keygen.precomputedSecretKey_parameter (parameter : PublicParameter)
     (secret : LeafIndex → ChainIndex → Digest) (cache : QueryCache HashSpec) :

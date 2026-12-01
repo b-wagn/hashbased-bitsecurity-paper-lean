@@ -16,7 +16,7 @@ attribute [local irreducible] Xmss.TargetSum.decodeDigest
 namespace Xmss.TargetSum.EUFCMA
 open Xmss.EUFCMA
 
-open Hashing Wots Merkle Verify Keygen Signing CappedExecution Deciding
+open Hashing Wots Merkle Verify Xmss.TargetSum.Keygen Xmss.Generic.Keygen Xmss.TargetSum.Signing Xmss.Generic.Signing CappedExecution Deciding
 
 def FreshMixedPrefixEvent (key : CappedExecution.ProgrammedGlobalChainKeygenView)
     (result : Forgery × CappedExecution.SourceExactTracedState) (fallback : Option Encoding) : Prop :=

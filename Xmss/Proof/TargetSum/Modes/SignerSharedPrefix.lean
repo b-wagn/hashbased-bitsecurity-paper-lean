@@ -24,7 +24,7 @@ open Xmss.Generic
 namespace Xmss.TargetSum.Modes
 open Xmss.Modes
 
-open Seeded Direct Deciding
+open Xmss.TargetSum.Seeded Xmss.Generic.Seeded Direct Deciding
 
 theorem signer_seeded_loss_le_shared_prefix (adversary : AdversaryBridge.StatementAdversary)
     (q : Nat) (hsmall : q < 2 ^ 256) (hq : q + 1 ≤ 2 ^ 127)

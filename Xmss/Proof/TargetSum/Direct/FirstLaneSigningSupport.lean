@@ -28,7 +28,7 @@ theorem exists_left_of_relTriple_support {α β : Type} {left : ProbComp α} {ri
 
 namespace CappedExecution
 
-open Seeded FirstLaneOracleSimulation
+open Xmss.TargetSum.Seeded Xmss.Generic.Seeded FirstLaneOracleSimulation
 
 theorem countedSourceImpl_cache_projection (publicKey : PublicKey) (secretKey : Generic.SecretKey)
     (input : (OracleWorld + SigningSpec).Domain) (state : CountedSourceState) :

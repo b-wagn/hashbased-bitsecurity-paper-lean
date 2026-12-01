@@ -14,7 +14,7 @@ open Xmss.Generic
 
 namespace Xmss.TargetSum.CappedExecution
 
-open Seeded FirstLaneOracleSimulation
+open Xmss.TargetSum.Seeded Xmss.Generic.Seeded FirstLaneOracleSimulation
 
 theorem encodingInputCount_eq_of_globalSigning_agree
     (parameter : PublicParameter) (left right : QueryCache HashSpec)

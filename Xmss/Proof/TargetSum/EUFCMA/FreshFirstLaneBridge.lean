@@ -11,7 +11,7 @@ open OracleComp OracleSpec ENNReal
 namespace Xmss.TargetSum.EUFCMA
 open Xmss.EUFCMA
 
-open Hashing Wots Merkle Verify Keygen Signing CappedExecution Deciding
+open Hashing Wots Merkle Verify Xmss.TargetSum.Keygen Xmss.TargetSum.Signing CappedExecution Deciding
 
 def WinningFreshFirstLane (result : Generic.CappedEncodingTraceExecution) : Prop :=
   standardWon result.1 = true ∧ Generic.Deciding.WinningDecidingFirstLaneBadEventOccurs result

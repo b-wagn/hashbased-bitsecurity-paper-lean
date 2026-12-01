@@ -12,7 +12,7 @@ open Xmss.Generic
 
 namespace Xmss.Checksum.Attack
 
-open Hashing Wots Merkle Verify Keygen Signing
+open Hashing Wots Merkle Verify Keygen Xmss.Checksum.Signing Xmss.Generic.Signing
 
 theorem liftWorldToAdversary_logged {Key α : Type} (scheme : Scheme Key) (secretKey : Key)
     (computation : OracleComp OracleWorld α) :

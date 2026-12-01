@@ -14,7 +14,7 @@ attribute [local irreducible] Xmss.TargetSum.decodeDigest
 
 namespace Xmss.TargetSum.Deciding
 
-open Hashing Wots Merkle Verify Keygen Signing CappedExecution Direct FirstLaneOracleSimulation
+open Hashing Wots Merkle Verify Xmss.TargetSum.Keygen Xmss.Generic.Keygen Xmss.TargetSum.Signing Xmss.Generic.Signing CappedExecution Direct FirstLaneOracleSimulation
 
 theorem sourcePrefix_forgedEncoding_eq_none_of_fresh
     (key : CappedExecution.ProgrammedGlobalChainKeygenView) (hkey : key ∈ support CappedExecution.trajectoryProgrammedGlobalChainKeygen)

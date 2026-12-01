@@ -14,7 +14,7 @@ open Xmss.Generic
 
 namespace Xmss.TargetSum.Deciding
 
-open Hashing Wots Merkle Verify Keygen Signing Direct
+open Hashing Wots Merkle Verify Xmss.TargetSum.Keygen Xmss.Generic.Keygen Xmss.TargetSum.Signing Xmss.Generic.Signing Direct
 
 theorem decidingSecondLane_afterKeygen_le_expectedEncoding_add_fresh (adversary : Adversary)
     (keyResult : (PublicKey × Generic.SecretKey) × QueryCache HashSpec)

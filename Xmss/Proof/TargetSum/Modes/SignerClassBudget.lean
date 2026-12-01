@@ -17,7 +17,7 @@ namespace Xmss.TargetSum
 namespace Modes
 open Xmss.Modes
 
-open Seeded CappedExecution Direct
+open Xmss.TargetSum.Seeded Xmss.Generic.Seeded CappedExecution Direct
 
 theorem signer_expectedClassBudget (adversary : AdversaryBridge.StatementAdversary)
     (q : Nat) (hsmall : q < 2 ^ 256)

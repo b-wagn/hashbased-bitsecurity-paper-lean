@@ -17,7 +17,7 @@ attribute [local irreducible] Xmss.TargetSum.decodeDigest
 
 namespace Xmss.TargetSum.Deciding
 
-open Hashing Wots Merkle Verify Keygen Signing Direct
+open Hashing Wots Merkle Verify Xmss.TargetSum.Keygen Xmss.Generic.Keygen Signing Direct
 
 theorem winning_encoding_event_signed_target (cache : QueryCache HashSpec) (outcome : GameOutcome)
     (hevent : WinningOutcomeBadEventOccurs cache outcome .encoding) :

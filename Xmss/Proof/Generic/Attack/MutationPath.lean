@@ -38,7 +38,7 @@ theorem RandomOracle.hashPath_snoc (inputs : ℕ → Digest → HashInput) (star
 
 namespace Attack
 
-open Hashing Wots Merkle Verify Keygen Signing
+open Xmss.Generic.Hashing Xmss.Generic.Wots Xmss.Generic.Merkle Xmss.Generic.Verify Xmss.Generic.Keygen Xmss.Generic.Signing
 
 def mutationChainSteps (digit : Digit) : ℕ := chainLength - 1 - digit.val
 

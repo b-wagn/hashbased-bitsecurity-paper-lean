@@ -12,7 +12,7 @@ namespace Xmss.Generic.Attack
 
 variable [Code]
 
-open Hashing Wots Merkle Verify Keygen Signing
+open Xmss.Generic.Hashing Xmss.Generic.Wots Xmss.Generic.Merkle Xmss.Generic.Verify Xmss.Generic.Keygen Xmss.Generic.Signing
 
 def mutationHonestValue (cache : QueryCache HashSpec) (secretKey : SecretKey)
     (leafIndex : LeafIndex) (chain : ChainIndex) (digit : Digit) (position : ℕ) : Digest :=

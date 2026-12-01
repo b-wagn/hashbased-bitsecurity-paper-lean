@@ -15,7 +15,7 @@ set_option backward.isDefEq.respectTransparency false
 namespace Xmss.TargetSum.EUFCMA
 open Xmss.EUFCMA
 
-open Hashing Wots Merkle Verify Keygen Signing Generic.CappedExecution Deciding
+open Hashing Wots Merkle Verify Xmss.TargetSum.Keygen Signing Generic.CappedExecution Deciding
 
 def HasFreshAcceptedEncodingInLog (parameter : PublicParameter) (cache : QueryCache HashSpec)
     (log : QueryLog Generic.SigningSpec) : Prop :=

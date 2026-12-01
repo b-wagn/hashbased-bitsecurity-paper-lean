@@ -15,7 +15,7 @@ open Xmss.Generic
 
 namespace Xmss.TargetSum.CappedExecution
 
-open Seeded FirstLaneOracleSimulation
+open Xmss.TargetSum.Seeded Xmss.Generic.Seeded FirstLaneOracleSimulation
 
 def TerminalActivityOutcomeRelation {α : Type} (limit : Nat)
     (left : CappedExecution.ProgrammedGlobalChainKeygenView)

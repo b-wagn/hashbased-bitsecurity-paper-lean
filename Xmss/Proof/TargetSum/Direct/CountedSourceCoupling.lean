@@ -12,7 +12,7 @@ open Xmss.Generic
 
 namespace Xmss.TargetSum.CappedExecution
 
-open Seeded FirstLaneOracleSimulation
+open Xmss.TargetSum.Seeded Xmss.Generic.Seeded FirstLaneOracleSimulation
 
 theorem phaseCountsImpl_direct_eq
     (signing : SignRequest → OracleComp OracleWorld (Option Generic.Signature))

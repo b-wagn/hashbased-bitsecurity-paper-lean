@@ -13,7 +13,7 @@ open Xmss.Generic
 
 namespace Xmss.Checksum.Attack
 
-open Hashing Wots Merkle Verify Keygen Signing
+open Hashing Wots Merkle Verify Keygen Xmss.Checksum.Signing Xmss.Generic.Signing
 
 def worldPrivateSamples {α : Type} (computation : ProbComp α) : OracleComp OracleWorld α :=
   simulateQ (⟨fun input => liftM (OracleWorld.query (.inl input))⟩ :

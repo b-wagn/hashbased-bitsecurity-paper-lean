@@ -60,7 +60,7 @@ theorem countHashQueries_zero_cache {α : Type} (computation : OracleComp Oracle
 
 namespace CappedExecution
 
-open Seeded
+open Xmss.TargetSum.Seeded Xmss.Generic.Seeded
 
 theorem phaseCountsImpl_cache_eq_of_counts_eq
     (signing : SignRequest → OracleComp OracleWorld (Option Generic.Signature))

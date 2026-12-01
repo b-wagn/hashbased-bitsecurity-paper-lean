@@ -48,7 +48,7 @@ theorem cachedEncodingInputCount_countHashQueries_le {α : Type}
 
 namespace CappedExecution
 
-open Seeded
+open Xmss.TargetSum.Seeded Xmss.Generic.Seeded
 
 
 theorem attackerActionFragment_encodingInputCount (parameter : PublicParameter)

@@ -12,7 +12,7 @@ namespace Xmss.Generic
 
 variable [Code]
 
-open Hashing Wots Merkle Verify Keygen Signing
+open Xmss.Generic.Hashing Xmss.Generic.Wots Xmss.Generic.Merkle Xmss.Generic.Verify Xmss.Generic.Keygen Xmss.Generic.Signing
 
 theorem Signing.precomputedSignBoundedAttempts_preserves_unqueriedInput
     (attempts : ℕ) (secretKey : SecretKey) (leafIndex : LeafIndex) (message : Message)
@@ -56,7 +56,7 @@ theorem Signing.precomputedSignBoundedAttempts_preserves_unqueriedInput
 
 namespace Attack
 
-open Hashing Wots Merkle Verify Keygen Signing
+open Xmss.Generic.Hashing Xmss.Generic.Wots Xmss.Generic.Merkle Xmss.Generic.Verify Xmss.Generic.Keygen Xmss.Generic.Signing
 
 theorem mutationPathInput_ne_encodingInput
     (parameter : PublicParameter) (leafIndex : LeafIndex) (chain : ChainIndex)

@@ -9,7 +9,7 @@ open OracleComp OracleSpec
 
 namespace Xmss.Generic.CacheReplay
 
-open Hashing
+open Xmss.Generic.Hashing
 
 variable [Code]
 

@@ -11,7 +11,7 @@ open Xmss.Generic
 
 namespace Xmss.TargetSum.CappedExecution
 
-open Seeded
+open Xmss.TargetSum.Seeded Xmss.Generic.Seeded
 
 noncomputable def unloggedPhaseImpl
     (signing : SignRequest → OracleComp OracleWorld (Option Generic.Signature)) :

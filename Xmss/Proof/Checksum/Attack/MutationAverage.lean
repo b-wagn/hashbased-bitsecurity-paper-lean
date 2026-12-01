@@ -45,7 +45,7 @@ theorem sum_pathMutationProbability_lower (encoding : Encoding) (hvalid : Code.V
         ((2 ^ digestBits : ℕ) : ℝ≥0∞) := by simp only [div_eq_mul_inv, Finset.sum_mul]
     _ ≤ _ := Finset.sum_le_sum fun chain _ => Attack.pathMutationProbability_lower _ (Nat.sub_le _ _)
 
-open Hashing Wots Merkle Verify Keygen Signing
+open Hashing Wots Merkle Verify Keygen Xmss.Checksum.Signing Xmss.Generic.Signing
 
 local instance : Nonempty Generic.ChainIndex := ⟨⟨0, Code.numChains_pos⟩⟩
 noncomputable local instance : SampleableType Generic.ChainIndex :=

@@ -13,7 +13,7 @@ open Xmss.Generic
 namespace Xmss.TargetSum.EUFCMA.Requests
 open Xmss.EUFCMA
 
-open Hashing Wots Merkle Verify Keygen Signing CappedExecution Deciding FirstLaneOracleSimulation
+open Hashing Wots Merkle Verify Xmss.TargetSum.Keygen Xmss.Generic.Keygen Xmss.TargetSum.Signing Xmss.Generic.Signing CappedExecution Deciding FirstLaneOracleSimulation
 
 def PublicExtra (key : CappedExecution.ProgrammedGlobalChainKeygenView) (result : Forgery × CappedExecution.GlobalDirectTracedState) : Prop :=
   encodingActive key.secretKey.parameter result.2.attackerTrace = true ∨ PublicFreshAccepted key result

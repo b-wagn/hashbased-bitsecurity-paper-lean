@@ -14,7 +14,7 @@ open Xmss.Generic
 
 namespace Xmss.TargetSum.CappedExecution
 
-open Seeded
+open Xmss.TargetSum.Seeded Xmss.Generic.Seeded
 
 theorem countedSource_query_selected_cost (publicKey : PublicKey) (secretKey : Generic.SecretKey)
     (selected : OracleWorld.Domain → Prop) [DecidablePred selected]

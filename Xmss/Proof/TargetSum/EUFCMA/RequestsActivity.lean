@@ -17,7 +17,7 @@ set_option maxRecDepth 1000
 namespace Xmss.TargetSum.EUFCMA.Requests
 open Xmss.EUFCMA
 
-open Hashing Wots Merkle Verify Keygen Signing CappedExecution Deciding
+open Hashing Wots Merkle Verify Xmss.TargetSum.Keygen Xmss.TargetSum.Signing CappedExecution Deciding
 
 attribute [local irreducible] Generic.encodingInputLeafIndex?
 

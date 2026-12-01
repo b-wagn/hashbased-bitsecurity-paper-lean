@@ -17,8 +17,8 @@ open Xmss.Generic
 namespace Xmss.TargetSum.CappedExecution
 
 open Xmss.TargetSum.Keygen Xmss.TargetSum.Signing
-open Hashing Wots Merkle Verify Keygen Signing
-open Deciding Seeded FirstLaneOracleSimulation
+open Hashing Wots Merkle Verify Xmss.TargetSum.Keygen Xmss.Generic.Keygen Xmss.TargetSum.Signing Xmss.Generic.Signing
+open Deciding Xmss.TargetSum.Seeded Xmss.Generic.Seeded FirstLaneOracleSimulation
 
 theorem hasAcceptedEncoding_iff_of_comparableCaches (parameter : PublicParameter)
     (left right : QueryCache HashSpec)

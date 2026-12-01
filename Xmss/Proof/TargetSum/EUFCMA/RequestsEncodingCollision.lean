@@ -14,7 +14,7 @@ open Xmss.Generic
 namespace Xmss.TargetSum.EUFCMA.Requests
 open Xmss.EUFCMA
 
-open Hashing Wots Merkle Verify Keygen Signing CappedExecution Deciding
+open Hashing Wots Merkle Verify Xmss.TargetSum.Keygen Xmss.Generic.Keygen Xmss.TargetSum.Signing Xmss.Generic.Signing CappedExecution Deciding
 
 theorem sourcePrefixFinish_encoding_requires_request (adversary : Adversary)
     (key : CappedExecution.ProgrammedGlobalChainKeygenView)

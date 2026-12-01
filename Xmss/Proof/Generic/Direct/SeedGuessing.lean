@@ -46,7 +46,7 @@ theorem maySeedHit_randomizerHashInput (parameter : PublicParameter) (seed : Mas
 
 /-! ## Honest hash computations make no seed-shaped query -/
 
-open Hashing Wots Merkle Verify Keygen Signing
+open Xmss.Generic.Hashing Xmss.Generic.Wots Xmss.Generic.Merkle Xmss.Generic.Verify Xmss.Generic.Keygen Xmss.Generic.Signing
 
 theorem Hashing.tweakableHash_noSeed (parameter : PublicParameter) (domain : HashDomain)
     (payload : HashInput) :

@@ -14,7 +14,7 @@ open Xmss.Generic
 namespace Xmss.TargetSum.Modes
 open Xmss.Modes
 
-open Seeded Direct Deciding
+open Xmss.TargetSum.Seeded Xmss.Generic.Seeded Direct Deciding
 
 theorem signer_seeded_loss_le_terminal_credit (adversary : AdversaryBridge.StatementAdversary)
     (q : Nat) (hpositive : 0 < q) (hsmall : q < 2 ^ 256) (hq : q + 1 ≤ 2 ^ 127)

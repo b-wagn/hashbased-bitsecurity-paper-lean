@@ -14,7 +14,7 @@ open Xmss.Generic
 
 namespace Xmss.TargetSum.Deciding
 
-open Hashing Wots Merkle Verify Keygen Signing CappedExecution Direct
+open Hashing Wots Merkle Verify Xmss.TargetSum.Keygen Xmss.Generic.Keygen Xmss.TargetSum.Signing Xmss.Generic.Signing CappedExecution Direct
 
 noncomputable def sourcePrefixFinishAfterHash (key : CappedExecution.ProgrammedGlobalChainKeygenView)
     (prefixResult : Forgery × CappedExecution.SourceExactTracedState) (output : Digest) :

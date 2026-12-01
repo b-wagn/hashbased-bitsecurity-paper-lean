@@ -171,7 +171,7 @@ theorem payload_eq_of_tweakableHashInput_eq (parameter : PublicParameter)
   exact List.append_right_injective
     (tweakBytes domain ++ bytesLE 16 parameter) heq
 
-open Hashing Wots Merkle Verify Keygen Signing
+open Xmss.Generic.Hashing Xmss.Generic.Wots Xmss.Generic.Merkle Xmss.Generic.Verify Xmss.Generic.Keygen Xmss.Generic.Signing
 
 omit [Code] in
 theorem Hashing.digestBytes_injective : Function.Injective digestBytes :=

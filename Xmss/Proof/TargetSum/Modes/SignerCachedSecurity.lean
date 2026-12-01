@@ -21,7 +21,7 @@ open Xmss.Generic
 namespace Xmss.TargetSum.Modes
 open Xmss.Modes
 
-open Seeded Direct Deciding
+open Xmss.TargetSum.Seeded Xmss.Generic.Seeded Direct Deciding
 
 theorem signer_sourceSecondaryLoss_add_encodingReserve_le (adversary : AdversaryBridge.StatementAdversary)
     (q : Nat) (hsmall : q < 2 ^ 256)

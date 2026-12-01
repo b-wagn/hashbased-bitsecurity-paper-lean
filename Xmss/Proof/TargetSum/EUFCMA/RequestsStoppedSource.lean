@@ -15,7 +15,7 @@ open Xmss.Generic
 namespace Xmss.TargetSum.EUFCMA.Requests
 open Xmss.EUFCMA
 
-open Hashing Wots Merkle Verify Keygen Signing CappedExecution Deciding
+open Hashing Wots Merkle Verify Xmss.TargetSum.Keygen Xmss.Generic.Keygen Xmss.TargetSum.Signing Xmss.Generic.Signing CappedExecution Deciding
 
 def stoppedFallback : Forgery := ⟨⟨0, by norm_num [lifetime, treeHeight]⟩, 0, ⟨0, fun _ => 0, fun _ => 0⟩⟩
 

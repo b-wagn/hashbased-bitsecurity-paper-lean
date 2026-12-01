@@ -11,7 +11,7 @@ namespace Xmss.Generic.Deciding
 
 variable [Code]
 
-open Hashing Wots Merkle Verify Keygen Signing CappedExecution
+open Xmss.Generic.Hashing Xmss.Generic.Wots Xmss.Generic.Merkle Xmss.Generic.Verify Xmss.Generic.Keygen Xmss.Generic.Signing CappedExecution
 
 theorem globalReturnedChainValueCovered_mono_cache (initialCache finalCache : QueryCache HashSpec)
     (hle : initialCache ≤ finalCache) (secretKey : SecretKey) (log : QueryLog SigningSpec)

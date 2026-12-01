@@ -13,7 +13,7 @@ open Xmss.Generic
 namespace Xmss.TargetSum.Modes
 open Xmss.Modes
 
-open Seeded DeterministicSigning CappedExecution
+open Xmss.TargetSum.Seeded Xmss.Generic.Seeded DeterministicSigning CappedExecution
 
 theorem simulate_withRequestLog_forget {α σ : Type}
     (implementation : QueryImpl (OracleWorld + SigningSpec) (StateT σ ProbComp))

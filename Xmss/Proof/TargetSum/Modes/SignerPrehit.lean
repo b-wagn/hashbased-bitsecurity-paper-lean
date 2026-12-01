@@ -15,7 +15,7 @@ open Xmss.Generic
 namespace Xmss.TargetSum.Modes
 open Xmss.Modes
 
-open Seeded Direct
+open Xmss.TargetSum.Seeded Xmss.Generic.Seeded Direct
 
 theorem signer_prehit_le (adversary : AdversaryBridge.StatementAdversary) (q : Nat)
     (hq : q + 1 ≤ 2 ^ 127)

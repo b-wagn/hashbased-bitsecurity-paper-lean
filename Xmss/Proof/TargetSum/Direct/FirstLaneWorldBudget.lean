@@ -14,7 +14,7 @@ open Xmss.Generic
 
 namespace Xmss.TargetSum.CappedExecution
 
-open Seeded FirstLaneOracleSimulation
+open Xmss.TargetSum.Seeded Xmss.Generic.Seeded FirstLaneOracleSimulation
 
 theorem globalFirstLane_hash_encodingSamples_le
     (table : CappedExecution.GlobalChainValueIndex → Digest) (secretKey : Generic.SecretKey) (input : HashInput)

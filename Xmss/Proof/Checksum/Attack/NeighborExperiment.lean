@@ -15,7 +15,7 @@ open Xmss.Generic
 
 namespace Xmss.Checksum.Attack
 
-open Hashing Wots Merkle Verify Keygen Signing
+open Hashing Wots Merkle Verify Keygen Xmss.Checksum.Signing Xmss.Generic.Signing
 
 theorem encodingDecode_of_cache_le (initialCache finalCache : QueryCache HashSpec)
     (hle : initialCache ≤ finalCache) (parameter : PublicParameter) (leafIndex : LeafIndex)
