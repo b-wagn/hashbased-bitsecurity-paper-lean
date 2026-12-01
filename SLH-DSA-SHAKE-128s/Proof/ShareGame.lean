@@ -128,10 +128,10 @@ noncomputable def openAt (setup : Setup) (served : List HashOutput) : QueryCache
 /-- The cache the claims are read off: the open table, and then the oracle's entries. The open
 table comes first, as it does in the blind router (`route false`): an input the oracle cached
 while it was closed and that has since opened reads as the table answers it now. -/
-noncomputable def visible (setup : Setup) (state : St) : QueryCache HashSpec := fun input =>
+noncomputable def visible (setup : Setup) (state : St) : QueryCache HashSpec := ⟨fun input =>
   match openAt setup state.served input with
   | some value => some value
-  | none => state.cache input
+  | none => state.cache input⟩
 
 /-! ## Answering a hash query -/
 
@@ -211,8 +211,8 @@ def fallbackForgery : Forgery := { message := { context := [], message := [] }, 
 
 /-- The verifier, as world queries of the game. -/
 noncomputable def verifyShare (pk : PublicKey) (forgery : Forgery) : OracleComp ShareSpec Bool :=
-  simulateQ (fun world => (query (spec := ShareSpec) (worldQuery world) :
-      OracleComp ShareSpec (OracleWorld.Range world)))
+  simulateQ (⟨fun world => (query (spec := ShareSpec) (worldQuery world) :
+      OracleComp ShareSpec (OracleWorld.Range world))⟩ : QueryImpl OracleWorld (OracleComp ShareSpec))
     (Scheme.verify (m := OracleComp OracleWorld) pk forgery.message forgery.signature)
 
 /-- **The computation both games run.** -/

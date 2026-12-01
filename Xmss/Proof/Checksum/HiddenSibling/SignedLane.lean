@@ -7,7 +7,6 @@ adversary signs. -/
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 1000
 
 open Xmss.Generic
@@ -76,7 +75,7 @@ theorem decidingSecondLane_signed_afterKeygen_le_expected (adversary : Adversary
     intro prefixResult hprefix
     by_cases hsigned : prefixResult.1.2 ≠ []
     swap
-    · rw [probEvent_eq_zero fun execution hexecution hevent => hsigned (by
+    · rw [prEvent_eq_zero_of_forall_mem_support _ _ fun execution hexecution hevent => hsigned (by
         rw [← (Deciding.verificationPhase_support _ _ _ _ _ hexecution).2.2.2.1]
         exact hevent.2.2.2)]
       exact zero_le
