@@ -8,8 +8,6 @@ charging each direct hash once and each reference signing attempt twice. -/
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.TargetSum.Modes
@@ -43,9 +41,9 @@ theorem signer_tablePhaseCostBound_after_independent_tree
     exact (hcaches seed).2.1
   · intro seed _
     have hprepared : (randomizers, Seeded.signingDerivationCache seed parameterOutput outputs randomizers) ∈
-        support ((simulateQ romImpl
+        support ((simulateQ Generic.romImpl
           (liftM (prepareSigningMaterial seed) : OracleComp OracleWorld Seeded.RandomizerOutputs)).run ∅) := by
-      rw [romImpl, QueryImpl.simulateQ_add_liftM_right]
+      rw [Generic.romImpl, QueryImpl.simulateQ_add_liftM_right]
       exact prepareSigningMaterial_support seed parameterOutput outputs randomizers
     have hkey := xmss_keygen_prepared_support seed parameterOutput outputs randomizers
       (tree.1, caches seed) (hcaches seed).1
@@ -103,12 +101,12 @@ theorem signer_referencePhaseCost_le_after_keygen
     (adversary : AdversaryBridge.StatementAdversary) (q : Nat) (hsmall : q < 2 ^ 256)
     (hbound : (SUFCMA.notion ⟨false, true, false, false⟩).HasQueryBound Generic.xmss adversary q)
     (keyResult : (PublicKey × Generic.SecretKey) × QueryCache HashSpec)
-    (hkey : keyResult ∈ support ((simulateQ romImpl precomputedScheme.keygen).run ∅))
+    (hkey : keyResult ∈ support ((simulateQ Generic.romImpl precomputedScheme.keygen).run ∅))
     (result : (Forgery × QueryLog SigningSpec) × Seeded.CostState)
     (hresult : result ∈ support ((simulateQ (referencePhaseCostImpl keyResult.1.2)
       (DeterministicSigning.withRequestLog (DeterministicSigning.memoize (adversary.main keyResult.1.1) ∅))).run (keyResult.2, 0))) :
     result.2.2 ≤ q := by
-  change keyResult ∈ support ((simulateQ romImpl Keygen.precomputedKeygen).run ∅) at hkey
+  change keyResult ∈ support ((simulateQ Generic.romImpl Keygen.precomputedKeygen).run ∅) at hkey
   unfold Keygen.precomputedKeygen at hkey
   rw [simulateQ_bind, StateT.run_bind, mem_support_bind_iff] at hkey
   obtain ⟨⟨parameter, parameterCache⟩, hparameter, hrest⟩ := hkey
@@ -124,7 +122,7 @@ theorem signer_referencePhaseCost_le_after_keygen
     (xmssRom_lift_probComp_cache_eq Keygen.sampleSecret parameterCache
       (secret, secretCache) hsecret).trans hparameterCache
   dsimp only at htree
-  rw [hsecretCache, romImpl, QueryImpl.simulateQ_add_liftM_right] at htree
+  rw [hsecretCache, Generic.romImpl, QueryImpl.simulateQ_add_liftM_right] at htree
   exact signer_referencePhaseCost_le_after_tree adversary q hsmall hbound parameter secret
     (treeResult, rootCache) htree result hresult
 

@@ -9,8 +9,6 @@ expected total cost. The activity count is taken in the source execution. -/
 open OracleComp OracleSpec ENNReal
 open scoped Classical
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.TargetSum.CappedExecution
@@ -42,7 +40,8 @@ theorem countedSourceImpl_encodingInputCount_eq_cost (secretKey : Generic.Secret
   simp only [countedSourceUpdate, CappedExecution.AttackerActionTrace.encodingInputCount_append,
     attackerActionFragment_encodingInputCount]
   rcases input with (n | input) | request <;>
-    simp only [Direct.IsDirectEncodingQuery, CappedEncodingMonitor.IsEncodingHashQuery, if_false]
+    simp only [Direct.IsDirectEncodingQuery, CappedEncodingMonitor.IsEncodingHashQuery, ↓reduceIte]
+  split_ifs <;> rfl
 
 theorem countedSource_expectedEncoding_eq {α : Type} (publicKey : PublicKey) (secretKey : Generic.SecretKey)
     (computation : OracleComp (OracleWorld + SigningSpec) α) (cache : QueryCache HashSpec) :
@@ -107,7 +106,8 @@ theorem sourceCountedPrefix_encodingActivity_probability_le (adversary : Adversa
       _ = ∑' keyResult, Pr{let x ← (simulateQ romImpl precomputedScheme.keygen).run ∅}[x = keyResult] * credit keyResult := by
         apply tsum_congr
         intro keyResult
-        rw [probOutput_congr rfl CappedExecution.evalDist_materializedTrajectoryGlobalChainKeygen_eq_cappedKeygen]
+        rw [CappedExecution.evalDist_materializedTrajectoryGlobalChainKeygen_eq_cappedKeygen.prEvent_eq
+          (· = keyResult)]
       _ = _ := by
         simp only [credit, mul_add, ENNReal.tsum_add]
         rfl

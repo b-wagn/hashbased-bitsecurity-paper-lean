@@ -9,8 +9,6 @@ Charge this loss to signing requests instead of the signer's internal hash calls
 open OracleComp OracleSpec ENNReal
 open scoped Classical
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.TargetSum.EUFCMA.Requests
@@ -52,8 +50,7 @@ theorem sourcePrefixFinish_fresh_encoding_probability_le_request (adversary : Ad
     split_ifs <;> simp
   · rw [if_neg hactive]
     apply le_of_eq
-    apply probEvent_eq_zero
-    intro result hresult hevent
+    refine prEvent_eq_zero_of_forall_mem_support _ _ fun result hresult hevent => ?_
     exact hactive (sourcePrefixFinish_encoding_requires_request adversary key prefixResult hprefix result hresult hevent)
 
 theorem freshSourceEncodingProbability_le_requests (adversary : Adversary) :
@@ -76,7 +73,7 @@ theorem freshSourceEncodingProbability_le_requests (adversary : Adversary) :
           simp only [mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hpair
           obtain ⟨key, hkey, prefixResult, hprefix, rfl⟩ := hpair
           exact sourcePrefixFinish_fresh_encoding_probability_le_request adversary key hkey prefixResult hprefix hfresh
-        · simp only [hfresh, false_and, probEvent_False]
+        · simp only [hfresh, false_and, prEvent_false]
           exact zero_le
       · rw [(prEvent_eq_zero_of_not_mem_support _) hpair, zero_mul, zero_mul]
     _ = Pr{let result ← Deciding.sourcePrefixProgram adversary}[0 < result.2.2.2.toSigningLog.length] * rate := by

@@ -8,8 +8,6 @@ weighted by the probability of making a signing request. -/
 open OracleComp OracleSpec ENNReal
 open Xmss.Generic
 
-set_option backward.isDefEq.respectTransparency false
-
 namespace Xmss.Checksum.HiddenSibling
 
 open Generic.Deciding Generic.CappedExecution
@@ -23,17 +21,10 @@ theorem source_prefix_branches_le_signed (adversary : Generic.Adversary) :
     Pr{let x ← sourcePrefixProgram adversary}[CachedSourcePrefix x] +
       Pr{let x ← sourcePrefixProgram adversary}[FreshSourcePrefix x] ≤
         Pr{let before ← sourcePrefixProgram adversary}[before.2.2.2.toSigningLog ≠ []] := by
-  classical
-  simp only [OracleComp.prEvent_eq_tsum_ite, ← ENNReal.tsum_add]
-  apply ENNReal.tsum_le_tsum
-  intro before
-  by_cases hcached : CachedSourcePrefix before
-  · have hnotFresh : ¬ FreshSourcePrefix before := fun h => hcached.1 h.1
-    simp only [if_pos hcached, if_neg hnotFresh, if_pos hcached.2.1, add_zero, le_refl]
-  · by_cases hfresh : FreshSourcePrefix before
-    · simp only [if_neg hcached, if_pos hfresh, if_pos hfresh.2.1, zero_add, le_refl]
-    · simp only [if_neg hcached, if_neg hfresh, zero_add]
-      exact zero_le
+  rw [prEvent_eq_prEvent_and_add_prEvent_and_not (sourcePrefixProgram adversary)
+    (fun before => before.2.2.2.toSigningLog ≠ []) CachedSourcePrefix]
+  exact add_le_add (prEvent_mono _ _ _ fun _ h => ⟨h.2.1, h⟩)
+    (prEvent_mono _ _ _ fun _ h => ⟨h.2.1, fun hcached => hcached.1 h.1⟩)
 
 open Classical in
 theorem source_signed_verification_le_branches (adversary : Generic.Adversary)
@@ -50,7 +41,7 @@ theorem source_signed_verification_le_branches (adversary : Generic.Adversary)
         before.2.1.epoch (before.2.1.message, before.2.1.signature.randomness)) = none
     · have hbranch : FreshSourcePrefix before := ⟨hfresh, hgood⟩
       rw [if_pos hbranch]
-      exact (prEvent_mono fun _ _ h => h.1).trans le_add_self
+      exact (prEvent_mono _ _ _ fun _ h => h.1).trans le_add_self
     · have hbranch : CachedSourcePrefix before := ⟨hfresh, hgood⟩
       rw [if_pos hbranch, mul_one]
       apply le_add_right
@@ -70,15 +61,14 @@ theorem source_signed_verification_le_branches (adversary : Generic.Adversary)
         ((before.2.1, before.2.2.2.toSigningLog), before.2.2.1.1.1) hphase hgood.2 hcached
       have hcollision := zeroHash_prefix_no_structural_collision adversary hzero keyResult.1.1
         keyResult.1.2 keyResult.2 ((before.2.1, before.2.2.2.toSigningLog), before.2.2.1.1.1) hphase
-      refine (prEvent_mono fun _ _ h => h.1).trans ?_
+      refine (prEvent_mono _ _ _ fun _ h => h.1).trans ?_
       change Pr{let result ← ((simulateQ romImpl (verificationPhase keyResult.1.1 keyResult.1.2
           (before.2.1, before.2.2.2.toSigningLog))).run before.2.2.1.1.1)}[result.1.won = true] ≤ _
       simpa only [div_eq_mul_inv] using reused_verification_probability_le adversary keyResult
         hkeygen ((before.2.1, before.2.2.2.toSigningLog), before.2.2.1.1.1) hphase
         hreuses.2 hreuses.1 hcached hcollision
   · have hzeroProb : Pr{let result ← sourcePrefixVerification before}[result.1.won = true ∧ result.1.signingLog ≠ []] = 0 := by
-      apply probEvent_eq_zero
-      intro result hresult hwin
+      refine prEvent_eq_zero_of_forall_mem_support _ _ fun result hresult hwin => ?_
       have hfields := verificationPhase_support before.1.publicKey
         (Keygen.materializePrecomputation before.1.cache before.1.secretKey)
         (before.2.1, before.2.2.2.toSigningLog) before.2.2.1.1.1 result hresult
