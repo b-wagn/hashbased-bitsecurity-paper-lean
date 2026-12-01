@@ -8,8 +8,6 @@ deciding-chain proof, retaining the ordinary direct-query budget. -/
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.TargetSum.EUFCMA
@@ -39,9 +37,7 @@ theorem sourcePrefix_freshAccepted_probability_le (adversary : Adversary)
   rw [← CappedExecution.cappedBothTracedMappedAdversaryImpl_actionProjection key.publicKey
     (Keygen.materializePrecomputation key.cache key.secretKey)
     (adversary.main key.publicKey) ((key.cache, []), []) [], prEvent_map] at hbound
-  apply le_trans _ hbound
-  apply probEvent_mono''
-  rintro result ⟨hfresh, encoding, hdecode⟩
+  refine le_trans (prEvent_mono _ _ _ fun result ⟨hfresh, encoding, hdecode⟩ => ?_) hbound
   exact hasFreshAcceptedEncoding_of_decode key.secretKey.parameter
     (result.2.1.1.1, result.2.2) result.1 encoding hfresh hdecode
 

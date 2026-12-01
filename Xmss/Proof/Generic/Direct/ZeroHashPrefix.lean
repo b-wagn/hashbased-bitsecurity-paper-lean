@@ -70,6 +70,6 @@ theorem zeroHash_prefix_coupling (adversary : Adversary)
   intro left right hrel
   rcases hrel.1 with hgood | hhit
   · exact hgood
-  · exact (probEvent_eq_zero_iff.mp hzeroHit right hrel.2.2 hhit).elim
+  · exact ((OracleComp.prEvent_eq_zero_iff _ _).mp hzeroHit right hrel.2.2 hhit).elim
 
 end Xmss.Generic.Deciding

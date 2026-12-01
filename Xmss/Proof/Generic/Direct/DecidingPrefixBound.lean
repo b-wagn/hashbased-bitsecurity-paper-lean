@@ -36,7 +36,7 @@ theorem coupled_enforcedHit_probability_le (fuel : ℕ)
       rw [prEvent_map]
       rfl
     _ = Pr{let result ← eagerExperiment (publicFirstLaneProgram body)}[CombinedHit result.1 (enforceHazardTrace fuel result.2.2)] :=
-      probEvent_eq_of_evalDist_eq _ (evalDist_coupledFirstLaneProgram_projection body)
+      (evalDistEq_coupledFirstLaneProgram_projection body).prEvent_eq _
     _ ≤ _ := eager_enforcedHit_probability_le fuel (publicFirstLaneProgram body)
 
 theorem sourcePrefixProgram_coupling (adversary : Adversary) (D : ℕ)
