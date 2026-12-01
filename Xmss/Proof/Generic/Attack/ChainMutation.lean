@@ -7,7 +7,6 @@ import Xmss.Proof.Common.QueryCounting
 
 open OracleComp OracleSpec
 
-set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 1000
 
 namespace Xmss.Generic.Attack
@@ -34,15 +33,15 @@ noncomputable local instance : SampleableType (ChainIndex × Digest) :=
 
 noncomputable def mutationChoice : ProbComp (ChainIndex × Digest) := $ᵗ (ChainIndex × Digest)
 
-theorem mutationChoice_evalDist : evalDist mutationChoice =
-    (liftM (PMF.uniformOfFintype (ChainIndex × Digest)) : SPMF (ChainIndex × Digest)) := by
-  exact evalDist_uniformSample (ChainIndex × Digest)
+theorem mutationChoice_evalDist :
+    𝒟[mutationChoice] = ProbabilityTheory.uniformOn (Set.univ : Set (ChainIndex × Digest)) :=
+  SampleableType.evalDist_uniformSample
 
 attribute [irreducible] mutationChoice
 
 def liftPrivateSamples {α : Type} (computation : ProbComp α) :
     OracleComp (OracleWorld + SigningSpec) α :=
-  simulateQ (fun input => liftM ((OracleWorld + SigningSpec).query (.inl (.inl input)))) computation
+  simulateQ ⟨fun input => liftM ((OracleWorld + SigningSpec).query (.inl (.inl input)))⟩ computation
 
 noncomputable def chainMutationMain : OracleComp (OracleWorld + SigningSpec) Forgery := do
   let answer ← liftM ((OracleWorld + SigningSpec).query (.inr mutationRequest))

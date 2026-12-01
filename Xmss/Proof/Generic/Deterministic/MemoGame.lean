@@ -8,8 +8,6 @@ variable [Code]
 
 open DeterministicSigning
 
-set_option backward.isDefEq.respectTransparency false
-
 noncomputable def evaluateSource {α : Type} (sign : SignRequest → OracleComp HashSpec (Option Signature))
     (computation : OracleComp (OracleWorld + SigningSpec) α) (cache : QueryCache HashSpec) : ProbComp α :=
   (simulateQ romImpl (runSigning sign computation)).run' cache
@@ -31,12 +29,13 @@ theorem prob_sourceGame_le_memo (sign : SignRequest → OracleComp HashSpec (Opt
     Pr{let x ← evaluateSource sign (sourceGame publicKey adversary) cache}[x = true] ≤
       Pr{let x ← evaluateSource sign (sourceGame publicKey (memoAdversary adversary)) cache}[x = true] := by
   unfold evaluateSource
-  rw [probOutput_congr rfl (evalDist_runSigning_memoize sign (sourceGame publicKey adversary) cache)]
+  rw [(evalDistEq_runSigning_memoize sign (sourceGame publicKey adversary) cache).prEvent_eq
+    (· = true)]
   change Pr{let x ← evaluateSource sign (memoize (sourceGame publicKey adversary) ∅) cache}[x = true] ≤
     Pr{let x ← evaluateSource sign (sourceGame publicKey (memoAdversary adversary)) cache}[x = true]
   rw [← fst_transcriptReduction, ← snd_transcriptReduction, evaluateSource_map, evaluateSource_map]
-  simp only [← probEvent_eq_eq_probOutput, prEvent_map]
-  apply prEvent_mono
+  simp only [prEvent_map]
+  refine prEvent_mono_of_support _ _ _ ?_
   intro result hresult hwin
   exact transcriptReduction_win publicKey adversary result (evaluateSource_support sign _ cache hresult) hwin
 

@@ -19,8 +19,6 @@ variable [Code]
 
 open Direct
 
-set_option backward.isDefEq.respectTransparency false
-
 -- Unfolding the master-seed sampler enumerates `2^256` seeds; keep it opaque.
 attribute [local irreducible] sampleMasterSeed
 
@@ -78,8 +76,7 @@ theorem notionDirect_advantage_eq (adversary : StatementAdversary) :
   unfold forgeAdvantage
   rw [game_embed, ← gameCounted_map_fst, ← romImpl_eq, simulateQ_map,
     StateT.run'_eq, StateT.run'_eq, StateT.run_map, Functor.map_map,
-    ← probEvent_eq_eq_probOutput, prEvent_map, prEvent_map]
-  rfl
+    prEvent_map, prEvent_map]
 
 /-- A cost layer charging exactly the direct hash queries is the syntactic counter. -/
 theorem run_withAddCost_eq_counted {α : Type}
@@ -144,7 +141,7 @@ theorem forgeAdvantage_prune_eq (adversary : StatementAdversary) (D : ℕ)
     forgeAdvantage Seeded.scheme (embed adversary) =
       forgeAdvantage Seeded.scheme (pruneAdversary D (embed adversary)) := by
   unfold forgeAdvantage
-  refine congrArg (fun computation => Pr{let x ← computation}[x = true]) ?_
+  refine congrArg (fun computation : ProbComp Bool => Pr{let x ← computation}[x = true]) ?_
   unfold gameCore
   simp only [simulateQ_bind, StateT.run'_bind']
   refine bind_congr_of_forall_mem_support _ fun keys hkeys => ?_
@@ -166,7 +163,7 @@ theorem sufCmaDirect_of_isDirectQueryBound (bits : ℕ)
     (h : ∀ (adversary : Adversary) (D : ℕ), 1 ≤ D → IsDirectQueryBound adversary D →
       forgeAdvantage Seeded.scheme adversary ≤ D / ((2 ^ bits : ℕ) : ℝ≥0∞)) :
     SUFCMA.notionDirect.HasClassicalSecurityBits xmss bits := by
-  intro D hD adversary hbound
+  intro D hD (adversary : StatementAdversary) hbound
   rw [notionDirect_advantage_eq, forgeAdvantage_prune_eq adversary D hbound]
   exact h _ D hD (pruneAdversary_isDirectQueryBound D (embed adversary))
 

@@ -31,9 +31,9 @@ theorem prob_bad_walk :
     Pr{let walk ← graphWalk}[¬ GoodWalk walk] ≤
       1 / ((2 ^ 128 : Nat) : ℝ≥0∞) + 1 / ((2 ^ 165 : Nat) : ℝ≥0∞) := by
   classical
-  refine le_trans (prEvent_mono (q := fun walk => walk.1.1.2.1 = walk.1.1.2.2 ∨
+  refine le_trans (prEvent_mono _ _ (fun walk => walk.1.1.2.1 = walk.1.1.2.2 ∨
     HashSeparation.Possible (walk.1.1.2.2, walk.1.2 (.structural WalkDefects.topNode)))
-    fun walk _ hbad => ?_) ?_
+    fun walk hbad => ?_) ?_
   · by_cases hseeds : walk.1.1.2.1 = walk.1.1.2.2
     · exact Or.inl hseeds
     · exact Or.inr (by_contra fun hpossible => hbad ⟨hseeds, hpossible⟩)

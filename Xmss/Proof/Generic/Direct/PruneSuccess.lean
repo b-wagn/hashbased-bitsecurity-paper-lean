@@ -1,11 +1,11 @@
 import Xmss.Proof.Generic.Direct.Prune
+import VCVio.OracleComp.EvalDist.Sum
 
 /-! Pruning preserves the contribution of executions that finish within the direct-query budget.
 This also applies when only successful executions, rather than all executions, satisfy the bound. -/
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 1000
 
 namespace Xmss.Generic.Direct

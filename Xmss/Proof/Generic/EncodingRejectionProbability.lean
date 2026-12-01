@@ -10,7 +10,6 @@ import Xmss.Proof.Generic.CappedEncodingPrehitExpectedBound
 open OracleComp OracleSpec ENNReal
 open scoped BigOperators
 
-set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 1000
 
 namespace Xmss.Generic
@@ -60,8 +59,7 @@ theorem Code.probEvent_invalidDigest_uniformHashOutput :
     change Pr{let x ← $ᵗ Digest}[ValidDigest x] = _
     exact Code.probEvent_validDigest_uniform
   apply ENNReal.eq_sub_of_add_eq Code.acceptanceProbability_ne_top
-  simpa only [hvalid, add_comm, probFailure_uniformSample, tsub_zero] using
-    probEvent_compl ($ᵗ Digest) (fun output => ValidDigest (output))
+  rw [add_comm, ← hvalid, prEvent_add_prEvent_not_eq_prEvent_true, OracleComp.prEvent_true_eq_one]
 
 omit [Code] in
 private theorem probEvent_bind_le_event_mul {α β : Type} (first : ProbComp α)
@@ -103,10 +101,10 @@ theorem Signing.precomputedSignBoundedAttempts_failure_le
                 OracleComp HashSpec (Option Signature))).run cache >>=
               precomputedSignBoundedAttemptsContinuation attempts secretKey leafIndex message)}[result.1 = none] ≤
           (known : ℝ≥0∞) * r + a * b := by
-        refine (prEvent_bind_le_prEvent_add
-          (p := fun randomness => ∃ output, cache (CacheView.encodingInput secretKey.parameter
-            leafIndex (message, randomness)) = some output) (ε := a * b) ?_).trans ?_
-        · intro randomness _ hmiss
+        refine (prEvent_bind_le_prEvent_add _ _
+          (fun randomness => ∃ output, cache (CacheView.encodingInput secretKey.parameter
+            leafIndex (message, randomness)) = some output) _ (ε := a * b) ?_).trans ?_
+        · intro randomness hmiss
           have hfresh : cache (CacheView.encodingInput secretKey.parameter leafIndex
               (message, randomness)) = none := by
             cases hcache : cache (CacheView.encodingInput secretKey.parameter leafIndex
@@ -224,8 +222,7 @@ theorem Signing.precomputedCappedSign_success_gt
   have hfailure := precomputedCappedSign_failure_lt secretKey leafIndex message cache hcache
   have hsum : Pr{let result ← computation}[result.1 = none] +
       Pr{let result ← computation}[result.1 ≠ none] = 1 := by
-    simpa only [probFailure_of_liftM_PMF, tsub_zero] using
-      probEvent_compl computation (fun result => result.1 = none)
+    rw [prEvent_add_prEvent_not_eq_prEvent_true, OracleComp.prEvent_true_eq_one]
   have hsumReal := congrArg ENNReal.toReal hsum
   rw [ENNReal.toReal_add (prEvent_ne_top _) (prEvent_ne_top _), ENNReal.toReal_one] at hsumReal
   have hfailureReal := (ENNReal.toReal_lt_toReal (prEvent_ne_top _) (by finiteness)).mpr hfailure
