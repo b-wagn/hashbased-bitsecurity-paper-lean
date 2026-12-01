@@ -120,8 +120,12 @@ open Unforgeability SUFCMA Attack
 /-- The exact strong-unforgeability classification in the statement's game. -/
 theorem sufCma_exact_of_hash_mem (Z : Finset QueryKind) (hZ : QueryKind.hash ∈ Z) :
     (SUFCMA.securityGame (PK := PublicKey) (SK := Generic.Seeded.SecretKey)).HasExactClassicalSecurityBits
-      Generic.xmss Z
-      (if QueryKind.keygen ∈ Z ∨ QueryKind.signer ∈ Z ∨ QueryKind.verifier ∈ Z then 127 else 122) := by
+      Generic.xmss Z (if Z ⊆ {QueryKind.hash, QueryKind.sign} then 122 else 127) := by
+  have hbits : (if Z ⊆ {QueryKind.hash, QueryKind.sign} then 122 else 127) =
+      (if QueryKind.keygen ∈ Z ∨ QueryKind.signer ∈ Z ∨ QueryKind.verifier ∈ Z then 127
+      else 122) := by
+    revert hZ; revert Z; decide
+  rw [hbits]
   refine ⟨Unforgeability.hasClassicalSecurityBits_of_lossy _ Generic.xmss Z _ (lossySufCma_exact_of_hash_mem Z hZ).1,
     fun hsecure => ?_⟩
   split_ifs at hsecure with h1
@@ -134,9 +138,12 @@ theorem sufCma_exact_of_hash_mem (Z : Finset QueryKind) (hZ : QueryKind.hash ∈
 /-- The exact standard-unforgeability classification in the statement's game. -/
 theorem eufCma_exact_of_hash_mem (Z : Finset QueryKind) (hZ : QueryKind.hash ∈ Z) :
     (EUFCMA.securityGame (PK := PublicKey) (SK := Generic.Seeded.SecretKey)).HasExactClassicalSecurityBits
-      Generic.xmss Z
+      Generic.xmss Z (if Z = {QueryKind.hash} then 126 else 127) := by
+  have hbits : (if Z = {QueryKind.hash} then 126 else 127) =
       (if QueryKind.keygen ∈ Z ∨ QueryKind.signer ∈ Z ∨ QueryKind.verifier ∈ Z ∨
         QueryKind.sign ∈ Z then 127 else 126) := by
+    revert hZ; revert Z; decide
+  rw [hbits]
   refine ⟨Unforgeability.hasClassicalSecurityBits_of_lossy _ Generic.xmss Z _ (lossyEufCma_exact_of_hash_mem Z hZ).1,
     fun hsecure => ?_⟩
   split_ifs at hsecure with h1
