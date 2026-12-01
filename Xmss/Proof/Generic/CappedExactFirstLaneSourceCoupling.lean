@@ -160,37 +160,30 @@ theorem globalSigningMonitoredTracedStateRelation_initial
     hleftSupport hrightSupport
 
 theorem evalDist_materializedTrajectoryGlobalChainKeygen_eq_cappedKeygen :
-    evalDist
-        ((fun view : ProgrammedGlobalChainKeygenView =>
-          Keygen.materializeCachedKeyResult view.keyResult) <$>
-            trajectoryProgrammedGlobalChainKeygen) =
-      evalDist ((simulateQ romImpl precomputedScheme.keygen).run ∅) := by
+    ((fun view : ProgrammedGlobalChainKeygenView =>
+        Keygen.materializeCachedKeyResult view.keyResult) <$>
+          trajectoryProgrammedGlobalChainKeygen : ProbComp _) =ᵈ
+      (simulateQ romImpl precomputedScheme.keygen).run ∅ := by
   calc
-    _ = evalDist
-        ((fun view : ProgrammedGlobalChainKeygenView =>
+    _ =ᵈ ((fun view : ProgrammedGlobalChainKeygenView =>
           Keygen.materializeCachedKeyResult view.keyResult) <$>
-            actualGlobalChainKeygen) := by
-      apply evalDist_map_congr_of_evalDist_eq
-      exact evalDist_actualGlobalChainKeygen_eq_trajectoryProgrammed.symm
-    _ = evalDist
-        (Keygen.materializeCachedKeyResult <$>
-          (simulateQ romImpl Keygen.keygen).run ∅) := by
+            actualGlobalChainKeygen : ProbComp _) :=
+      evalDist_actualGlobalChainKeygen_eq_trajectoryProgrammed.symm.map _
+    _ = (Keygen.materializeCachedKeyResult <$>
+          (simulateQ romImpl Keygen.keygen).run ∅ : ProbComp _) := by
       unfold actualGlobalChainKeygen
       simp [ProgrammedGlobalChainKeygenView.keyResult,
         map_eq_bind_pure_comp]
-    _ = evalDist
-        ((simulateQ romImpl Keygen.precomputedKeygen).run ∅) :=
-      Keygen.evalDist_materialized_keygen_eq_precomputedKeygen
-    _ = _ := by rfl
+    _ =ᵈ (simulateQ romImpl Keygen.precomputedKeygen).run ∅ :=
+      Keygen.evalDistEq_materialized_keygen_precomputedKeygen
 
 omit [Code] in
 theorem probEvent_eq_of_evalDist_eq
     {computation₁ computation₂ : ProbComp α}
     (event : α → Prop)
-    (heval : evalDist computation₁ = evalDist computation₂) :
-    Pr{let x ← computation₁}[event x] = Pr{let x ← computation₂}[event x] := by
-  simp only [probEvent_eq_tsum_indicator, prEvent_eq_evalDist_singleton]
-  rw [heval]
+    (heval : computation₁ =ᵈ computation₂) :
+    Pr{let x ← computation₁}[event x] = Pr{let x ← computation₂}[event x] :=
+  heval.prEvent_eq event
 
 theorem encodingObservation?_eq_of_globalSigningCachesAgree
     (secretKey : SecretKey)
@@ -478,30 +471,28 @@ theorem sourceGlobalExactTracedProgram_eq_trajectoryBothTraces
 
 theorem evalDist_sourceGlobalExact_eq_cappedBothTraces
     (adversary : Adversary) :
-    evalDist (sourceGlobalExactProgramResult <$>
-        sourceGlobalExactTracedProgram adversary) =
-      evalDist (cappedDetailedGameWithKeygenCacheAndBothTraces adversary) := by
+    sourceGlobalExactProgramResult <$> sourceGlobalExactTracedProgram adversary =ᵈ
+      cappedDetailedGameWithKeygenCacheAndBothTraces adversary := by
   rw [sourceGlobalExactTracedProgram_eq_trajectoryBothTraces]
   unfold cappedDetailedGameWithKeygenCacheAndBothTraces
-  rw [evalDist_bind, evalDist_bind]
   let project := fun view : ProgrammedGlobalChainKeygenView =>
     Keygen.materializeCachedKeyResult view.keyResult
   calc
-    _ = evalDist (project <$> trajectoryProgrammedGlobalChainKeygen) >>=
-        fun keyResult => evalDist
-          ((fun execution => (keyResult, execution)) <$>
+    _ = ((project <$> trajectoryProgrammedGlobalChainKeygen) >>=
+        fun keyResult =>
+          (fun execution => (keyResult, execution)) <$>
             cappedDetailedGameAfterKeygenWithBothTraces adversary
-              keyResult.1.1 keyResult.1.2 keyResult.2) := by
-      rw [evalDist_map, map_eq_bind_pure_comp, bind_assoc]
+              keyResult.1.1 keyResult.1.2 keyResult.2 : ProbComp _) := by
+      rw [map_eq_bind_pure_comp, bind_assoc]
       simp [project, ProgrammedGlobalChainKeygenView.keyResult,
         Keygen.materializeCachedKeyResult]
-    _ = evalDist ((simulateQ romImpl precomputedScheme.keygen).run ∅) >>=
-        fun keyResult => evalDist
-          ((fun execution => (keyResult, execution)) <$>
+    _ =ᵈ ((simulateQ romImpl precomputedScheme.keygen).run ∅ >>=
+        fun keyResult =>
+          (fun execution => (keyResult, execution)) <$>
             cappedDetailedGameAfterKeygenWithBothTraces adversary
-              keyResult.1.1 keyResult.1.2 keyResult.2) := by
-      rw [evalDist_materializedTrajectoryGlobalChainKeygen_eq_cappedKeygen]
-    _ = _ := rfl
+              keyResult.1.1 keyResult.1.2 keyResult.2 : ProbComp _) :=
+      evalDist_materializedTrajectoryGlobalChainKeygen_eq_cappedKeygen.bind_left _
+    _ = _ := by simp only [bind_pure_comp]
 
 theorem cappedExactEncodingBranch_implies_monitorHit
     (adversary : Adversary)

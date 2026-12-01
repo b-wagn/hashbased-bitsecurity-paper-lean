@@ -37,9 +37,11 @@ theorem messageDigits_eq : messageDigits = 32 := by decide
 theorem encode_first_checksum_lt (message : Digest) :
     (Checksum.encode message ⟨32, by rw [chains_eq]; omega⟩).val < w - 1 := by
   have hle := Checksum.checksum_le (Checksum.messageDigit message)
-  simp only [Checksum.encode, messageDigits_eq, lt_irrefl, dite_false, Checksum.checksumDigit,
-    checksumDigits, w, winternitzBits]
-  norm_num
+  unfold Checksum.encode
+  rw [dif_neg (by rw [messageDigits_eq]; exact lt_irrefl 32)]
+  show Checksum.checksum (Checksum.messageDigit message) /
+      w ^ (checksumDigits - 1 - (32 - messageDigits)) % w < w - 1
+  simp only [messageDigits_eq, checksumDigits, w, winternitzBits]
   omega
 
 /-- If every message digit is at the top, the checksum is zero. -/
