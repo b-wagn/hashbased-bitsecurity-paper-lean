@@ -1,4 +1,5 @@
 import «SLH-DSA-SHAKE-128s».Proof.TableBlind
+import VCVio.OracleComp.EvalDist.Sum
 
 /-!
 # Stalling a run once the thing it is charged for can no longer happen
@@ -53,7 +54,7 @@ theorem stalled_run_of_frozen (impl : QueryImpl spec (StateT (σ × Bool) ProbCo
     (t : spec.Domain) (p : σ × Bool) (hp : Frozen p.1) :
     ((stalled impl Frozen stall) t).run p = (pure (stall t, p) : ProbComp _) := by
   simp only [stalled, StateT.run]
-  exact if_pos hp
+  exact ite_eq_left hp
 
 open scoped Classical in
 theorem stalled_run_of_not_frozen (impl : QueryImpl spec (StateT (σ × Bool) ProbComp))
@@ -61,14 +62,14 @@ theorem stalled_run_of_not_frozen (impl : QueryImpl spec (StateT (σ × Bool) Pr
     (t : spec.Domain) (p : σ × Bool) (hp : ¬ Frozen p.1) :
     ((stalled impl Frozen stall) t).run p = (impl t).run p := by
   simp only [stalled, StateT.run]
-  exact if_neg hp
+  exact ite_eq_right hp
 
 /-! ## A run that can no longer change the flag does not change it -/
 
 /-- **A frozen run keeps the flag it started with.** -/
 theorem probEvent_flag_frozen {γ : Type} (impl : QueryImpl spec (StateT (σ × Bool) ProbComp))
     (Frozen : σ → Prop)
-    (hfail : ∀ (t : spec.Domain) (p : σ × Bool), prFail ((impl t).run p) = 0)
+    (_hfail : ∀ (t : spec.Domain) (p : σ × Bool), prFail ((impl t).run p) = 0)
     (hfrozen : ∀ (t : spec.Domain) (p : σ × Bool), Frozen p.1 →
       ∀ z ∈ support ((impl t).run p), Frozen z.2.1)
     (hquiet : ∀ (t : spec.Domain) (p : σ × Bool), Frozen p.1 →
@@ -90,10 +91,7 @@ theorem probEvent_flag_frozen {γ : Type} (impl : QueryImpl spec (StateT (σ × 
           · rw [(prEvent_eq_zero_of_not_mem_support _) hmem]
             simp
       _ = (if p.2 = true then 1 else 0) := by
-          rw [ENNReal.tsum_mul_right]
-          have hmass := probFailure_add_tsum_probOutput ((impl t).run p)
-          rw [hfail t p, zero_add] at hmass
-          rw [hmass, one_mul]
+          rw [ENNReal.tsum_mul_right, OracleComp.tsum_prEvent_eq_one, one_mul]
 
 open scoped Classical in
 /-- **Stalling does not change the flag.** Once the flag can no longer change, stopping the run
@@ -153,7 +151,7 @@ weights of a charge across the stall. -/
 /-- **A frozen run leaves a quantity it cannot change where it found it.** -/
 theorem expectation_frozen {γ : Type} (impl : QueryImpl spec (StateT (σ × Bool) ProbComp))
     (Frozen : σ → Prop) (weight : σ × Bool → ℝ≥0∞)
-    (hfail : ∀ (t : spec.Domain) (p : σ × Bool), prFail ((impl t).run p) = 0)
+    (_hfail : ∀ (t : spec.Domain) (p : σ × Bool), prFail ((impl t).run p) = 0)
     (hfrozen : ∀ (t : spec.Domain) (p : σ × Bool), Frozen p.1 →
       ∀ z ∈ support ((impl t).run p), Frozen z.2.1)
     (hquiet : ∀ (t : spec.Domain) (p : σ × Bool), Frozen p.1 →
@@ -174,10 +172,7 @@ theorem expectation_frozen {γ : Type} (impl : QueryImpl spec (StateT (σ × Boo
           · rw [(prEvent_eq_zero_of_not_mem_support _) hmem]
             simp
       _ = weight p := by
-          rw [ENNReal.tsum_mul_right]
-          have hmass := probFailure_add_tsum_probOutput ((impl t).run p)
-          rw [hfail t p, zero_add] at hmass
-          rw [hmass, one_mul]
+          rw [ENNReal.tsum_mul_right, OracleComp.tsum_prEvent_eq_one, one_mul]
 
 open scoped Classical in
 /-- **Stalling preserves the expectation of a quantity that cannot change while frozen.**
