@@ -73,17 +73,17 @@ noncomputable def globalFirstLaneExactTracedSigningImpl
     (keyView : ProgrammedGlobalChainKeygenView) : QueryImpl SigningSpec
       (StateT GlobalDirectTracedState
         (OracleComp GlobalFirstLaneWorld)) :=
-  fun request => globalExactTracedLift keyView (.inr request)
-    (globalFirstLaneSigningImpl keyView request)
+  ⟨fun request => globalExactTracedLift keyView (.inr request)
+    (globalFirstLaneSigningImpl keyView request)⟩
 
 noncomputable def globalFirstLaneExactTracedOracleImpl
     (keyView : ProgrammedGlobalChainKeygenView) :
     QueryImpl OracleWorld
       (StateT GlobalDirectTracedState
         (OracleComp GlobalFirstLaneWorld)) :=
-  fun input => globalExactTracedLift keyView (.inl input)
+  ⟨fun input => globalExactTracedLift keyView (.inl input)
     (StateT.mk fun state =>
-      globalFirstLaneOracleExecution keyView input state)
+      globalFirstLaneOracleExecution keyView input state)⟩
 
 noncomputable def globalFirstLaneExactTracedMappedAdversaryImpl
     (keyView : ProgrammedGlobalChainKeygenView) :
@@ -112,6 +112,7 @@ theorem globalFirstLaneErase_exactTracedLift
       ((globalExactTracedLift keyView input targetBase).run state) := by
   unfold globalExactTracedLift
   simp only [StateT.run_mk]
+  rw [map_eq_bind_pure_comp, map_eq_bind_pure_comp]
   apply hbase.bind
   intro result
   exact GlobalFirstLaneErases.pure _
@@ -397,7 +398,7 @@ theorem globalFirstLaneSigningAttempt_support_decompose
       simp only [hdecode] at htail
       rw [simulateQ_bind, WriterT.run_bind', mem_support_bind_iff] at htail
       obtain ⟨revealedHead, hrevealed, hpure⟩ := htail
-      simp only at hpure
+      simp only [simulateQ_pure, WriterT.run_pure, map_pure, mem_support_pure_iff] at hpure
       subst tailResult
       have hrevealedResult := globalFirstLaneSignatureReveal_result_eq table
         request encoding
