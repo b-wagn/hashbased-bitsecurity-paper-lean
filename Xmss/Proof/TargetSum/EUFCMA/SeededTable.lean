@@ -14,7 +14,6 @@ open Xmss.EUFCMA
 
 open Xmss.Generic.Seeded
 
-set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 4096
 
 noncomputable def deterministicGameAfterSecrets (adversary : Adversary) (seed : MasterSeed)
@@ -82,17 +81,19 @@ theorem evalDist_deterministicGameAfterSecrets_prepared (adversary : Adversary) 
         (simulateQ romImpl (tableGameAfterSecrets adversary (parameterOutput)
             (outputs) randomizers)).run'
           (Seeded.signingDerivationCache seed parameterOutput outputs randomizers)] := by
-  rw [Seeded.evalDist_presample_computation _
-    (liftM (Seeded.prepareRandomizers (parameterOutput) seed) : OracleComp OracleWorld Seeded.RandomizerOutputs)]
+  refine EvalDistEq.evalDist_eq ((Seeded.evalDistEq_presample_computation _
+    (liftM (Seeded.prepareRandomizers (parameterOutput) seed) : OracleComp OracleWorld Seeded.RandomizerOutputs)
+      _).trans ?_)
   rw [show simulateQ romImpl (liftM (Seeded.prepareRandomizers (parameterOutput) seed) : OracleComp OracleWorld Seeded.RandomizerOutputs) =
       simulateQ randomOracle (Seeded.prepareRandomizers (parameterOutput) seed)
-      from QueryImpl.simulateQ_add_liftM_right _ _ _,
-    evalDist_bind, Seeded.evalDist_prepareRandomizers, ← evalDist_bind, bind_map_left]
-  apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-  intro randomizers
-  rw [StateT.run'_eq, StateT.run'_eq, evalDist_map, evalDist_map]
-  exact congrArg _ ((erases_deterministicGameAfterSecrets _ seed _ _ randomizers
-    (Seeded.signingDerivationCache_randomizer seed parameterOutput outputs randomizers) adversary).evalDist_run _ le_rfl)
+      from QueryImpl.simulateQ_add_liftM_right _ _ _]
+  refine ((Seeded.evalDistEq_prepareRandomizers seed parameterOutput outputs).bind_left _).trans ?_
+  rw [bind_map_left]
+  refine EvalDistEq.bind_right _ fun randomizers => ?_
+  rw [StateT.run'_eq, StateT.run'_eq]
+  exact ((erases_deterministicGameAfterSecrets _ seed _ _ randomizers
+    (Seeded.signingDerivationCache_randomizer seed parameterOutput outputs randomizers) adversary).evalDistEq_run
+      _ le_rfl).map _
 
 noncomputable def programmedDeterministicGame (adversary : Adversary) : ProbComp Bool := do
   let seed ← Generic.sampleMasterSeed
@@ -106,17 +107,16 @@ noncomputable def programmedDeterministicGame (adversary : Adversary) : ProbComp
 theorem evalDist_gameCore_deterministic_programmed (adversary : Adversary) :
     𝒟[(simulateQ romImpl (EUFCMA.gameCore Seeded.scheme adversary)).run' ∅] =
       𝒟[programmedDeterministicGame adversary] := by
+  refine EvalDistEq.evalDist_eq ?_
   rw [gameCore_deterministic_eq, Seeded.run'_lift_sample_bind]
   unfold programmedDeterministicGame
-  apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-  intro seed
-  rw [Seeded.run'_lift_hash_bind, evalDist_bind, Seeded.evalDist_deriveParametersAndSecrets, ← evalDist_bind]
+  refine EvalDistEq.bind_right _ fun seed => ?_
+  rw [Seeded.run'_lift_hash_bind]
+  refine ((Seeded.evalDistEq_deriveParametersAndSecrets seed).bind_left _).trans ?_
   simp only [bind_assoc, pure_bind]
-  apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-  intro parameterOutput
-  apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-  intro outputs
-  exact evalDist_deterministicGameAfterSecrets_prepared adversary seed parameterOutput outputs
+  refine EvalDistEq.bind_right _ fun parameterOutput => EvalDistEq.bind_right _ fun outputs => ?_
+  exact EvalDistEq.of_evalDist_eq
+    (evalDist_deterministicGameAfterSecrets_prepared adversary seed parameterOutput outputs)
 
 noncomputable def independentTableGame (adversary : Adversary) : ProbComp Bool := do
   let material ← Seeded.drawSigningMaterial
@@ -134,7 +134,7 @@ theorem evalDist_programmedDeterministicGame_seed_last (adversary : Adversary) :
       (simulateQ romImpl (tableGameAfterSecrets adversary (material.1) (material.2.1) material.2.2)).run'
         (Seeded.signingDerivationCache seed material.1 material.2.1 material.2.2)) := by
     simp only [programmedDeterministicGame, Seeded.drawSigningMaterial, bind_assoc, pure_bind]
-  rw [heq, evalDist_bind_bind_swap]
+  rw [heq, OracleComp.evalDist_bind_bind_swap]
 
 theorem tableGameRest_bound (randomizers : Seeded.RandomizerOutputs) (adversary : Adversary) (D : ℕ)
     (hD : Direct.IsDirectQueryBound adversary D) (pk : PublicKey) (sk : Generic.SecretKey) :
@@ -170,18 +170,9 @@ theorem forgeAdvantage_deterministic_le_table_direct (adversary : Adversary) (D 
       D / ((2 ^ 256 : Nat) : ℝ≥0∞) := by
   classical
   unfold EUFCMA.forgeAdvantage independentTableGame
-  simp only [prEvent_eq_evalDist_singleton, evalDist_gameCore_deterministic_programmed,
-    evalDist_programmedDeterministicGame_seed_last]
-  change Pr{let x ← (Seeded.drawSigningMaterial >>= fun material => Generic.sampleMasterSeed >>= fun seed =>
-      (simulateQ romImpl (tableGameAfterSecrets adversary (material.1)
-        (material.2.1) material.2.2)).run'
-        (Seeded.signingDerivationCache seed material.1 material.2.1 material.2.2))}[x = true] ≤
-    Pr{let x ← (Seeded.drawSigningMaterial >>= fun material =>
-      (simulateQ romImpl (tableGameAfterSecrets adversary (material.1)
-        (material.2.1) material.2.2)).run' ∅)}[x = true] + _
-  rw [← probEvent_eq_eq_probOutput, ← probEvent_eq_eq_probOutput]
-  apply probEvent_bind_congr_le_add
-  intro material _
+  refine ((EvalDistEq.of_evalDist_eq ((evalDist_gameCore_deterministic_programmed adversary).trans
+    (evalDist_programmedDeterministicGame_seed_last adversary))).prEvent_eq (· = true)).trans_le ?_
+  refine Seeded.prEvent_bind_le_bind_add _ _ _ _ _ fun material => ?_
   exact Seeded.probEvent_random_cache_change_derivationHit_le _
     (fun seed => Seeded.signingDerivationCache seed material.1 material.2.1 material.2.2) ∅
     (fun seed => Seeded.signingDerivationCache_agreeOutside_derivationHit seed _ _ _) D

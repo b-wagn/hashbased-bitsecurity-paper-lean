@@ -19,9 +19,10 @@ expectation by at most the rate, other queries and signing requests do not raise
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
+
+/- Comparing a real `<` that mentions `realN` unfolds its literal value past `maxRecDepth`. -/
+attribute [local irreducible] Xmss.TargetSum.Direct.Collision.realN
 
 namespace Xmss.TargetSum.Direct.Collision
 
@@ -196,7 +197,8 @@ theorem openCount_congr {cache cache' : QueryCache HashSpec}
   unfold openCount
   apply List.countP_congr
   intro entry _
-  simp only [decide_eq_true_eq, EntryOpen, isPartnered_congr (h _)]
+  simp only [decide_eq_true_eq]
+  simp only [EntryOpen, isPartnered_congr (h _)]
 
 theorem potential_congr {cache cache' : QueryCache HashSpec}
     (h : AgreeOnEncoding secretKey.parameter cache cache') (trace : SigningCacheTrace)
@@ -488,7 +490,8 @@ theorem openCount_congr_trace {cache cache' : QueryCache HashSpec} {trace : Sign
   unfold openCount
   apply List.countP_congr
   intro entry hentry
-  simp only [decide_eq_true_eq, EntryOpen, isPartnered_congr (h entry hentry)]
+  simp only [decide_eq_true_eq]
+  simp only [EntryOpen, isPartnered_congr (h entry hentry)]
 
 theorem ofReal_succ_weight (remaining : ℕ) :
     ENNReal.ofReal ((((remaining + 1 : ℕ) : ℝ) + 1) / realN) =
@@ -577,7 +580,8 @@ theorem fresh_signed_le (_publicKey : PublicKey) {leafIndex : LeafIndex}
         unfold openCount
         apply List.countP_congr
         intro entry hentry
-        simp only [decide_eq_true_eq, EntryOpen]
+        simp only [decide_eq_true_eq]
+        simp only [EntryOpen]
         constructor
         · rintro ⟨hprehit, hnot⟩
           exact ⟨hprehit, fun signature hsignature hold =>
@@ -757,7 +761,7 @@ theorem step_hash_encoding (hq : q + 1 ≤ 2 ^ 127) (publicKey : PublicKey) (lea
       by_cases hnodup : trace.leafIndices.Nodup
       swap
       · refine le_trans (le_of_eq ?_) bot_le
-        simp [potential, hnodup]
+        simp [potential, hnodup, -SampleableType.prEvent_uniformSample]
       by_cases hbad : StateBad secretKey cache trace
       · have hbadAfter : ∀ output : Digest,
             potential q secretKey (cache.cacheQuery hashInput output) trace remaining = 1 := by
@@ -948,7 +952,8 @@ theorem step_sign (hq : q + 1 ≤ 2 ^ 127) (publicKey : PublicKey) (request : Si
       unfold openCount
       apply List.countP_congr
       intro entry hentry
-      simp only [decide_eq_true_eq, EntryOpen, isPartnered_congr (hagreeOld entry hentry)]
+      simp only [decide_eq_true_eq]
+      simp only [EntryOpen, isPartnered_congr (hagreeOld entry hentry)]
     have hpartnerOld : ∀ signature, result.1 = some signature →
         cache (input secretKey.parameter leafIndex (message, signature.randomness)) ≠ none →
         IsPartnered secretKey.parameter result.2 leafIndex (message, signature.randomness) →

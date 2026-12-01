@@ -7,7 +7,6 @@ import Xmss.Proof.TargetSum.EncodingProbability
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 1000
 
 open Xmss.Generic
@@ -29,6 +28,7 @@ theorem liftWorldToAdversary_logged {Key α : Type} (scheme : Scheme Key) (secre
           WriterT (QueryLog SigningSpec) (OracleComp OracleWorld) (OracleWorld.Range input)).run =
           (fun value => (value, [])) <$> (liftM (OracleWorld.query input) : OracleComp OracleWorld _) := rfl
       rw [hquery]
+      simp only [forwardOracles] at ih
       simp only [bind_map_left, ih, map_bind, Functor.map_map, List.nil_append]
 
 theorem neighborMain_logged {Key : Type} (scheme : Scheme Key) (secretKey : Key) (publicKey : PublicKey) :
@@ -97,11 +97,10 @@ theorem neighborFinish_probability_ge_predecessor (publicKey : PublicKey) (origi
           Generic.Verify.verify publicKey neighborRequest.epoch neighborMessage signature)).run' cache)}[x = true] := by
   unfold predecessorVerificationExperiment randomDigestPreimage
   simp only [bind_assoc, pure_bind]
-  apply probOutput_bind_mono
-  intro block _
+  refine prEvent_bind_mono_of_forall_le_of_support _ _ _ _ _ fun block _ => ?_
   rw [neighborFinish, bind_assoc, hash_run'_bind]
-  apply probOutput_bind_mono
-  rintro ⟨answer, searchCache⟩ _
+  refine prEvent_bind_mono_of_forall_le_of_support _ _ _ _ _ fun result _ => ?_
+  obtain ⟨answer, searchCache⟩ := result
   cases answer with
   | none => simp [checkNeighborPreimage]
   | some answer =>
@@ -118,8 +117,8 @@ theorem neighborAfterEncoding_probability_ge_experiment (publicKey : PublicKey) 
   classical
   unfold neighborVerificationExperiment neighborAfterEncoding
   rw [bind_assoc, world_run'_bind, simulateQ_rom_liftHash]
-  apply probOutput_bind_mono
-  rintro ⟨answer, searchCache⟩ _
+  refine prEvent_bind_mono_of_forall_le_of_support _ _ _ _ _ fun result _ => ?_
+  obtain ⟨answer, searchCache⟩ := result
   cases answer with
   | none => simp [neighborVerificationContinuation]
   | some answer =>
@@ -170,8 +169,8 @@ theorem signedNeighborExperiment_le_referenceRest
         (Seeded.gameRest precomputedScheme neighborAdversary keyResult.1.1 keyResult.1.2)).run' keyResult.2)}[x = true] := by
   unfold signedNeighborExperiment
   rw [neighbor_gameRest, world_run'_bind]
-  apply probOutput_bind_mono
-  rintro ⟨answer, signCache⟩ hsign
+  refine prEvent_bind_mono_of_forall_le_of_support _ _ _ _ _ fun result hsign => ?_
+  obtain ⟨answer, signCache⟩ := result
   cases answer with
   | none => simp
   | some original =>
@@ -192,23 +191,10 @@ theorem neighbor_referenceRest_lower
 
 theorem neighbor_reference_advantage_lower :
     (31 / 32 : ℝ≥0∞) * ((5 / 6) * (2 / 5)) ≤ forgeAdvantage precomputedScheme neighborAdversary := by
-  let lower : ℝ≥0∞ := (31 / 32) * ((5 / 6) * (2 / 5))
-  let keys := (simulateQ romImpl precomputedScheme.keygen).run ∅
-  have hmass : ∑' keyResult, Pr{let x ← keys}[x = keyResult] = 1 := OracleComp.tsum_prEvent_eq_one (by simp)
   unfold forgeAdvantage gameCore
-  rw [world_run'_bind, OracleComp.prEvent_bind_eq_tsum]
-  calc
-    _ = ∑' keyResult, Pr{let x ← keys}[x = keyResult] * lower := by
-      rw [ENNReal.tsum_mul_right, hmass, one_mul]
-    _ ≤ _ := by
-      apply ENNReal.tsum_le_tsum
-      intro keyResult
-      by_cases hkey : keyResult ∈ support keys
-      · exact mul_le_mul_right (neighbor_referenceRest_lower keyResult hkey) _
-      · have hzero := (prEvent_eq_zero_of_not_mem_support _) hkey
-        change _ ≤ Pr{let x ← keys}[x = keyResult] * _
-        rw [hzero]
-        simp
+  rw [world_run'_bind]
+  exact le_prEvent_bind_of_forall_le_of_support _ (OracleComp.prEvent_true_eq_one _) _ _
+    neighbor_referenceRest_lower
 
 theorem neighbor_reference_advantage_exceeds_nine_thirtyseconds :
     9 / 32 < forgeAdvantage precomputedScheme neighborAdversary := by

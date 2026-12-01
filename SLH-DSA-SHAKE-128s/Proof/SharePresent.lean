@@ -50,11 +50,10 @@ theorem probEvent_recordedTail_linked (adversary : Adversary) (prfSeed publicSee
         (result.1.1, result.2)) <$>
           RecordedTail.recordedTail adversary (walkOfTable prfSeed publicSeed table))}[event x] from
       (prEvent_map _ _ _).symm, ← hmap,
-    ← probEvent_congr' (fun _ _ => Iff.rfl)
-      (RecordedStripping.evalDist_run_recordedAfterSeeds adversary
+    ← (RecordedStripping.evalDist_run_recordedAfterSeeds adversary
         (walkOfTable prfSeed publicSeed table).1.1 (walkOfTable prfSeed publicSeed table).2
         (walkOfTable prfSeed publicSeed table).2
-        (StrippedGame.Extends.refl _)),
+        (StrippedGame.Extends.refl _)).prEvent_eq event,
     show (simulateQ KeygenUniform.rom (RecordedQueries.recordedAfterSeeds adversary
         ((walkOfTable prfSeed publicSeed table).1.1)
         (walkOfTable prfSeed publicSeed table).2)).run
@@ -67,7 +66,6 @@ theorem probEvent_recordedTail_linked (adversary : Adversary) (prfSeed publicSee
       exact KeygenValue.run_recordedAfterSeeds adversary
         (table.1 Node.secretSeed, prfSeed, publicSeed) (fullOutput table.1 table.2),
     LinkedGame.recordedAfterSeedsAt_eq, simulateQ_map, StateT.run_map, prEvent_map, linkedRun]
-  rfl
 
 /-! ## The adversary's phase, flattened -/
 

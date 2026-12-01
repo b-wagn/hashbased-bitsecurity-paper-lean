@@ -32,7 +32,7 @@ namespace Xmss.TargetSum.Correctness
 
 open Seeded
 
-noncomputable local instance : IsUniformSpec HashSpec := UniformAnswerMeasure.ofFiniteNonempty _
+noncomputable local instance : UniformAnswerMeasure HashSpec := UniformAnswerMeasure.ofFiniteNonempty _
 
 -- Unfolding the master-seed sampler enumerates `2^256` seeds; keep it opaque.
 attribute [local irreducible] Generic.sampleMasterSeed
@@ -635,7 +635,7 @@ theorem probEvent_flag_le_exists_signingFails
     Pr{let result ← (simulateQ romImpl (Correctness.experiment Generic.xmss adversary)).run ∅}[result.1.1 = true] ≤
       Pr{let result ← (simulateQ romImpl (Correctness.experiment Generic.xmss adversary)).run ∅}[∃ parameter seed leafIndex message,
           SigningFails parameter seed leafIndex message result.2] := by
-  refine prEvent_mono fun result hresult hflag => ?_
+  refine prEvent_mono_of_support _ _ _ fun result hresult hflag => ?_
   exact experiment_flag_signingFails adversary result hresult hflag
 
 end Xmss.TargetSum.Correctness

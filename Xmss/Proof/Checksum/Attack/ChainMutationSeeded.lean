@@ -8,9 +8,6 @@ import Xmss.Proof.Checksum.EncodingProbability
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
-set_option maxRecDepth 1000
-
 open Xmss.Generic
 
 namespace Xmss.Checksum.Attack
@@ -42,7 +39,7 @@ theorem chainMutation_seeded_advantage_eq_reference :
     forgeAdvantage Seeded.scheme Attack.chainMutationAdversary =
       forgeAdvantage precomputedScheme Attack.chainMutationAdversary := by
   unfold forgeAdvantage
-  apply probOutput_congr rfl
+  refine (EvalDistEq.of_evalDist_eq ?_).prEvent_eq (· = true)
   calc
     _ = evalDist (Seeded.independentTableGame Attack.chainMutationAdversary) :=
       Seeded.evalDist_deterministic_eq_table_of_direct_zero Attack.chainMutationAdversary Attack.chainMutation_direct_zero

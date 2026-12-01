@@ -91,6 +91,7 @@ theorem routed_step (setup : Setup) (state : St) (input : Bytes) (routed : HashO
   refine ⟨hserved', rfl, ?_, ?_⟩
   · intro x v hx
     unfold visible at hx ⊢
+    dsimp only at hx ⊢
     rw [hserved']
     cases hopen : openAt setup state.served x with
     | some answer =>
@@ -111,6 +112,7 @@ theorem routed_step (setup : Setup) (state : St) (input : Bytes) (routed : HashO
           cases hx
         · simpa [QueryCache.cacheQuery_of_ne _ _ hxi] using hx
   · unfold visible
+    dsimp only
     rw [hserved']
     rcases route_false_cases setup state input routed hrouted with
       ⟨hopen, -⟩ | ⟨hopen, hcached, h⟩ | ⟨hopen, -, h⟩
@@ -228,7 +230,7 @@ noncomputable def coinImpl (setup : Setup) : QueryImpl unifSpec (StateT (St × B
 
 theorem worldImpl_eq_add (setup : Setup) :
     ShareBound.worldImpl false setup = coinImpl setup + hashImpl setup := by
-  funext queried
+  ext queried : 1
   rcases queried with coin | input <;> rfl
 
 open scoped Classical in

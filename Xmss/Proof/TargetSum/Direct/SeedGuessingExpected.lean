@@ -9,8 +9,6 @@ a syntactic query bound. -/
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.TargetSum.Seeded
@@ -34,15 +32,15 @@ theorem probOutput_stopBefore_derivationHit_le_expected {α : Type}
       rfl
     _ = Pr{let x ← (trace >>= fun result =>
         (fun seed => decide (Seeded.TraceHits (Seeded.DerivationHit seed) result.2)) <$> Generic.sampleMasterSeed)}[x = true] := by
-      simp only [← bind_pure_comp]
-      exact OracleComp.prEvent_bind_bind_swap _ _ _ _
+      have h := (OracleComp.EvalDistEq.bind_bind_swap Generic.sampleMasterSeed trace
+        fun seed result => (pure (decide (Seeded.TraceHits (Seeded.DerivationHit seed) result.2)) :
+          ProbComp Bool)).prEvent_eq (fun x => x = true)
+      simpa only [bind_pure_comp] using h
     _ ≤ ∑' result, Pr{let x ← trace}[x = result] *
         (((result.2.filter (fun input => decide (MaySeedHit input))).length : ℝ≥0∞) /
           ((2 ^ 256 : Nat) : ℝ≥0∞)) := by
-      rw [← probEvent_eq_eq_probOutput, OracleComp.prEvent_bind_eq_tsum]
-      apply ENNReal.tsum_le_tsum
-      intro result
-      apply mul_le_mul' le_rfl
+      rw [OracleComp.prEvent_bind_eq_tsum]
+      refine ENNReal.tsum_le_tsum fun result => mul_le_mul' le_rfl ?_
       simpa only [prEvent_map, Function.comp_def, decide_eq_true_eq] using
         Seeded.probEvent_traceHits_derivationHit_le result.2
     _ = _ := by
@@ -84,15 +82,9 @@ theorem forgeAdvantage_deterministic_le_table_expectedSeed (adversary : Adversar
       expectedTableSeedQueries adversary / ((2 ^ 256 : Nat) : ℝ≥0∞) := by
   classical
   unfold forgeAdvantage Seeded.independentTableGame
-  simp only [prEvent_eq_evalDist_singleton, Seeded.evalDist_gameCore_deterministic_programmed,
-    Seeded.evalDist_programmedDeterministicGame_seed_last]
-  change Pr{let x ← (Seeded.drawSigningMaterial >>= fun material => Generic.sampleMasterSeed >>= fun seed =>
-      (simulateQ romImpl (Seeded.tableGameAfterSecrets adversary (material.1)
-        (material.2.1) material.2.2)).run'
-        (Seeded.signingDerivationCache seed material.1 material.2.1 material.2.2))}[x = true] ≤
-    Pr{let x ← (Seeded.drawSigningMaterial >>= fun material =>
-      (simulateQ romImpl (Seeded.tableGameAfterSecrets adversary (material.1)
-        (material.2.1) material.2.2)).run' ∅)}[x = true] + _
+  rw [((EvalDistEq.of_evalDist_eq (Seeded.evalDist_gameCore_deterministic_programmed adversary)).trans
+    (EvalDistEq.of_evalDist_eq (Seeded.evalDist_programmedDeterministicGame_seed_last adversary))).prEvent_eq
+    (fun x => x = true)]
   simp only [OracleComp.prEvent_bind_eq_tsum]
   calc
     _ ≤ ∑' material, Pr{let x ← Seeded.drawSigningMaterial}[x = material] *
@@ -101,14 +93,12 @@ theorem forgeAdvantage_deterministic_le_table_expectedSeed (adversary : Adversar
           expectedSimulatedQueryCount romImpl (Seeded.hashBad MaySeedHit)
             (Seeded.tableGameAfterSecrets adversary (material.1) (material.2.1)
               material.2.2) ∅ / ((2 ^ 256 : Nat) : ℝ≥0∞)) := by
-      apply ENNReal.tsum_le_tsum
-      intro material
-      apply mul_le_mul' le_rfl
+      refine ENNReal.tsum_le_tsum fun material => mul_le_mul' le_rfl ?_
       have h := probEvent_random_cache_change_derivationHit_le_expected
         (Seeded.tableGameAfterSecrets adversary (material.1) (material.2.1) material.2.2)
         (fun seed => Seeded.signingDerivationCache seed material.1 material.2.1 material.2.2) ∅
         (fun seed => Seeded.signingDerivationCache_agreeOutside_derivationHit seed _ _ _) (fun value => value = true)
-      simpa only [probEvent_eq_eq_probOutput, OracleComp.prEvent_bind_eq_tsum] using h
+      simpa only [OracleComp.prEvent_bind_eq_tsum] using h
     _ = _ := by
       simp_rw [mul_add, div_eq_mul_inv, ← mul_assoc]
       rw [ENNReal.tsum_add, ENNReal.tsum_mul_right]

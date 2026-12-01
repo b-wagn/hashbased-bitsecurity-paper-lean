@@ -86,10 +86,10 @@ theorem prob_hitsOf_le (pk : PublicKey) (input : Bytes) :
   classical
   by_cases hsome : ∃ first, HitsOf pk input first
   · obtain ⟨first, hfirst⟩ := hsome
-    refine le_trans (prEvent_mono fun answer _ hanswer => ?_)
+    refine le_trans (prEvent_mono _ _ _ fun answer hanswer => ?_)
       (le_of_eq (RandomizerGate.prob_truncate_eq (Hashing.truncate first)))
     exact (Hashing.messageInput_injective (hanswer.trans hfirst.symm)).1
-  · refine le_trans (le_of_eq (probEvent_eq_zero fun answer _ hanswer => hsome ⟨answer, hanswer⟩))
+  · refine le_trans (le_of_eq (prEvent_eq_zero_of_forall_not _ _ fun answer hanswer => hsome ⟨answer, hanswer⟩))
       zero_le
 
 /-! ## The run, at fixed blocks -/
@@ -425,15 +425,8 @@ abbrev recordF (walk : Walk) (state : FState walk) : Multiset Bytes :=
 
 /-- **A fused step never fails.** -/
 theorem fused_step_neverFails (walk : Walk) (queried : (OracleWorld + SigningSpec).Domain)
-    (state : FState walk) : prFail (((fusedAt walk) queried).run state) = 0 := by
-  classical
-  rcases queried with world | request
-  · rw [fusedAt, FusedTape.fuseServing_run_inl]
-    exact probFailure_bind_eq_zero_iff _ _ |>.mpr
-      ⟨noticingSplitTapeRun_neverFails _ _ _ _, fun _ _ => by simp⟩
-  · rw [fusedAt, FusedTape.fuseServing_run_inr]
-    exact probFailure_bind_eq_zero_iff _ _ |>.mpr
-      ⟨noticingSplitTapeRun_neverFails _ _ _ _, fun _ _ => by simp⟩
+    (state : FState walk) : prFail (((fusedAt walk) queried).run state) = 0 :=
+  OracleComp.prFail_eq_zero _
 
 /-- A request with no frame makes no query. -/
 theorem sign_none_run (walk : Walk) (request : Message) (hframe : request.frame = none)
@@ -690,9 +683,9 @@ theorem tsum_le_of_support {β : Type} (computation : ProbComp β) (left right :
 
 /-- A constant, averaged over a computation that never fails. -/
 theorem tsum_const_of_neverFails {β : Type} (computation : ProbComp β)
-    (hfail : prFail computation = 0) (constant : ℝ≥0∞) :
+    (_hfail : prFail computation = 0) (constant : ℝ≥0∞) :
     ∑' z, Pr{let x ← computation}[x = z] * constant = constant := by
-  rw [ENNReal.tsum_mul_right, OracleComp.tsum_prEvent_eq_one hfail, one_mul]
+  rw [ENNReal.tsum_mul_right, OracleComp.tsum_prEvent_eq_one computation, one_mul]
 
 open scoped Classical in
 /-- **Right after a cell is filed, its watched value is one fresh coin's mass — unless its

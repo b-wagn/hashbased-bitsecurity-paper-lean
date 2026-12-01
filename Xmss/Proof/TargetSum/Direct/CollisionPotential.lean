@@ -14,7 +14,6 @@ epoch raises its expectation by at most `collisionRate q` (`expected_leafPotenti
 
 open OracleComp OracleSpec ENNReal
 
-
 open Xmss.Generic
 
 namespace Xmss.TargetSum.Direct.Collision
