@@ -9,8 +9,6 @@ Invalid fallback encodings use the sharper cached-prefix bound. -/
 open OracleComp OracleSpec ENNReal
 open scoped Classical
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.TargetSum.Deciding
@@ -65,8 +63,7 @@ theorem mixedEncodingPrefixProbability_le_terminal_credit (adversary : Adversary
   calc
     _ ≤ ∑' output : Digest, Pr{let x ← $ᵗ Digest}[x = output] *
         (base + rate * (credit + if Code.ValidDigest (output) then 1 else 0)) := by
-      apply ENNReal.tsum_le_tsum
-      intro output
+      refine tsum_le_tsum fun output => ?_
       apply mul_le_mul' le_rfl
       simp only [bind_pure_comp, prEvent_map, Function.comp_def]
       have h := mixedEncodingPrefixEvent_probability_le_terminal_credit adversary limit hpositive hbudget
@@ -78,11 +75,11 @@ theorem mixedEncodingPrefixProbability_le_terminal_credit (adversary : Adversary
     _ = base + rate * (credit + TargetSum.acceptanceProbability) := by
       rw [mul_add]
       simp_rw [mul_add]
-      rw [ENNReal.tsum_add, ENNReal.tsum_mul_right,
-        OracleComp.tsum_prEvent_eq_one (probFailure_of_liftM_PMF _), one_mul]
+      rw [tsum_add, ENNReal.tsum_mul_right,
+        OracleComp.tsum_prEvent_eq_one _, one_mul]
       congr 1
-      rw [ENNReal.tsum_add, ENNReal.tsum_mul_right,
-        OracleComp.tsum_prEvent_eq_one (probFailure_of_liftM_PMF _), one_mul]
+      rw [tsum_add, ENNReal.tsum_mul_right,
+        OracleComp.tsum_prEvent_eq_one _, one_mul]
       congr 1
       rw [← TargetSum.probEvent_validDigest_uniform, OracleComp.prEvent_eq_tsum_ite,
         ← ENNReal.tsum_mul_left]

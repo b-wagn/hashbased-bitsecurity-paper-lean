@@ -11,8 +11,6 @@ request by itself does not make this event eligible for the extra terminal charg
 open OracleComp OracleSpec ENNReal
 open scoped Classical
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.TargetSum.EUFCMA.Requests
