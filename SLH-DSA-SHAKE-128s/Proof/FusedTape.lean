@@ -240,27 +240,13 @@ theorem evalDist_threeStage (leftKeep rightKeep : Bytes → σ → Prop)
   exact ((EvalDistEq.bind_right _ fun _ => OracleComp.EvalDistEq.bind_const _ _).trans
     (OracleComp.EvalDistEq.bind_const _ _)).symm
 
-/-! ## The two facts the charge composes by itself
+/-! ## The fact the charge composes by itself
 
-Never failing and never shortening the target recording both compose across a bind without a
-continuation parameter, so they are ordinary inductions. The brackets are invisible to the
-second for the reason they are invisible to everything else here: `onCarrierTape` changes the
-carrier and nothing else, so the recordings it leaves are the ones it was given.
+Never shortening the target recording composes across a bind without a continuation parameter,
+so it is an ordinary induction. The brackets are invisible to it for the reason they are
+invisible to everything else here: `onCarrierTape` changes the carrier and nothing else, so the
+recordings it leaves are the ones it was given.
 -/
-
-open scoped Classical in
-/-- **The fused tape-reading run never fails.** -/
-theorem fusedSplitTapeRun_neverFails (leftKeep rightKeep : Bytes → σ → Prop)
-    (inner : QueryImpl (OracleWorld + SigningSpec)
-      (WriterT ω (StateT SigningLog (OracleComp OracleWorld))))
-    (before : Message → σ → σ) (afterMap : σ → σ)
-    {α : Type} (phase : OracleComp (OracleWorld + SigningSpec) α) :
-    ∀ state : ω × SigningLog × SplitTapeState σ,
-      prFail ((simulateQ (fuseServing (noticingSplitTapeRecorder leftKeep rightKeep) inner
-        (fun request => onCarrierTape (before request)) (onCarrierTape afterMap)) phase).run
-          state) = 0 := by
-  intro state
-  exact prFail_eq_zero _
 
 open scoped Classical in
 /-- **The target recording only grows under the fused run.** -/

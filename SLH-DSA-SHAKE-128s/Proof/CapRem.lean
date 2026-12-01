@@ -10,9 +10,9 @@ left, and a game that skips a step after a cap fired needs to know that it fired
 * `capCompRem` returns the value with the unspent budget beside it;
 * `capCompOpt` returns `none` if the cap fired and `some value` otherwise.
 
-Each comes with the two facts `CapComp` proves for `capComp` — the capped run's cost is within
+Each comes with the two facts `CapComp` describes for `capComp` — the capped run's cost is within
 the limit (`cost_capCompRem_le`, `cost_capCompOpt_le`), and where the uncapped run stays within
-it the cap changes nothing (`evalDist_capCompRem`, `evalDist_capCompOpt`) — and with one more:
+it the cap changes nothing (`evalDist_capCompOpt`) — and with one more:
 **a capped run and the uncapped one agree until the cap fires**, so an event of the uncapped run
 that also keeps it within the limit is at most as likely as the event of the capped one
 (`probEvent_le_capCompRem`).
@@ -89,7 +89,8 @@ theorem probEvent_le_capCompRem (impl : QueryImpl spec (StateT S ProbComp)) (wei
       Pr{let p ← ((simulateQ impl oa).run state >>= fun z =>
             (fun b => (z, b)) <$> next ((z.1, cost state + limit - cost z.2), z.2) :
             ProbComp ((α × S) × β))}[cost p.1.2 ≤ cost state + limit ∧ event p.2] ≤
-        Pr{let x ← (simulateQ impl (capCompRem weight fallback limit oa)).run state >>= next}[event x] := by
+        Pr{let x ← (simulateQ impl (capCompRem weight fallback limit oa)).run state >>= next}[
+            event x] := by
   intro oa
   induction oa using OracleComp.inductionOn with
   | pure value =>
@@ -178,8 +179,7 @@ theorem cost_capCompOpt_le (impl : QueryImpl spec (StateT S ProbComp)) (weight :
 
 /-- **Where the uncapped run stays within the limit, the capped one never fires.** -/
 theorem evalDist_capCompOpt (impl : QueryImpl spec (StateT S ProbComp)) (weight : ι → Nat)
-    (cost : S → Nat) (hcost : ReportsCost impl weight cost)
-    (_hfail : ∀ (t : ι) (state : S), prFail ((impl t).run state) = 0) :
+    (cost : S → Nat) (hcost : ReportsCost impl weight cost) :
     ∀ (oa : OracleComp spec α) (limit : Nat) (state : S),
       (∀ z ∈ support ((simulateQ impl oa).run state), cost z.2 ≤ cost state + limit) →
         (simulateQ impl (capCompOpt weight limit oa)).run state =ᵈ
@@ -195,7 +195,7 @@ theorem evalDist_capCompOpt (impl : QueryImpl spec (StateT S ProbComp)) (weight 
     rw [capCompOpt_query_bind]
     split_ifs with hweight
     · simp only [simulateQ_bind, simulateQ_spec_query, StateT.run_bind, map_bind]
-      refine evalDist_bind_congr_support _ _ _ fun step hstep => ?_
+      refine OracleComp.EvalDistEq.bind_congr_of_support _ fun step hstep => ?_
       refine ih step.1 (limit - weight t) step.2 fun z hz => ?_
       have hwhole : z ∈ support ((simulateQ impl (liftM (spec.query t) >>= next)).run state) := by
         rw [simulateQ_bind, simulateQ_spec_query, StateT.run_bind, mem_support_bind_iff]

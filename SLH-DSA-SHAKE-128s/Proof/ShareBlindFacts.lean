@@ -329,7 +329,7 @@ theorem blindStep_congr (publicSeed : Digest) (index : Node) (cells other : Cell
     | none => simp [blindStep, StateT.run, hframe]
     | some framed =>
       simp only [blindStep, StateT.run, hframe, hpk]
-      refine CapComp.evalDist_bind_congr_support _ _ _ fun seed hseed => ?_
+      refine OracleComp.EvalDistEq.bind_congr_of_support _ fun seed hseed => ?_
       obtain ⟨hserved, -, -⟩ := ShareFlag.prfAt_mem_support state framed seed hseed
       rw [hroute seed.2 _ hserved]
   · cases drawn with

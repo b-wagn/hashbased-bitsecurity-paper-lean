@@ -123,7 +123,8 @@ theorem couple_hash (setup : Setup) (state : St) (input : Bytes) :
     · cases hcached : state.prfs (prfFrame input) with
       | some answer =>
         have hview : realView setup state input = some answer := by
-          rw [realView_of_not_warm setup state input hwarm, merged_apply, ite_eq_left hprf, hcached]
+          rw [realView_of_not_warm setup state input hwarm, merged_apply, ite_eq_left hprf,
+            hcached]
         rw [CoverageCount.rom_run_inr_some input _ answer hview]
         have hroute : route true setup state input = pure (answer, state) := by
           simp [route, hwarm, hprf, prfAt, hcached]
@@ -131,7 +132,8 @@ theorem couple_hash (setup : Setup) (state : St) (input : Bytes) :
         exact relTriple_pure_pure ⟨rfl, rfl, rfl, rfl, rfl⟩
       | none =>
         have hview : realView setup state input = none := by
-          rw [realView_of_not_warm setup state input hwarm, merged_apply, ite_eq_left hprf, hcached]
+          rw [realView_of_not_warm setup state input hwarm, merged_apply, ite_eq_left hprf,
+            hcached]
         rw [CoverageCount.rom_run_inr_none input _ hview]
         have hroute : route true setup state input =
             (($ᵗ HashOutput : ProbComp HashOutput) >>= fun value =>
@@ -146,7 +148,8 @@ theorem couple_hash (setup : Setup) (state : St) (input : Bytes) :
     · cases hcached : state.cache input with
       | some answer =>
         have hview : realView setup state input = some answer := by
-          rw [realView_of_not_warm setup state input hwarm, merged_apply, ite_eq_right hprf, hcached]
+          rw [realView_of_not_warm setup state input hwarm, merged_apply, ite_eq_right hprf,
+            hcached]
         rw [CoverageCount.rom_run_inr_some input _ answer hview]
         have hroute : route true setup state input = pure (answer, state) := by
           simp [route, hwarm, hprf, plain, hcached]
@@ -154,7 +157,8 @@ theorem couple_hash (setup : Setup) (state : St) (input : Bytes) :
         exact relTriple_pure_pure ⟨rfl, rfl, rfl, rfl, rfl⟩
       | none =>
         have hview : realView setup state input = none := by
-          rw [realView_of_not_warm setup state input hwarm, merged_apply, ite_eq_right hprf, hcached]
+          rw [realView_of_not_warm setup state input hwarm, merged_apply, ite_eq_right hprf,
+            hcached]
         rw [CoverageCount.rom_run_inr_none input _ hview]
         have hroute : route true setup state input =
             (($ᵗ HashOutput : ProbComp HashOutput) >>= fun value =>

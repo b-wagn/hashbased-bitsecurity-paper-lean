@@ -116,7 +116,8 @@ theorem appended_of_neither (leftKeep rightKeep : Bytes → QueryCache HashSpec 
     (hleft : ¬ leftKeep input state.1) (hright : ¬ rightKeep input state.1) :
     appended leftKeep rightKeep input state answer = state.2 := by
   classical
-  rw [appended, ite_eq_right (fun hboth => hleft hboth.2), ite_eq_right (fun hboth => hright hboth.2)]
+  rw [appended, ite_eq_right (fun hboth => hleft hboth.2),
+    ite_eq_right (fun hboth => hright hboth.2)]
 
 /-! ## The instrumentation is invisible
 

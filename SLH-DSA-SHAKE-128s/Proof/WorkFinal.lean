@@ -62,7 +62,8 @@ theorem verifierFiles (setup : Setup) : ShareJointBound.VerifierFiles setup :=
 /-- The shared half on accepted forgeries, at the refined paired run. -/
 theorem hsharedFused (q : Nat) (adversary : Adversary) (hbudget : TailBudgetW adversary q)
     (hq : 569 ≤ q) :
-    Pr{let pair ← pairedFused (CarrierTail.carrierTail CarrierThin.keep127 adversary)}[GoodWalk pair.1 ∧
+    Pr{let pair ← pairedFused (CarrierTail.carrierTail CarrierThin.keep127 adversary)}[
+        GoodWalk pair.1 ∧
         (InputBad ((pair.1.1, (FinalAssembly.forgetFused pair.2).1),
           (FinalAssembly.forgetFused pair.2).2) ∨ Target127.late pair) ∧
         (FinalAssembly.forgetFused pair.2).1.1.verified = true] ≤

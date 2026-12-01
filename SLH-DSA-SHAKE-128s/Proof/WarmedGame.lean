@@ -110,7 +110,7 @@ theorem evalDist_outcome (adversary : Adversary) :
     ((fun result => result.1.2) <$> warmedRun adversary) =ᵈ
       (Prod.fst <$> WholeGameStructural.instrumentedRun adversary) := by
   rw [map_warmedRun, WholeGameStructural.instrumentedRun, experiment_eq]
-  exact (Presample.evalDistEq_counted_warmed seeds (afterSeeds adversary)
+  exact (Presample.evalDist_counted_warmed seeds (afterSeeds adversary)
     (fun sds => sds.2.2) (fun sds => sds.1)).symm
 
 /-- **The target's event, transferred to the warmed run.** The winning event looks only at the
@@ -199,7 +199,7 @@ theorem mem_support_graphWalk {walk : ((Digest × Digest × Digest) × Cells) ×
   simp only [support_bind, support_pure, Set.mem_iUnion, Set.mem_singleton_iff,
     exists_prop] at hwalk
   obtain ⟨sds, -, result, hresult, hpair⟩ := hwalk
-  rw [Averaging.support_eq_of_evalDistEq
+  rw [OracleComp.support_eq_of_evalDistEq
     (CanonicalGraph.Programming.warmup_uniform sds.2.2 sds.1), support_map] at hresult
   obtain ⟨outputs, -, houtputs⟩ := hresult
   refine ⟨outputs, ?_, ?_⟩ <;> rw [hpair] <;> rw [← houtputs]

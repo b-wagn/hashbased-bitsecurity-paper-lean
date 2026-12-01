@@ -144,15 +144,13 @@ theorem coordinate_uniform (index : Index) :
     rw [Functor.map_map]
     congr 1
   rw [hmap]
-  refine ((SampleableType.map_uniformSample_evalDistEq_of_bijective
-    split.bijective).map Prod.fst).trans ?_
-  refine EvalDistEq.of_forall_prEvent_eq fun p => ?_
-  rw [prEvent_map]
-  exact SampleableType.prEvent_uniformSample_fst p
+  exact ((SampleableType.map_uniformSample_evalDistEq_of_bijective
+    split.bijective).map Prod.fst).trans KeygenUniform.map_fst_uniformSample
 
 /-- A fixed coordinate of a uniform table takes a fixed value with probability `2 ^ -128`. -/
 theorem prob_coordinate_eq (index : Index) (value : Cell) :
-    Pr{let table ← ($ᵗ (Index → Cell) : ProbComp (Index → Cell))}[table index = value] = 1 / ((2 ^ 128 : Nat) : ℝ≥0∞) := by
+    Pr{let table ← ($ᵗ (Index → Cell) : ProbComp (Index → Cell))}[
+        table index = value] = 1 / ((2 ^ 128 : Nat) : ℝ≥0∞) := by
   classical
   have hlaw := (coordinate_uniform index).prEvent_eq (fun cell : Cell => value = cell)
   rw [prEvent_map] at hlaw
@@ -166,12 +164,14 @@ the node before any cell is read, and the node names the one cell at stake, so a
 a guess at a single coordinate of the table. -/
 theorem prob_sensitive_le (stakes : Stakes Node Index)
     (unavailable : State → Index → Prop) (state : State) (candidate : Bytes) :
-    Pr{let table ← ($ᵗ (Index → Cell) : ProbComp (Index → Cell))}[Sensitive stakes unavailable table state candidate] ≤ 1 / ((2 ^ 128 : Nat) : ℝ≥0∞) := by
+    Pr{let table ← ($ᵗ (Index → Cell) : ProbComp (Index → Cell))}[
+        Sensitive stakes unavailable table state candidate] ≤ 1 / ((2 ^ 128 : Nat) : ℝ≥0∞) := by
   classical
   cases hlocate : stakes.locate candidate with
   | none =>
     -- No address, so no node: the event is empty.
-    refine le_of_eq_of_le (b := 0) (prEvent_eq_zero_of_forall_mem_support _ _ fun table _ hbad => ?_) (by simp)
+    refine le_of_eq_of_le (b := 0)
+      (prEvent_eq_zero_of_forall_mem_support _ _ fun table _ hbad => ?_) (by simp)
     obtain ⟨node, -, hinput⟩ := hbad
     rw [← hinput, stakes.locate_inputOf] at hlocate
     simp at hlocate
@@ -188,7 +188,8 @@ theorem prob_sensitive_le (stakes : Stakes Node Index)
         exact Option.some.inj (hother.symm.trans hlocate)
       subst hsame
       exact stakes.inputOf_injective other (hinput.trans hvalue.symm)
-    · refine le_of_eq_of_le (b := 0) (prEvent_eq_zero_of_forall_mem_support _ _ fun table _ hbad => ?_) (by simp)
+    · refine le_of_eq_of_le (b := 0)
+        (prEvent_eq_zero_of_forall_mem_support _ _ fun table _ hbad => ?_) (by simp)
       obtain ⟨other, -, hinput⟩ := hbad
       have hother : stakes.locate candidate = some other := by
         rw [← hinput, stakes.locate_inputOf]

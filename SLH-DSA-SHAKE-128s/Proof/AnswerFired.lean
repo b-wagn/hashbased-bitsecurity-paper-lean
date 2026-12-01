@@ -30,8 +30,6 @@ run's own.
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
-
 namespace SlhDsaSecurity.AnswerFired
 
 open Security DigestTape TapeFactor NoticingTape RecorderView PhaseFusion FusedTape TapeWatch
@@ -94,7 +92,7 @@ theorem prob_carrierTail_firedCovered_le (adversary : Adversary) (walk : Walk)
       result.2.2.1.length ≤ leftLength)
     (hrightBound : ∀ result ∈ support (carrierTail keep127 adversary walk),
       result.2.2.2.length ≤ rightLength) :
-    Pr{let x ← carrierTail keep127 adversary walk}[(FiredCoveredRec walk) x] ≤
+    Pr{let x ← carrierTail keep127 adversary walk}[FiredCoveredRec walk x] ≤
       (1 : ℝ≥0∞) / 2 ^ 126 +
         (∑' result, Pr{let x ← carrierTail keep127 adversary walk}[x = result] *
             ((result.2.2.2.length : Nat) : ℝ≥0∞)) *
@@ -112,20 +110,23 @@ theorem prob_carrierTail_firedCovered_le (adversary : Adversary) (walk : Walk)
       CarrierCoverage.tailValue ((startAt walk.2, 0) : Counted) [] [] leftLength rightLength
   have hsupport : support (carrierTail keep127 adversary walk) =
       support (Prod.snd <$> blockRunOf (tapeRun adversary walk) leftLength rightLength) :=
-    Averaging.support_eq_of_evalDistEq hlaw
-  have hevent : Pr{let x ← carrierTail keep127 adversary walk}[(FiredCoveredRec walk) x] =
-      Pr{let outcome ← blockRunOf (tapeRun adversary walk) leftLength rightLength}[FiredCoveredRec walk outcome.2] := by
+    OracleComp.support_eq_of_evalDistEq hlaw
+  have hevent : Pr{let x ← carrierTail keep127 adversary walk}[FiredCoveredRec walk x] =
+      Pr{let outcome ← blockRunOf (tapeRun adversary walk) leftLength rightLength}[
+          FiredCoveredRec walk outcome.2] := by
     rw [hlaw.prEvent_eq (FiredCoveredRec walk), prEvent_map]
   have hexpect : (∑' result, Pr{let x ← carrierTail keep127 adversary walk}[x = result] *
         ((result.2.2.2.length : Nat) : ℝ≥0∞)) =
-      ∑' outcome, Pr{let x ← blockRunOf (tapeRun adversary walk) leftLength rightLength}[x = outcome] *
+      ∑' outcome, Pr{let x ← blockRunOf (tapeRun adversary walk) leftLength rightLength}[x =
+          outcome] *
         ((outcome.2.2.2.2.length : Nat) : ℝ≥0∞) := by
     rw [show (∑' result, Pr{let x ← carrierTail keep127 adversary walk}[x = result] *
           ((result.2.2.2.length : Nat) : ℝ≥0∞)) =
-        ∑' result, Pr{let x ← Prod.snd <$> blockRunOf (tapeRun adversary walk) leftLength rightLength}[x = result] *
+        ∑' result, Pr{let x ← (Prod.snd <$>
+            blockRunOf (tapeRun adversary walk) leftLength rightLength)}[x = result] *
           ((result.2.2.2.length : Nat) : ℝ≥0∞) from
       tsum_congr fun result => by rw [hlaw.prEvent_eq (· = result)]]
-    exact BlockViews.tsum_probOutput_map _ Prod.snd _
+    exact OracleComp.tsum_prEvent_map_mul _ Prod.snd _
   rw [hevent, hexpect]
   refine le_trans (prEvent_mono_of_support _ _ (FiredCoverage.FiredCovered
       (fun w : ((Outcome × Multiset Bytes) × Nat) × SplitPrefix.SplitState => w.2.2.2.length)

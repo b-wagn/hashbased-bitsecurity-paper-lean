@@ -68,8 +68,10 @@ theorem map_fst_runBySource (adversary : Adversary) :
 theorem advantage_securityGame (adversary : Adversary) :
     securityGame.advantage () adversary = totalAdvantage adversary := by
   unfold Xmss.SecurityGame.advantage totalAdvantage
-  change Pr{let result ← (fun result => (decide (Wins result.1), result.2)) <$> runBySource adversary}[result.1 = true] = _
-  calc Pr{let result ← (fun result => (decide (Wins result.1), result.2)) <$> runBySource adversary}[result.1 = true]
+  change Pr{let result ← ((fun result => (decide (Wins result.1), result.2)) <$>
+      runBySource adversary)}[result.1 = true] = _
+  calc Pr{let result ← ((fun result => (decide (Wins result.1), result.2)) <$>
+        runBySource adversary)}[result.1 = true]
       = Pr{let x ← Prod.fst <$> runBySource adversary}[Wins x] := by
         rw [prEvent_map, prEvent_map]
         exact prEvent_congr _ _ _ fun result => by simp
@@ -159,7 +161,7 @@ theorem tailBudgetW_of {adversary : Adversary} {q : Nat}
       WarmedGame.warmedRun adversary) := by
     rw [support_map]
     exact ⟨_, WarmedCharges.mem_support_warmedRun hwalk hresult, rfl⟩
-  rw [Averaging.support_eq_of_evalDistEq (WarmedGame.evalDist_outcome adversary),
+  rw [OracleComp.support_eq_of_evalDistEq (WarmedGame.evalDist_outcome adversary),
     support_map] at houtcome
   obtain ⟨inner, hinner, houter⟩ := houtcome
   have hall := WholeGameStructural.mem_support_runAll_of_mem_support hinner

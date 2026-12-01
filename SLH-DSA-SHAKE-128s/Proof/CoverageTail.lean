@@ -26,8 +26,6 @@ secret-bearing `PRF` input directly — an input-side event, charged elsewhere.
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
-
 namespace SlhDsaSecurity.CoverageTail
 
 open Security CanonicalGraph WarmedGame
@@ -89,7 +87,8 @@ theorem parse_instance_eq_iff (left right : HashOutput) :
       rw [BitVec.getLsbD_append, BitVec.getLsbD_append, ite_eq_left hbit, ite_eq_left hbit] at hb
       exact hb
   · rintro ⟨htree, hleaf⟩
-    simp [MessageDigest.parse, htree, hleaf]
+    unfold MessageDigest.parse
+    rw [htree, hleaf]
 
 /-! ## No message input predates the tail
 

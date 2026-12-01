@@ -1,12 +1,11 @@
 import «SLH-DSA-SHAKE-128s».Proof.ChargedProbe
-import «SLH-DSA-SHAKE-128s».Proof.LazyBridge
 import «SLH-DSA-SHAKE-128s».Proof.AddressBounds
 import VCVio.EvalDist.Monad.UniformTable
 
 /-!
 # A cell a run cannot read may be drawn after it
 
-`evalDistEq_redraw_coordinate` says that if altering one coordinate of the cell table leaves a
+`evalDist_redraw_coordinate` says that if altering one coordinate of the cell table leaves a
 run's law alone, then the joint law of the run's result and that coordinate is the law of the
 result together with an *independently* drawn cell: the coordinate may be redrawn.
 `evalDist_bind_bind_update_map` is what makes it short: a uniform table is a uniform table
@@ -25,7 +24,7 @@ namespace SlhDsaSecurity.RedrawCell
 open CanonicalGraph SensitiveQuery
 
 /-- **A coordinate a run cannot read may be redrawn.** -/
-theorem evalDistEq_redraw_coordinate {γ Aux : Type} (index : CanonicalGraph.Node)
+theorem evalDist_redraw_coordinate {γ Aux : Type} (index : CanonicalGraph.Node)
     (auxiliary : ProbComp Aux) (run : Cells → Aux → ProbComp γ)
     (hcongr : ∀ (cells other : Cells) (aux : Aux),
       (∀ node, node ≠ index → cells node = other node) →
@@ -62,7 +61,7 @@ theorem evalDistEq_redraw_coordinate {γ Aux : Type} (index : CanonicalGraph.Nod
           let aux ← auxiliary
           let result ← run cells aux
           pure (result, cells index) : ProbComp (γ × Cell)) :=
-        (LazyBridge.evalDist_bind_congr_right hupdate _).symm
+        (hupdate.bind_left _).symm
     _ = (do
           let cell ← ($ᵗ Cell : ProbComp Cell)
           let cells ← ($ᵗ Cells : ProbComp Cells)
@@ -79,7 +78,7 @@ theorem evalDistEq_redraw_coordinate {γ Aux : Type} (index : CanonicalGraph.Nod
         refine EvalDistEq.bind_right _ fun cell => ?_
         refine EvalDistEq.bind_right _ fun cells => ?_
         refine EvalDistEq.bind_right _ fun aux => ?_
-        refine LazyBridge.evalDist_bind_congr_right ?_ _
+        refine EvalDistEq.bind_left ?_ _
         exact hcongr _ _ aux fun node hnode => Function.update_of_ne hnode _ _
     _ =ᵈ (do
           let cells ← ($ᵗ Cells : ProbComp Cells)
@@ -100,26 +99,6 @@ theorem evalDistEq_redraw_coordinate {γ Aux : Type} (index : CanonicalGraph.Nod
         refine EvalDistEq.bind_right _ fun cells => ?_
         refine EvalDistEq.bind_right _ fun aux => ?_
         exact OracleComp.EvalDistEq.bind_bind_swap _ _ _
-
-/-- The output-measure form of `evalDistEq_redraw_coordinate`. -/
-theorem evalDist_redraw_coordinate {γ Aux : Type} [MeasurableSpace (γ × Cell)]
-    (index : CanonicalGraph.Node)
-    (auxiliary : ProbComp Aux) (run : Cells → Aux → ProbComp γ)
-    (hcongr : ∀ (cells other : Cells) (aux : Aux),
-      (∀ node, node ≠ index → cells node = other node) →
-        run cells aux =ᵈ run other aux) :
-    𝒟[do
-        let cells ← ($ᵗ Cells : ProbComp Cells)
-        let aux ← auxiliary
-        let result ← run cells aux
-        pure (result, cells index)] =
-      𝒟[do
-        let cells ← ($ᵗ Cells : ProbComp Cells)
-        let aux ← auxiliary
-        let result ← run cells aux
-        let cell ← ($ᵗ Cell : ProbComp Cell)
-        pure (result, cell)] :=
-  (evalDistEq_redraw_coordinate index auxiliary run hcongr).evalDist_eq
 
 open ChargedProbe
 

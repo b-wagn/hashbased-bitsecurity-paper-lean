@@ -139,7 +139,8 @@ independent uniform helper at its own instance with probability at most `2 ^ -17
 theorem prob_helpedBy_le (revealed : Disclosures) (loads : Instance → Nat)
     (hload : ∀ index tree, (revealed index tree).card ≤ loads index)
     (hmoment : ∑ index, loads index ^ 14 ≤ 2 ^ 102) :
-    Pr{let pair ← ($ᵗ (View × View) : ProbComp (View × View))}[HelpedBy revealed pair.1 pair.2] ≤ 1 / ((2 ^ 177 : Nat) : ℝ≥0∞) := by
+    Pr{let pair ← ($ᵗ (View × View) : ProbComp (View × View))}[
+        HelpedBy revealed pair.1 pair.2] ≤ 1 / ((2 ^ 177 : Nat) : ℝ≥0∞) := by
   classical
   have hsum : ∑ index : Instance, (2 ^ 12) ^ 14 * (loads index + 1) ^ 14 ≤ 2 ^ 285 := by
     have hone : ∑ index : Instance, (2 ^ 12) ^ 14 * (loads index + 1) ^ 14 ≤
@@ -203,25 +204,14 @@ theorem prob_instance_eq (index : Instance) :
 
 /-! ## Expectations against a padded block, with one cell redrawn -/
 
-/-- **An expectation against a bind is the outer expectation of the inner ones.** -/
-theorem tsum_probOutput_bind {α β : Type} (outer : ProbComp α) (inner : α → ProbComp β)
-    (f : β → ℝ≥0∞) :
-    ∑' out, Pr{let x ← outer >>= inner}[x = out] * f out =
-      ∑' value, Pr{let x ← outer}[x = value] * ∑' out, Pr{let x ← inner value}[x = out] * f out := by
-  exact OracleComp.tsum_prEvent_bind_mul outer inner f
-
-/-- **An expectation against a point mass is the value at the point.** -/
-theorem tsum_probOutput_pure {β : Type} (point : β) (f : β → ℝ≥0∞) :
-    ∑' out, Pr{let x ← (pure point : ProbComp β)}[x = out] * f out = f point := by
-  exact OracleComp.tsum_prEvent_pure_mul point f
-
 /-- **Redrawing one cell of a padded block keeps any expectation.** The expectation form of
 `TapeFactor.evalDist_padding_set`. -/
 theorem tsum_padding_set (length cell : Nat) (hcell : cell < length)
     (f : List HashOutput → ℝ≥0∞) :
     ∑' tape, Pr{let x ← padding length}[x = tape] * f tape =
       ∑' tape, Pr{let x ← padding length}[x = tape] *
-        ∑' value, Pr{let x ← ($ᵗ HashOutput : ProbComp HashOutput)}[x = value] * f (tape.set cell value) := by
+        ∑' value, Pr{let x ← ($ᵗ HashOutput : ProbComp HashOutput)}[x = value] *
+            f (tape.set cell value) := by
   classical
   have hlaw := TapeFactor.evalDist_padding_set length cell hcell
     (fun tape => (pure tape : ProbComp (List HashOutput)))
@@ -232,10 +222,10 @@ theorem tsum_padding_set (length cell : Nat) (hcell : cell < length)
             (pure (tape.set cell value) : ProbComp (List HashOutput)))}[x = out] * f out :=
         tsum_congr fun out => by rw [hlaw.prEvent_eq (fun x => x = out)]
     _ = _ := by
-        rw [tsum_probOutput_bind]
+        rw [OracleComp.tsum_prEvent_bind_mul]
         refine tsum_congr fun tape => congrArg _ ?_
-        rw [tsum_probOutput_bind]
-        exact tsum_congr fun value => by rw [tsum_probOutput_pure]
+        rw [OracleComp.tsum_prEvent_bind_mul]
+        exact tsum_congr fun value => by rw [OracleComp.tsum_prEvent_pure_mul]
 
 section Tape
 
@@ -254,7 +244,8 @@ open scoped Classical in
 /-- **A block event beside the selection is a reach mass.** -/
 theorem probEvent_reach_and_eq (leftLength rightLength index : Nat)
     (event : List HashOutput → List HashOutput → Prop) :
-    Pr{let outcome ← blockRunOf run leftLength rightLength}[index < len outcome.2 ∧ event outcome.1.1 outcome.1.2] =
+    Pr{let outcome ← blockRunOf run leftLength rightLength}[
+        index < len outcome.2 ∧ event outcome.1.1 outcome.1.2] =
       reachMass run len leftLength rightLength index
         (fun leftTape rightTape => if event leftTape rightTape then 1 else 0) := by
   classical
@@ -334,7 +325,8 @@ theorem prob_thin_le (leftLength rightLength index : Nat) (thinned : ρ → Prop
       rate * Pr{let z ← run leftTape rightTape}[index < len z])
     (event : List HashOutput → List HashOutput → Prop)
     [∀ leftTape rightTape, Decidable (event leftTape rightTape)] :
-    Pr{let outcome ← blockRunOf run leftLength rightLength}[thinned outcome.2 ∧ event outcome.1.1 outcome.1.2] ≤
+    Pr{let outcome ← blockRunOf run leftLength rightLength}[
+        thinned outcome.2 ∧ event outcome.1.1 outcome.1.2] ≤
       rate * reachMass run len leftLength rightLength index
         (fun leftTape rightTape => if event leftTape rightTape then 1 else 0) := by
   classical
@@ -365,7 +357,7 @@ theorem reachMass_le_const_of_length (leftLength rightLength index : Nat)
   · refine mul_le_mul' le_rfl (mul_le_mul' ?_ le_rfl)
     rw [mul_one]
     exact hbound leftTape rightTape (padding_length rightLength rightTape hmem)
-  · rw [(prEvent_eq_zero_of_not_mem_support _) hmem, zero_mul, zero_mul]
+  · rw [prEvent_eq_zero_of_not_mem_support _ hmem, zero_mul, zero_mul]
 
 end Tape
 
@@ -510,14 +502,16 @@ theorem tsum_pair_helpedBy_le (revealed : Disclosures) (loads : Instance → Nat
       ∑' second, Pr{let x ← ($ᵗ HashOutput : ProbComp HashOutput)}[x = second] *
         (if HelpedBy revealed (MessageDigest.parse first) (MessageDigest.parse second)
           then 1 else 0)) =
-      Pr{let pair ← ($ᵗ (HashOutput × HashOutput) : ProbComp (HashOutput × HashOutput))}[HelpedBy revealed (MessageDigest.parse pair.1) (MessageDigest.parse pair.2)] := by
+      Pr{let pair ← ($ᵗ (HashOutput × HashOutput) : ProbComp (HashOutput × HashOutput))}[
+          HelpedBy revealed (MessageDigest.parse pair.1) (MessageDigest.parse pair.2)] := by
     rw [SampleableType.uniformSample_prod_eq_bind, OracleComp.prEvent_bind_eq_tsum]
     refine tsum_congr fun first => congrArg _ ?_
     rw [OracleComp.prEvent_bind_eq_tsum]
     refine tsum_congr fun second => congrArg _ ?_
     rw [prEvent_pure]
   rw [hdouble]
-  have hmap : Pr{let pair ← ($ᵗ (HashOutput × HashOutput) : ProbComp (HashOutput × HashOutput))}[HelpedBy revealed (MessageDigest.parse pair.1) (MessageDigest.parse pair.2)] =
+  have hmap : Pr{let pair ← ($ᵗ (HashOutput × HashOutput) : ProbComp (HashOutput × HashOutput))}[
+      HelpedBy revealed (MessageDigest.parse pair.1) (MessageDigest.parse pair.2)] =
       Pr{let pair ← ($ᵗ (View × View) : ProbComp (View × View))}[HelpedBy revealed pair.1 pair.2] :=
     (prEvent_map _ _ (fun pair : View × View => HelpedBy revealed pair.1 pair.2)).symm.trans
       (evalDist_parse_pair.prEvent_eq _)
@@ -532,7 +526,8 @@ theorem tsum_instance_eq_le (index : Instance) :
       1 / ((2 ^ 63 : Nat) : ℝ≥0∞) := by
   classical
   rw [tsum_ite_eq_probEvent]
-  have hmap : Pr{let value ← ($ᵗ HashOutput : ProbComp HashOutput)}[(MessageDigest.parse value).1 = index] =
+  have hmap : Pr{let value ← ($ᵗ HashOutput : ProbComp HashOutput)}[
+      (MessageDigest.parse value).1 = index] =
       Pr{let view ← ($ᵗ View : ProbComp View)}[view.1 = index] :=
     (prEvent_map _ _ (fun view : View => view.1 = index)).symm.trans
       (evalDist_parse_uniform.prEvent_eq _)
@@ -726,10 +721,12 @@ theorem prob_firedCovered_le {ρ : Type} (run : List HashOutput → List HashOut
         1 / ((2 ^ 128 : Nat) : ℝ≥0∞) *
           Pr{let z ← run leftTape rightTape}[index < (rightOfResult z).length])
     (hthin2 : ∀ (first second : Nat) (leftTape rightTape : List HashOutput), first < second →
-      Pr{let z ← run leftTape rightTape}[second < (rightOfResult z).length ∧ fired z first ∧ fired z second] ≤
+      Pr{let z ← run leftTape rightTape}[
+          second < (rightOfResult z).length ∧ fired z first ∧ fired z second] ≤
         1 / ((2 ^ 256 : Nat) : ℝ≥0∞) *
           Pr{let z ← run leftTape rightTape}[first < (rightOfResult z).length]) :
-    Pr{let x ← blockRunOf run leftLength rightLength}[(FiredCovered (fun z => (rightOfResult z).length) fired leftLength rightLength) x] ≤
+    Pr{let x ← blockRunOf run leftLength rightLength}[
+        FiredCovered (fun z => (rightOfResult z).length) fired leftLength rightLength x] ≤
       (1 : ℝ≥0∞) / 2 ^ 126 +
         (∑' outcome, Pr{let x ← blockRunOf run leftLength rightLength}[x = outcome] *
             (((rightOfResult outcome.2).length : Nat) : ℝ≥0∞)) *
@@ -764,7 +761,8 @@ theorem prob_firedCovered_le {ρ : Type} (run : List HashOutput → List HashOut
         ((pair.2.val < len outcome.2 ∧ fired outcome.2 pair.1.val ∧ fired outcome.2 pair.2.val) ∧
           (cellView outcome.1.2 pair.1.val).1 = (cellView outcome.1.2 pair.2.val).1)
     with heventC
-  have hsplit : Pr{let x ← blockRunOf run leftLength rightLength}[(FiredCovered len fired leftLength rightLength) x] ≤
+  have hsplit : Pr{let x ← blockRunOf run leftLength rightLength}[
+      FiredCovered len fired leftLength rightLength x] ≤
       Pr{let outcome ← blockRunOf run leftLength rightLength}[¬ GoodLeft leftLength outcome.1.1] +
         (Pr{let x ← blockRunOf run leftLength rightLength}[eventA x] +
           (Pr{let x ← blockRunOf run leftLength rightLength}[eventB x] +
@@ -876,7 +874,8 @@ theorem prob_firedCovered_le {ρ : Type} (run : List HashOutput → List HashOut
       _ ≤ (1 / ((2 ^ 303 : Nat) : ℝ≥0∞)) * ((rightLength : ℝ≥0∞) * expectation) :=
           mul_le_mul' second_order_constants (mul_le_mul' le_rfl hsum)
       _ = (rightLength : ℝ≥0∞) * expectation * (1 / ((2 ^ 303 : Nat) : ℝ≥0∞)) := by ring
-  calc Pr{let x ← blockRunOf run leftLength rightLength}[(FiredCovered len fired leftLength rightLength) x]
+  calc Pr{let x ← blockRunOf run leftLength rightLength}[
+      FiredCovered len fired leftLength rightLength x]
       ≤ _ := hsplit
     _ ≤ (1 : ℝ≥0∞) / 2 ^ 126 + (expectation * (1 / ((2 ^ 129 : Nat) : ℝ≥0∞)) +
           ((rightLength : ℝ≥0∞) * expectation * (1 / ((2 ^ 303 : Nat) : ℝ≥0∞)))) :=

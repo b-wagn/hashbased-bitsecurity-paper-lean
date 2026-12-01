@@ -30,11 +30,6 @@ open SensitiveQuery
 
 /-! ## Lifting blindness from a step to a run -/
 
-/-- Two computations of the same law with continuations of the same law bind to the same law. -/
-theorem evalDist_bind_congr {α β : Type} {oa ob : ProbComp α} {f g : α → ProbComp β}
-    (hlaw : oa =ᵈ ob) (hcont : ∀ a, f a =ᵈ g a) : oa >>= f =ᵈ ob >>= g :=
-  hlaw.bind hcont
-
 /-- **Blindness lifts from a step to a run.** If altering the table within `Agree` leaves every
 step's law alone, it leaves the whole run's law alone. -/
 theorem evalDist_run_congr_of_step {ι : Type} {spec : OracleSpec ι} {σ Table : Type}
@@ -48,7 +43,7 @@ theorem evalDist_run_congr_of_step {ι : Type} {spec : OracleSpec ι} {σ Table 
   | pure value => simp only [simulateQ_pure, StateT.run_pure]; exact EvalDistEq.rfl
   | query_bind t next ih =>
     simp only [simulateQ_bind, simulateQ_spec_query, StateT.run_bind]
-    exact evalDist_bind_congr (hstep t s left right hagree) fun p => ih p.1 p.2
+    exact (hstep t s left right hagree).bind fun p => ih p.1 p.2
 
 variable {Node Index State : Type} [Fintype Index] [DecidableEq Index]
 

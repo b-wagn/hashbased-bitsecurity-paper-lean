@@ -28,7 +28,6 @@ import VCVio.OracleComp.QueryTracking.RandomOracle.DeferredSampling
 import «SLH-DSA-SHAKE-128s».Proof.TableBlind
 import «SLH-DSA-SHAKE-128s».Proof.GraphStakes
 import «SLH-DSA-SHAKE-128s».Proof.RecordedQueries
-import «SLH-DSA-SHAKE-128s».Proof.LazyBridge
 import «SLH-DSA-SHAKE-128s».Proof.AdversaryQueries
 import «SLH-DSA-SHAKE-128s».Proof.SensitiveShape
 import «SLH-DSA-SHAKE-128s».Proof.StrippedGame
@@ -392,12 +391,6 @@ info: 'SlhDsaSecurity.Averaging.probEvent_bind_pair_le' depends on axioms: [prop
 #print axioms SlhDsaSecurity.Averaging.probEvent_bind_pair_le
 
 /--
-info: 'SlhDsaSecurity.Averaging.support_eq_of_evalDistEq' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms SlhDsaSecurity.Averaging.support_eq_of_evalDistEq
-
-/--
 info: 'SlhDsaSecurity.BlindCharge.run_simulateQ_map_proj' depends on axioms: [propext, Quot.sound]
 -/
 #guard_msgs in
@@ -432,12 +425,6 @@ info: 'SlhDsaSecurity.BlindCharge.flagged_proj' depends on axioms: [propext, Cla
 -/
 #guard_msgs in
 #print axioms SlhDsaSecurity.BlindCharge.flagged_proj
-
-/--
-info: 'SlhDsaSecurity.BlindCharge.flagged_neverFails' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms SlhDsaSecurity.BlindCharge.flagged_neverFails
 
 /--
 info: 'SlhDsaSecurity.BlindCharge.mem_support_flagged' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -572,12 +559,6 @@ info: 'SlhDsaSecurity.BlindCharge.prob_sensitive_le' depends on axioms: [propext
 #print axioms SlhDsaSecurity.BlindCharge.prob_sensitive_le
 
 /--
-info: 'SlhDsaSecurity.BlockViews.uniformSample_prod_eq_bind' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms SlhDsaSecurity.BlockViews.uniformSample_prod_eq_bind
-
-/--
 info: 'SlhDsaSecurity.BlockViews.cons_bijective' depends on axioms: [propext, Quot.sound]
 -/
 #guard_msgs in
@@ -600,12 +581,6 @@ info: 'SlhDsaSecurity.BlockViews.evalDist_blockTape' depends on axioms: [propext
 -/
 #guard_msgs in
 #print axioms SlhDsaSecurity.BlockViews.evalDist_blockTape
-
-/--
-info: 'SlhDsaSecurity.BlockViews.tsum_probOutput_map' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms SlhDsaSecurity.BlockViews.tsum_probOutput_map
 
 /--
 info: 'SlhDsaSecurity.BySourceAnswer.targeted_of_keep127' depends on axioms: [propext]
@@ -844,6 +819,12 @@ info: 'SlhDsaSecurity.CacheReplay.run_eq_replay' depends on axioms: [propext, Cl
 -/
 #guard_msgs in
 #print axioms SlhDsaSecurity.CacheReplay.run_eq_replay
+
+/--
+info: 'SlhDsaSecurity.CacheReplay.query_replayQuery' does not depend on any axioms
+-/
+#guard_msgs in
+#print axioms SlhDsaSecurity.CacheReplay.query_replayQuery
 
 /--
 info: 'SlhDsaSecurity.CacheReplay.hash_replayQuery' depends on axioms: [propext]
@@ -1262,24 +1243,6 @@ info: 'SlhDsaSecurity.CapComp.cost_run_ge' depends on axioms: [propext, Quot.sou
 -/
 #guard_msgs in
 #print axioms SlhDsaSecurity.CapComp.cost_run_ge
-
-/--
-info: 'SlhDsaSecurity.CapComp.run_neverFails' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms SlhDsaSecurity.CapComp.run_neverFails
-
-/--
-info: 'SlhDsaSecurity.CapComp.exists_mem_support' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms SlhDsaSecurity.CapComp.exists_mem_support
-
-/--
-info: 'SlhDsaSecurity.CapComp.evalDist_bind_congr_support' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms SlhDsaSecurity.CapComp.evalDist_bind_congr_support
 
 /--
 info: 'SlhDsaSecurity.CapRem.capCompRem_pure' does not depend on any axioms
@@ -2146,12 +2109,6 @@ info: 'SlhDsaSecurity.CarrierThin.cacheOf_stopServingOn' depends on axioms: [pro
 #print axioms SlhDsaSecurity.CarrierThin.cacheOf_stopServingOn
 
 /--
-info: 'SlhDsaSecurity.CarrierThin.fused_step_neverFails' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms SlhDsaSecurity.CarrierThin.fused_step_neverFails
-
-/--
 info: 'SlhDsaSecurity.CarrierThin.sign_none_run' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
@@ -2198,12 +2155,6 @@ info: 'SlhDsaSecurity.CarrierThin.tsum_le_of_support' depends on axioms: [propex
 -/
 #guard_msgs in
 #print axioms SlhDsaSecurity.CarrierThin.tsum_le_of_support
-
-/--
-info: 'SlhDsaSecurity.CarrierThin.tsum_const_of_neverFails' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms SlhDsaSecurity.CarrierThin.tsum_const_of_neverFails
 
 /--
 info: 'SlhDsaSecurity.CarrierThin.filing_watch_le' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -2944,17 +2895,13 @@ info: 'SlhDsaSecurity.CoverageRouted.forsIndex_inj' depends on axioms: [propext,
 #print axioms SlhDsaSecurity.CoverageRouted.forsIndex_inj
 
 /--
-info: 'SlhDsaSecurity.CoverageRouted.parse_instance_eq_of_forsKeyOfDigest_eq' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
+info: 'SlhDsaSecurity.CoverageRouted.parse_instance_eq_of_forsKeyOfDigest_eq' depends on axioms: [propext, Quot.sound]
 -/
 #guard_msgs in
 #print axioms SlhDsaSecurity.CoverageRouted.parse_instance_eq_of_forsKeyOfDigest_eq
 
 /--
-info: 'SlhDsaSecurity.CoverageRouted.forgeryDisclosedCovered_of_witnesses' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
+info: 'SlhDsaSecurity.CoverageRouted.forgeryDisclosedCovered_of_witnesses' depends on axioms: [propext, Quot.sound]
 -/
 #guard_msgs in
 #print axioms SlhDsaSecurity.CoverageRouted.forgeryDisclosedCovered_of_witnesses
@@ -2968,7 +2915,7 @@ info: 'SlhDsaSecurity.CoverageRouted.forgeryDisclosedCovered_or_only_self' depen
 #print axioms SlhDsaSecurity.CoverageRouted.forgeryDisclosedCovered_or_only_self
 
 /--
-info: 'SlhDsaSecurity.CoverageTail.parse_instance_eq_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'SlhDsaSecurity.CoverageTail.parse_instance_eq_iff' depends on axioms: [propext, Quot.sound]
 -/
 #guard_msgs in
 #print axioms SlhDsaSecurity.CoverageTail.parse_instance_eq_iff
@@ -3020,12 +2967,6 @@ info: 'SlhDsaSecurity.DigestTape.padding_length' depends on axioms: [propext, Cl
 -/
 #guard_msgs in
 #print axioms SlhDsaSecurity.DigestTape.padding_length
-
-/--
-info: 'SlhDsaSecurity.DigestTape.padding_neverFails' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms SlhDsaSecurity.DigestTape.padding_neverFails
 
 /--
 info: 'SlhDsaSecurity.DigestTape.viewTape_uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -3290,18 +3231,6 @@ info: 'SlhDsaSecurity.FiredCoverage.prob_instance_eq' depends on axioms: [propex
 -/
 #guard_msgs in
 #print axioms SlhDsaSecurity.FiredCoverage.prob_instance_eq
-
-/--
-info: 'SlhDsaSecurity.FiredCoverage.tsum_probOutput_bind' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms SlhDsaSecurity.FiredCoverage.tsum_probOutput_bind
-
-/--
-info: 'SlhDsaSecurity.FiredCoverage.tsum_probOutput_pure' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms SlhDsaSecurity.FiredCoverage.tsum_probOutput_pure
 
 /--
 info: 'SlhDsaSecurity.FiredCoverage.tsum_padding_set' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -3922,18 +3851,6 @@ info: 'SlhDsaSecurity.FreshExpectation.length_le_freshMass' depends on axioms: [
 #print axioms SlhDsaSecurity.FreshExpectation.length_le_freshMass
 
 /--
-info: 'SlhDsaSecurity.FreshExpectation.tsum_bind_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms SlhDsaSecurity.FreshExpectation.tsum_bind_mul
-
-/--
-info: 'SlhDsaSecurity.FreshExpectation.tsum_map_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms SlhDsaSecurity.FreshExpectation.tsum_map_mul
-
-/--
 info: 'SlhDsaSecurity.FreshExpectation.tsum_mul_le' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
@@ -4004,12 +3921,6 @@ info: 'SlhDsaSecurity.FusedTape.evalDist_threeStage' depends on axioms: [propext
 -/
 #guard_msgs in
 #print axioms SlhDsaSecurity.FusedTape.evalDist_threeStage
-
-/--
-info: 'SlhDsaSecurity.FusedTape.fusedSplitTapeRun_neverFails' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms SlhDsaSecurity.FusedTape.fusedSplitTapeRun_neverFails
 
 /--
 info: 'SlhDsaSecurity.FusedTape.fusedRightOf_prefix' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -5060,6 +4971,12 @@ info: 'SlhDsaSecurity.KeygenUniform.splitOutput_bijective' depends on axioms: [p
 #print axioms SlhDsaSecurity.KeygenUniform.splitOutput_bijective
 
 /--
+info: 'SlhDsaSecurity.KeygenUniform.map_fst_uniformSample' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms SlhDsaSecurity.KeygenUniform.map_fst_uniformSample
+
+/--
 info: 'SlhDsaSecurity.KeygenUniform.truncate_uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
@@ -5118,12 +5035,6 @@ info: 'SlhDsaSecurity.LateProvenance.hrecord' depends on axioms: [propext, Class
 -/
 #guard_msgs in
 #print axioms SlhDsaSecurity.LateProvenance.hrecord
-
-/--
-info: 'SlhDsaSecurity.LazyBridge.evalDist_bind_congr_right' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms SlhDsaSecurity.LazyBridge.evalDist_bind_congr_right
 
 /--
 info: 'SlhDsaSecurity.LinkedGame.simulateQ_liftWorld' depends on axioms: [propext, Quot.sound]
@@ -5260,12 +5171,6 @@ info: 'SlhDsaSecurity.NoticingTape.noticingSplitTapeRecorder_step' depends on ax
 -/
 #guard_msgs in
 #print axioms SlhDsaSecurity.NoticingTape.noticingSplitTapeRecorder_step
-
-/--
-info: 'SlhDsaSecurity.NoticingTape.noticingSplitTapeRun_neverFails' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms SlhDsaSecurity.NoticingTape.noticingSplitTapeRun_neverFails
 
 /--
 info: 'SlhDsaSecurity.NoticingTape.noticingRightOf_prefix' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -5506,22 +5411,10 @@ info: 'SlhDsaSecurity.PhaseRightRecord.keygen_right_record' depends on axioms: [
 #print axioms SlhDsaSecurity.PhaseRightRecord.keygen_right_record
 
 /--
-info: 'SlhDsaSecurity.Presample.cacheQuery_comm' depends on axioms: [propext, Quot.sound]
+info: 'SlhDsaSecurity.Presample.evalDist_prepend_prefix_world' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
-#print axioms SlhDsaSecurity.Presample.cacheQuery_comm
-
-/--
-info: 'SlhDsaSecurity.Presample.evalDist_prepend_fresh_world' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms SlhDsaSecurity.Presample.evalDist_prepend_fresh_world
-
-/--
-info: 'SlhDsaSecurity.Presample.evalDist_prepend_worldEvaluate' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms SlhDsaSecurity.Presample.evalDist_prepend_worldEvaluate
+#print axioms SlhDsaSecurity.Presample.evalDist_prepend_prefix_world
 
 /--
 info: 'SlhDsaSecurity.Presample.evalDist_prepend_warmup' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -6934,6 +6827,12 @@ info: 'SlhDsaSecurity.ShareClaims.claimedCandidatesOf_congr' depends on axioms: 
 -/
 #guard_msgs in
 #print axioms SlhDsaSecurity.ShareClaims.claimedCandidatesOf_congr
+
+/--
+info: 'SlhDsaSecurity.ShareCouple.merged_apply' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms SlhDsaSecurity.ShareCouple.merged_apply
 
 /--
 info: 'SlhDsaSecurity.ShareCouple.realView_of_warm' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -8656,12 +8555,6 @@ info: 'SlhDsaSecurity.SuffixCausal.threeStageCausalGe' depends on axioms: [prope
 #print axioms SlhDsaSecurity.SuffixCausal.threeStageCausalGe
 
 /--
-info: 'SlhDsaSecurity.TableBlind.evalDist_bind_congr' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms SlhDsaSecurity.TableBlind.evalDist_bind_congr
-
-/--
 info: 'SlhDsaSecurity.TableBlind.evalDist_run_congr_of_step' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
@@ -9494,12 +9387,6 @@ info: 'SlhDsaSecurity.VerifyFree.freeCounted_query_bind' depends on axioms: [pro
 #print axioms SlhDsaSecurity.VerifyFree.freeCounted_query_bind
 
 /--
-info: 'SlhDsaSecurity.WalkDefects.probEvent_bind_le' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms SlhDsaSecurity.WalkDefects.probEvent_bind_le
-
-/--
 info: 'SlhDsaSecurity.WalkDefects.probEvent_bind_le_of_prefix' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
@@ -9540,12 +9427,6 @@ info: 'SlhDsaSecurity.WalkDefects.prob_possible_walk' depends on axioms: [propex
 -/
 #guard_msgs in
 #print axioms SlhDsaSecurity.WalkDefects.prob_possible_walk
-
-/--
-info: 'SlhDsaSecurity.WalkTable.evalDist_bind_congr_support' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms SlhDsaSecurity.WalkTable.evalDist_bind_congr_support
 
 /--
 info: 'SlhDsaSecurity.WalkTable.cellsOfOutputs_fullOutput' depends on axioms: [propext, Quot.sound]

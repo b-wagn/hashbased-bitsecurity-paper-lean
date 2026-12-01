@@ -7,8 +7,6 @@ open OracleComp OracleSpec
 
 namespace SlhDsaSecurity.Extraction.Merkle
 
-set_option backward.isDefEq.respectTransparency false
-
 variable [HasQuery HashSpec Id]
 
 def siblings (signature : XmssSignature) (height : Nat) : Digest :=

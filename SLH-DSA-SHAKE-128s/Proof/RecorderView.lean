@@ -154,7 +154,8 @@ theorem appendedOf_of_neither (leftKeep rightKeep : Bytes → σ → Prop) (inpu
     (hright : ¬ rightKeep input state.1) :
     appendedOf leftKeep rightKeep input state answer = state.2 := by
   classical
-  rw [appendedOf, ite_eq_right (fun hboth => hleft hboth.2), ite_eq_right (fun hboth => hright hboth.2)]
+  rw [appendedOf, ite_eq_right (fun hboth => hleft hboth.2),
+    ite_eq_right (fun hboth => hright hboth.2)]
 
 open scoped Classical in
 /-- **The target recording after a step, as a list**: unchanged, or this query's own entry

@@ -37,8 +37,6 @@ namespace SlhDsaSecurity.ForsDispatch
 
 open CanonicalGraph Extraction
 
-set_option backward.isDefEq.respectTransparency false
-
 /-! ## A two-child node, charged
 
 `CollisionToDeviating.deviatingCollision_of_tree_pair` is the pair-shaped join, but it names

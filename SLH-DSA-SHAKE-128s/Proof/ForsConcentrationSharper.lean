@@ -102,7 +102,7 @@ namespace SlhDsaSecurity.ForsCoverage
 theorem fresh_coverage_le_sharper (revealed : Disclosures) (loads : Instance → Nat)
     (hload : ∀ index tree, (revealed index tree).card ≤ loads index)
     (hmoment : ∑ index, loads index ^ 14 ≤ 2 ^ 102) :
-    Pr{let x ← ($ᵗ View : ProbComp View)}[(Covered revealed) x] ≤
+    Pr{let x ← ($ᵗ View : ProbComp View)}[Covered revealed x] ≤
       1 / ((2 ^ 129 : Nat) : ℝ≥0∞) := by
   have hcount : (∑ index : Instance, ∏ tree : Tree, (revealed index tree).card) ≤ 2 ^ 102 := by
     apply le_trans (Finset.sum_le_sum fun index _ => ?_) hmoment
@@ -124,7 +124,8 @@ end SlhDsaSecurity.ForsCoverage
 namespace SlhDsaSecurity.ForsDisclosureTape
 
 theorem bad_load_probability_sharper (requests : Nat) (hrequests : requests ≤ 5 * 2 ^ 62) :
-    Pr{let tape ← ($ᵗ Tape requests : ProbComp (Tape requests))}[2 ^ 102 < ∑ i, loads tape i ^ 14] ≤ (1 : ℝ≥0∞) / 2 ^ 126 := by
+    Pr{let tape ← ($ᵗ Tape requests : ProbComp (Tape requests))}[
+        2 ^ 102 < ∑ i, loads tape i ^ 14] ≤ (1 : ℝ≥0∞) / 2 ^ 126 := by
   rw [loads_probability (fun counts => 2 ^ 102 < ∑ i, counts i ^ 14)]
   exact ForsConcentration.uniform_load_tail_sharper_of_le requests hrequests
 

@@ -18,9 +18,9 @@ becomes available. Three facts then do the work, and none of them needs a set fi
 
 * The stalled run never reads that cell at all: before the stall it is unavailable, where the
   handler reads only available cells; after the stall there is no handler. So
-  `evalDist_stalled_congr` gives blindness for the whole stalled run, from a per-step
-  hypothesis demanded only at **unfrozen** states — which is the hypothesis a handler that
-  reads only available cells actually has.
+  `TableBlind.evalDist_run_congr_of_step` gives blindness for the whole stalled run, from a
+  per-step hypothesis demanded only at **unfrozen** states — which is the hypothesis a handler
+  that reads only available cells actually has.
 * Stalling does not change the event. A probe can only be charged against a cell that is
   unavailable when the probe is made, and availability only grows, so no charge can arise after
   the stall. `probEvent_flag_stalled_eq` is that: a run whose flag can no longer change may be
@@ -31,8 +31,6 @@ What the stall costs is nothing, because the flag is sticky and the frozen tail 
 -/
 
 open OracleComp OracleSpec ENNReal
-
-set_option backward.isDefEq.respectTransparency false
 
 namespace SlhDsaSecurity.StalledRun
 
@@ -69,7 +67,6 @@ theorem stalled_run_of_not_frozen (impl : QueryImpl spec (StateT (σ × Bool) Pr
 /-- **A frozen run keeps the flag it started with.** -/
 theorem probEvent_flag_frozen {γ : Type} (impl : QueryImpl spec (StateT (σ × Bool) ProbComp))
     (Frozen : σ → Prop)
-    (_hfail : ∀ (t : spec.Domain) (p : σ × Bool), prFail ((impl t).run p) = 0)
     (hfrozen : ∀ (t : spec.Domain) (p : σ × Bool), Frozen p.1 →
       ∀ z ∈ support ((impl t).run p), Frozen z.2.1)
     (hquiet : ∀ (t : spec.Domain) (p : σ × Bool), Frozen p.1 →
@@ -88,7 +85,7 @@ theorem probEvent_flag_frozen {γ : Type} (impl : QueryImpl spec (StateT (σ × 
           refine tsum_congr fun z => ?_
           by_cases hmem : z ∈ support ((impl t).run p)
           · rw [ih z.1 z.2 (hfrozen t p hp z hmem), hquiet t p hp z hmem]
-          · rw [(prEvent_eq_zero_of_not_mem_support _) hmem]
+          · rw [prEvent_eq_zero_of_not_mem_support _ hmem]
             simp
       _ = (if p.2 = true then 1 else 0) := by
           rw [ENNReal.tsum_mul_right, OracleComp.tsum_prEvent_eq_one, one_mul]
@@ -99,7 +96,6 @@ there leaves its law alone. -/
 theorem probEvent_flag_stalled_eq {γ : Type}
     (impl : QueryImpl spec (StateT (σ × Bool) ProbComp)) (Frozen : σ → Prop)
     (stall : (t : spec.Domain) → spec.Range t)
-    (hfail : ∀ (t : spec.Domain) (p : σ × Bool), prFail ((impl t).run p) = 0)
     (hfrozen : ∀ (t : spec.Domain) (p : σ × Bool), Frozen p.1 →
       ∀ z ∈ support ((impl t).run p), Frozen z.2.1)
     (hquiet : ∀ (t : spec.Domain) (p : σ × Bool), Frozen p.1 →
@@ -108,12 +104,6 @@ theorem probEvent_flag_stalled_eq {γ : Type}
     Pr{let z ← (simulateQ impl oa).run p}[z.2.2 = true] =
       Pr{let z ← (simulateQ (stalled impl Frozen stall) oa).run p}[z.2.2 = true] := by
   classical
-  have hstalledFail : ∀ (t : spec.Domain) (q : σ × Bool),
-      prFail (((stalled impl Frozen stall) t).run q) = 0 := by
-    intro t q
-    by_cases hq : Frozen q.1
-    · rw [stalled_run_of_frozen impl Frozen stall t q hq]; simp
-    · rw [stalled_run_of_not_frozen impl Frozen stall t q hq]; exact hfail t q
   have hstalledFrozen : ∀ (t : spec.Domain) (q : σ × Bool), Frozen q.1 →
       ∀ z ∈ support (((stalled impl Frozen stall) t).run q), Frozen z.2.1 := by
     intro t q hq z hz
@@ -132,9 +122,9 @@ theorem probEvent_flag_stalled_eq {γ : Type}
     rw [simulateQ_pure, StateT.run_pure, simulateQ_pure, StateT.run_pure]
   | query_bind t next ih =>
     by_cases hp : Frozen p.1
-    · rw [probEvent_flag_frozen impl Frozen hfail hfrozen hquiet _ p hp,
-        probEvent_flag_frozen (stalled impl Frozen stall) Frozen hstalledFail hstalledFrozen
-          hstalledQuiet _ p hp]
+    · rw [probEvent_flag_frozen impl Frozen hfrozen hquiet _ p hp,
+        probEvent_flag_frozen (stalled impl Frozen stall) Frozen hstalledFrozen hstalledQuiet _ p
+          hp]
     · rw [simulateQ_bind, simulateQ_spec_query, StateT.run_bind,
         simulateQ_bind, simulateQ_spec_query, StateT.run_bind,
         stalled_run_of_not_frozen impl Frozen stall t p hp,
@@ -151,13 +141,13 @@ weights of a charge across the stall. -/
 /-- **A frozen run leaves a quantity it cannot change where it found it.** -/
 theorem expectation_frozen {γ : Type} (impl : QueryImpl spec (StateT (σ × Bool) ProbComp))
     (Frozen : σ → Prop) (weight : σ × Bool → ℝ≥0∞)
-    (_hfail : ∀ (t : spec.Domain) (p : σ × Bool), prFail ((impl t).run p) = 0)
     (hfrozen : ∀ (t : spec.Domain) (p : σ × Bool), Frozen p.1 →
       ∀ z ∈ support ((impl t).run p), Frozen z.2.1)
     (hquiet : ∀ (t : spec.Domain) (p : σ × Bool), Frozen p.1 →
       ∀ z ∈ support ((impl t).run p), weight z.2 = weight p)
     (oa : OracleComp spec γ) (p : σ × Bool) (hp : Frozen p.1) :
-    (∑' z : γ × (σ × Bool), Pr{let x ← (simulateQ impl oa).run p}[x = z] * weight z.2) = weight p := by
+    (∑' z : γ × (σ × Bool), Pr{let x ← (simulateQ impl oa).run p}[x = z] * weight z.2) =
+        weight p := by
   induction oa using OracleComp.inductionOn generalizing p with
   | pure value =>
     rw [simulateQ_pure, StateT.run_pure, OracleComp.tsum_prEvent_pure_mul]
@@ -169,7 +159,7 @@ theorem expectation_frozen {γ : Type} (impl : QueryImpl spec (StateT (σ × Boo
           refine tsum_congr fun y => ?_
           by_cases hmem : y ∈ support ((impl t).run p)
           · rw [ih y.1 y.2 (hfrozen t p hp y hmem), hquiet t p hp y hmem]
-          · rw [(prEvent_eq_zero_of_not_mem_support _) hmem]
+          · rw [prEvent_eq_zero_of_not_mem_support _ hmem]
             simp
       _ = weight p := by
           rw [ENNReal.tsum_mul_right, OracleComp.tsum_prEvent_eq_one, one_mul]
@@ -181,7 +171,6 @@ while unfrozen is the case this is wanted for. -/
 theorem expectation_stalled_eq {γ : Type}
     (impl : QueryImpl spec (StateT (σ × Bool) ProbComp)) (Frozen : σ → Prop)
     (stall : (t : spec.Domain) → spec.Range t) (weight : σ × Bool → ℝ≥0∞)
-    (hfail : ∀ (t : spec.Domain) (p : σ × Bool), prFail ((impl t).run p) = 0)
     (hfrozen : ∀ (t : spec.Domain) (p : σ × Bool), Frozen p.1 →
       ∀ z ∈ support ((impl t).run p), Frozen z.2.1)
     (hquiet : ∀ (t : spec.Domain) (p : σ × Bool), Frozen p.1 →
@@ -191,12 +180,6 @@ theorem expectation_stalled_eq {γ : Type}
       ∑' z : γ × (σ × Bool),
         Pr{let x ← (simulateQ (stalled impl Frozen stall) oa).run p}[x = z] * weight z.2 := by
   classical
-  have hstalledFail : ∀ (t : spec.Domain) (q : σ × Bool),
-      prFail (((stalled impl Frozen stall) t).run q) = 0 := by
-    intro t q
-    by_cases hq : Frozen q.1
-    · rw [stalled_run_of_frozen impl Frozen stall t q hq]; simp
-    · rw [stalled_run_of_not_frozen impl Frozen stall t q hq]; exact hfail t q
   have hstalledFrozen : ∀ (t : spec.Domain) (q : σ × Bool), Frozen q.1 →
       ∀ z ∈ support (((stalled impl Frozen stall) t).run q), Frozen z.2.1 := by
     intro t q hq z hz
@@ -215,9 +198,9 @@ theorem expectation_stalled_eq {γ : Type}
     rw [simulateQ_pure, StateT.run_pure, simulateQ_pure, StateT.run_pure]
   | query_bind t next ih =>
     by_cases hp : Frozen p.1
-    · rw [expectation_frozen impl Frozen weight hfail hfrozen hquiet _ p hp,
-        expectation_frozen (stalled impl Frozen stall) Frozen weight hstalledFail
-          hstalledFrozen hstalledQuiet _ p hp]
+    · rw [expectation_frozen impl Frozen weight hfrozen hquiet _ p hp,
+        expectation_frozen (stalled impl Frozen stall) Frozen weight hstalledFrozen
+          hstalledQuiet _ p hp]
     · rw [simulateQ_bind, simulateQ_spec_query, StateT.run_bind,
         simulateQ_bind, simulateQ_spec_query, StateT.run_bind,
         stalled_run_of_not_frozen impl Frozen stall t p hp,

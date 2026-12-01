@@ -7,6 +7,13 @@ open OracleComp OracleSpec ENNReal
 
 namespace SlhDsaSecurity.KeygenUniform
 
+/-- The first coordinate of a uniform pair is a uniform draw. -/
+theorem map_fst_uniformSample {α β : Type} [SampleableType α] [SampleableType β] :
+    (Prod.fst <$> ($ᵗ (α × β) : ProbComp (α × β))) =ᵈ ($ᵗ α : ProbComp α) :=
+  EvalDistEq.of_forall_prEvent_eq fun p => by
+    rw [prEvent_map]
+    exact SampleableType.prEvent_uniformSample_fst p
+
 def splitOutput (output : HashOutput) : Digest × BitVec 112 :=
   (Hashing.truncate output, output.extractLsb' 0 112)
 
@@ -29,11 +36,8 @@ theorem truncate_uniform :
       Prod.fst <$> (splitOutput <$> ($ᵗ HashOutput : ProbComp HashOutput)) := by
     simp [Functor.map_map, splitOutput]
   rw [hmap]
-  refine ((SampleableType.map_uniformSample_evalDistEq_of_bijective
-    splitOutput_bijective).map Prod.fst).trans ?_
-  refine EvalDistEq.of_forall_prEvent_eq fun p => ?_
-  rw [prEvent_map]
-  exact SampleableType.prEvent_uniformSample_fst p
+  exact ((SampleableType.map_uniformSample_evalDistEq_of_bijective
+    splitOutput_bijective).map Prod.fst).trans map_fst_uniformSample
 
 attribute [local irreducible] Scheme.keygenInternal
 

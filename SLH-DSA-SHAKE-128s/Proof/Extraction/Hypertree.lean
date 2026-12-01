@@ -16,8 +16,6 @@ open OracleComp OracleSpec
 
 namespace SlhDsaSecurity.Extraction.Hypertree
 
-set_option backward.isDefEq.respectTransparency false
-
 variable [HasQuery HashSpec Id]
 
 /-- The WOTS key-pair address of leaf `l` in the subtree at `(layer, tree)`. -/

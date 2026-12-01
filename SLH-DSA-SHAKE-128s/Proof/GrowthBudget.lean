@@ -14,8 +14,6 @@ sequencing (`countAllHashes_bind`).
 
 open OracleComp OracleSpec
 
-set_option backward.isDefEq.respectTransparency false
-
 namespace SlhDsaSecurity.GrowthBudget
 
 open Security GrowthCharge

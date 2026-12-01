@@ -18,8 +18,6 @@ handler-level recorders already have:
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
-
 namespace SlhDsaSecurity.TapeRunFacts
 
 open DigestTape TapeFactor NoticingTape RecorderView PhaseFusion FusedTape SignedWatch
@@ -173,7 +171,7 @@ theorem mem_support_threeStageHandlerRun_of_tape (leftKeep rightKeep : Bytes →
       value cache leftRecord rightRecord) := by
   have hlaw := evalDist_threeStageHandlerRun_eq leftKeep rightKeep inner before afterMap first
     phase last value cache leftRecord rightRecord leftTape.length rightTape.length
-  rw [Averaging.support_eq_of_evalDistEq hlaw, support_map]
+  rw [OracleComp.support_eq_of_evalDistEq hlaw, support_map]
   refine ⟨((leftTape, rightTape), w), ?_, rfl⟩
   rw [NoticingTape.blockRunOf, mem_support_bind_iff]
   refine ⟨leftTape, mem_support_padding_of_length leftTape, ?_⟩

@@ -11,12 +11,13 @@ adversary that notices may then query without limit. So the adversary is capped.
 `capComp weight fallback limit oa` runs `oa` until the next query would take its weighted count
 past `limit`, and then returns `fallback`. Two facts make it usable:
 
-* **On every handler, the capped run's weighted cost is at most `limit`** (`cost_capComp_le`) —
-  provided the handler's state reports the cost, step by step.
-* **Where the uncapped run never exceeds `limit`, capping changes nothing** (`evalDist_capComp`).
+* **On every handler, the capped run's weighted cost is at most `limit`** — provided the
+  handler's state reports the cost, step by step (`ReportsCost`, `cost_run_ge`). *
+**Where the uncapped run never exceeds `limit`, capping changes nothing.**
 
 The second is applied at the real game, where the budget says the cap never fires; the first at
-the blind game, where nothing else bounds the count.
+the blind game, where nothing else bounds the count. `CapRem` proves both for the variants of
+`capComp` the games use (`cost_capCompRem_le`, `cost_capCompOpt_le`, `evalDist_capCompOpt`).
 -/
 
 open OracleComp OracleSpec ENNReal
@@ -60,22 +61,5 @@ theorem cost_run_ge (impl : QueryImpl spec (StateT S ProbComp)) (weight : ι →
     have := ih step.1 step.2 z hrest
     have hstepCost := hcost t state step hstep
     omega
-
-/-- A run of a handler that never fails never fails. (Oracle computations never fail, so the
-handler hypothesis is no longer needed.) -/
-theorem run_neverFails (impl : QueryImpl spec (StateT S ProbComp))
-    (_hfail : ∀ (t : ι) (state : S), prFail ((impl t).run state) = 0) :
-    ∀ (oa : OracleComp spec α) (state : S), prFail ((simulateQ impl oa).run state) = 0 :=
-  fun _ _ => OracleComp.prFail_eq_zero _
-
-/-- A computation that never fails has an outcome. -/
-theorem exists_mem_support {β : Type} (mx : ProbComp β) (_hfail : prFail mx = 0) :
-    ∃ x, x ∈ support mx :=
-  OracleComp.support_nonempty mx
-
-/-- A bind is determined by its continuation on the support. -/
-theorem evalDist_bind_congr_support {β γ : Type} (oa : ProbComp β) (f g : β → ProbComp γ)
-    (h : ∀ a ∈ support oa, f a =ᵈ g a) : oa >>= f =ᵈ oa >>= g :=
-  OracleComp.EvalDistEq.bind_congr_of_support oa h
 
 end SlhDsaSecurity.CapComp

@@ -17,8 +17,8 @@ Two things the presentation has to get right, each of which would be a silent fa
   table's law does not. What makes them the same presentation is that on the walk's own support
   the seed is the `secretSeed` cell (`secretSeed_of_mem_support`), because the traversal never
   overwrites it, so the value may be read off the table rather than carried beside it.
-  `evalDist_bind_congr_support` is the one step where that support fact is used, and it is used
-  in one direction only.
+  `EvalDistEq.bind_congr_of_support` is the one step where that support fact is used, and it is
+  used in one direction only.
 * **The seeds are drawn in the other order.** `WarmedGame.seeds` draws the secret seed first;
   the table's law wants it drawn last, after the public seed its canonical inputs mention. The
   two orders agree because the draws are independent, which is `EvalDistEq.bind_bind_swap`
@@ -34,16 +34,6 @@ open OracleComp OracleSpec ENNReal
 namespace SlhDsaSecurity.WalkTable
 
 open Security CanonicalGraph WarmedGame
-
-/-! ## A support-wise congruence under a bind
-
-The seed is recovered from the table on the walk's support, so the step that replaces it has to
-be allowed to use where the run can be. -/
-
-/-- **Continuations that agree where the run can be give the same law.** -/
-theorem evalDist_bind_congr_support {α β : Type} (oa : ProbComp α) (f g : α → ProbComp β)
-    (h : ∀ a ∈ support oa, f a =ᵈ g a) : oa >>= f =ᵈ oa >>= g :=
-  OracleComp.EvalDistEq.bind_congr_of_support oa h
 
 /-! ## The walk a table determines -/
 
@@ -81,7 +71,7 @@ theorem mem_support_graphWalk_walkOfTable (prfSeed publicSeed : Digest)
   refine ⟨(table.1 Node.secretSeed, prfSeed, publicSeed), by simp [seeds],
     (table.1, Programming.cacheFrom publicSeed table.1 (fullOutput table.1 table.2)
       Programming.order ∅), ?_, rfl⟩
-  rw [Averaging.support_eq_of_evalDistEq
+  rw [OracleComp.support_eq_of_evalDistEq
     (Programming.warmup_uniform publicSeed (table.1 Node.secretSeed)), support_map]
   refine ⟨fullOutput table.1 table.2, by simp, ?_⟩
   simp only [cellsOfOutputs_fullOutput]
@@ -97,7 +87,7 @@ theorem secretSeed_of_mem_support (publicSeed secretSeed : Digest)
     (hresult : result ∈ support
       ((simulateQ randomOracle (Programming.warmup publicSeed secretSeed)).run ∅)) :
     result.1 Node.secretSeed = secretSeed := by
-  rw [Averaging.support_eq_of_evalDistEq (Programming.warmup_uniform publicSeed secretSeed),
+  rw [OracleComp.support_eq_of_evalDistEq (Programming.warmup_uniform publicSeed secretSeed),
     support_map] at hresult
   obtain ⟨outputs, -, houtputs⟩ := hresult
   rw [← houtputs]
@@ -122,7 +112,7 @@ theorem evalDist_warmup_table (prfSeed publicSeed : Digest) :
       let result ← (simulateQ randomOracle (Programming.warmup publicSeed secretSeed)).run ∅
       pure (((result.1 Node.secretSeed, prfSeed, publicSeed), result.1), result.2)) := by
     refine EvalDistEq.bind_right _ fun secretSeed => ?_
-    refine evalDist_bind_congr_support _ _ _ fun result hresult => ?_
+    refine OracleComp.EvalDistEq.bind_congr_of_support _ fun result hresult => ?_
     rw [secretSeed_of_mem_support publicSeed secretSeed result hresult]
   refine hseed.trans ?_
   rw [← bind_assoc]

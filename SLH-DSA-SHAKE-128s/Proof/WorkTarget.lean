@@ -23,7 +23,8 @@ set_option maxHeartbeats 2000000 in
 an accepted forgery. -/
 theorem warmed_le (q : Nat) (adversary : Adversary) (hbudget : TailBudgetW adversary q)
     (shared : ℝ≥0∞)
-    (hshared : Pr{let pair ← pairedFused (CarrierTail.carrierTail CarrierThin.keep127 adversary)}[GoodWalk pair.1 ∧
+    (hshared : Pr{let pair ← pairedFused (CarrierTail.carrierTail CarrierThin.keep127 adversary)}[
+        GoodWalk pair.1 ∧
         (InputBad ((pair.1.1, (FinalAssembly.forgetFused pair.2).1),
           (FinalAssembly.forgetFused pair.2).2) ∨ Target127.late pair) ∧
         (FinalAssembly.forgetFused pair.2).1.1.verified = true] ≤ shared) :
@@ -37,8 +38,10 @@ theorem warmed_le (q : Nat) (adversary : Adversary) (hbudget : TailBudgetW adver
     pairedRun_eq_map_pairedFused adversary (CarrierTail.carrierTail CarrierThin.keep127 adversary) FinalAssembly.forgetFused (CarrierTail.forgetFused_carrierTail CarrierThin.keep127 adversary),
     prEvent_map]
   have hgoodAnswer :
-      Pr{let pair ← pairedFused (CarrierTail.carrierTail CarrierThin.keep127 adversary)}[GoodWalk pair.1 ∧
-          AnswerBad ((pair.1.1, (FinalAssembly.forgetFused pair.2).1), (FinalAssembly.forgetFused pair.2).2) ∧ ¬ Target127.late pair] ≤
+      Pr{let pair ← pairedFused (CarrierTail.carrierTail CarrierThin.keep127 adversary)}[
+          GoodWalk pair.1 ∧
+          AnswerBad ((pair.1.1, (FinalAssembly.forgetFused pair.2).1),
+            (FinalAssembly.forgetFused pair.2).2) ∧ ¬ Target127.late pair] ≤
         (q : ℝ≥0∞) / ((2 ^ 128 : Nat) : ℝ≥0∞) + (1 : ℝ≥0∞) / 2 ^ 126 := by
     refine Averaging.probEvent_bind_pair_le graphWalk (CarrierTail.carrierTail CarrierThin.keep127 adversary)
       (fun walk result => GoodWalk walk ∧
@@ -51,8 +54,10 @@ theorem warmed_le (q : Nat) (adversary : Adversary) (hbudget : TailBudgetW adver
         AnswerBad ((walk.1, (FinalAssembly.forgetFused result).1), (FinalAssembly.forgetFused result).2) ∧
           ¬ Target127.late (walk, result)) = fun _ => False from by funext _; simp [hgood]]
       simp
-  calc Pr{let pair ← pairedFused (CarrierTail.carrierTail CarrierThin.keep127 adversary)}[Wins (FinalAssembly.forgetFused pair.2).1.1]
-      ≤ Pr{let pair ← pairedFused (CarrierTail.carrierTail CarrierThin.keep127 adversary)}[(GoodWalk pair.1 ∧
+  calc Pr{let pair ← pairedFused (CarrierTail.carrierTail CarrierThin.keep127 adversary)}[
+      Wins (FinalAssembly.forgetFused pair.2).1.1] ≤
+      Pr{let pair ← pairedFused (CarrierTail.carrierTail CarrierThin.keep127 adversary)}[
+          (GoodWalk pair.1 ∧
             AnswerBad ((pair.1.1, (FinalAssembly.forgetFused pair.2).1), (FinalAssembly.forgetFused pair.2).2) ∧ ¬ Target127.late pair) ∨
           ((GoodWalk pair.1 ∧
             (InputBad ((pair.1.1, (FinalAssembly.forgetFused pair.2).1), (FinalAssembly.forgetFused pair.2).2) ∨ Target127.late pair) ∧
@@ -74,18 +79,25 @@ theorem warmed_le (q : Nat) (adversary : Adversary) (hbudget : TailBudgetW adver
             · exact Or.inl ⟨hgood, hAnswerBad, hlate⟩
             · exact Or.inr (Or.inl ⟨hgood, Or.inl hInputBad, hwin.1⟩)
         · exact Or.inr (Or.inr hgood)
-    _ ≤ Pr{let pair ← pairedFused (CarrierTail.carrierTail CarrierThin.keep127 adversary)}[GoodWalk pair.1 ∧
-            AnswerBad ((pair.1.1, (FinalAssembly.forgetFused pair.2).1), (FinalAssembly.forgetFused pair.2).2) ∧ ¬ Target127.late pair] +
-          Pr{let pair ← pairedFused (CarrierTail.carrierTail CarrierThin.keep127 adversary)}[(GoodWalk pair.1 ∧
+    _ ≤ Pr{let pair ← pairedFused (CarrierTail.carrierTail CarrierThin.keep127 adversary)}[
+        GoodWalk pair.1 ∧
+            AnswerBad ((pair.1.1, (FinalAssembly.forgetFused pair.2).1),
+              (FinalAssembly.forgetFused pair.2).2) ∧ ¬ Target127.late pair] +
+          Pr{let pair ← pairedFused (CarrierTail.carrierTail CarrierThin.keep127 adversary)}[
+              (GoodWalk pair.1 ∧
             (InputBad ((pair.1.1, (FinalAssembly.forgetFused pair.2).1), (FinalAssembly.forgetFused pair.2).2) ∨ Target127.late pair) ∧
               (FinalAssembly.forgetFused pair.2).1.1.verified = true) ∨
               ¬ GoodWalk pair.1] := prEvent_or_le _ _ _
-    _ ≤ Pr{let pair ← pairedFused (CarrierTail.carrierTail CarrierThin.keep127 adversary)}[GoodWalk pair.1 ∧
-            AnswerBad ((pair.1.1, (FinalAssembly.forgetFused pair.2).1), (FinalAssembly.forgetFused pair.2).2) ∧ ¬ Target127.late pair] +
-          (Pr{let pair ← pairedFused (CarrierTail.carrierTail CarrierThin.keep127 adversary)}[GoodWalk pair.1 ∧
+    _ ≤ Pr{let pair ← pairedFused (CarrierTail.carrierTail CarrierThin.keep127 adversary)}[
+        GoodWalk pair.1 ∧
+            AnswerBad ((pair.1.1, (FinalAssembly.forgetFused pair.2).1),
+              (FinalAssembly.forgetFused pair.2).2) ∧ ¬ Target127.late pair] +
+          (Pr{let pair ← pairedFused (CarrierTail.carrierTail CarrierThin.keep127 adversary)}[
+              GoodWalk pair.1 ∧
               (InputBad ((pair.1.1, (FinalAssembly.forgetFused pair.2).1), (FinalAssembly.forgetFused pair.2).2) ∨ Target127.late pair) ∧
               (FinalAssembly.forgetFused pair.2).1.1.verified = true] +
-            Pr{let pair ← pairedFused (CarrierTail.carrierTail CarrierThin.keep127 adversary)}[¬ GoodWalk pair.1]) :=
+            Pr{let pair ← pairedFused (CarrierTail.carrierTail CarrierThin.keep127 adversary)}[
+                ¬ GoodWalk pair.1]) :=
         add_le_add le_rfl (prEvent_or_le _ _ _)
     _ ≤ ((q : ℝ≥0∞) / ((2 ^ 128 : Nat) : ℝ≥0∞) + (1 : ℝ≥0∞) / 2 ^ 126) +
           (shared +
@@ -98,7 +110,8 @@ theorem warmed_le (q : Nat) (adversary : Adversary) (hbudget : TailBudgetW adver
 `(q - 8) / 2 ^ 128` on accepted forgeries. -/
 theorem warmed_bound (q : Nat) (adversary : Adversary) (hbudget : TailBudgetW adversary q)
     (hq : 8 ≤ q)
-    (hshared : Pr{let pair ← pairedFused (CarrierTail.carrierTail CarrierThin.keep127 adversary)}[GoodWalk pair.1 ∧
+    (hshared : Pr{let pair ← pairedFused (CarrierTail.carrierTail CarrierThin.keep127 adversary)}[
+        GoodWalk pair.1 ∧
         (InputBad ((pair.1.1, (FinalAssembly.forgetFused pair.2).1),
           (FinalAssembly.forgetFused pair.2).2) ∨ Target127.late pair) ∧
         (FinalAssembly.forgetFused pair.2).1.1.verified = true] ≤

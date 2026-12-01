@@ -12,9 +12,8 @@ the run at the cell's release, redrawing the cell after the stalled run, and wei
 redrawn cell by the probes aiming at it. It is stated for an arbitrary oracle spec and handler
 state.
 
-What a handler has to supply is four facts, each a property of one step:
+What a handler has to supply is three facts, each a property of one step:
 
-* it never fails (`hfail`);
 * it **files** what it records: a step appends entries, each beside the snapshot `now` of the
   state it started from (`hfiles`);
 * availability only grows along a step (`hmono`);
@@ -125,12 +124,6 @@ theorem flagged_proj (charged : Bytes × K → Prop) (impl : QueryImpl spec (Sta
   rw [flagged_run, Functor.map_map]
   exact id_map _
 
-theorem flagged_neverFails (charged : Bytes × K → Prop) (impl : QueryImpl spec (StateT σ ProbComp))
-    (hfail : ∀ (t : spec.Domain) (s : σ), prFail ((impl t).run s) = 0)
-    (t : spec.Domain) (p : σ × Bool) : prFail (((flagged record charged impl) t).run p) = 0 := by
-  rw [flagged_run, prFail_map]
-  exact hfail t p.1
-
 theorem mem_support_flagged (charged : Bytes × K → Prop) (impl : QueryImpl spec (StateT σ ProbComp))
     (t : spec.Domain) (p : σ × Bool) (z : spec.Range t × (σ × Bool))
     (hz : z ∈ support (((flagged record charged impl) t).run p)) :
@@ -223,20 +216,19 @@ theorem stalled_flagged (charged : Bytes × K → Prop) (impl : QueryImpl spec (
 /-- **Stalling leaves the record's verdict alone**, once nothing filed can be charged. -/
 theorem probEvent_record_stalled (charged : Bytes × K → Prop)
     (impl : QueryImpl spec (StateT σ ProbComp))
-    (hfail : ∀ (t : spec.Domain) (s : σ), prFail ((impl t).run s) = 0)
     (hfiles : Files record now impl) (Frozen : σ → Prop)
     (stall : (t : spec.Domain) → spec.Range t)
     (hfrozen : ∀ (t : spec.Domain) (s : σ), Frozen s → ∀ z ∈ support ((impl t).run s), Frozen z.2)
     (hquiet : ∀ s : σ, Frozen s → ∀ input : Bytes, ¬ charged (input, now s))
     {α : Type} (oa : OracleComp spec α) (s : σ) (hs : ¬ ∃ entry ∈ record s, charged entry) :
     Pr{let z ← (simulateQ impl oa).run s}[∃ entry ∈ record z.2, charged entry] =
-      Pr{let z ← (simulateQ (stalledFree impl Frozen stall) oa).run s}[∃ entry ∈ record z.2, charged entry] := by
+      Pr{let z ← (simulateQ (stalledFree impl Frozen stall) oa).run s}[
+          ∃ entry ∈ record z.2, charged entry] := by
   classical
   rw [probEvent_record_eq_flag record now charged impl hfiles oa s hs,
     probEvent_record_eq_flag record now charged _ (files_stalledFree record now impl hfiles
       Frozen stall) oa s hs, ← stalled_flagged]
-  refine StalledRun.probEvent_flag_stalled_eq _ Frozen stall
-    (flagged_neverFails record charged impl hfail) (fun t p hp z hz => ?_)
+  refine StalledRun.probEvent_flag_stalled_eq _ Frozen stall (fun t p hp z hz => ?_)
     (fun t p hp z hz => ?_) oa (s, false)
   · obtain ⟨w, hw, rfl⟩ := mem_support_flagged record charged impl t p z hz
     exact hfrozen t p.1 hp w hw
@@ -256,7 +248,6 @@ open scoped Classical in
 /-- **Stalling leaves the expected count alone**, once nothing filed can be counted. -/
 theorem expect_count_stalled (count : Bytes × K → Prop)
     (impl : QueryImpl spec (StateT σ ProbComp))
-    (hfail : ∀ (t : spec.Domain) (s : σ), prFail ((impl t).run s) = 0)
     (hfiles : Files record now impl) (Frozen : σ → Prop)
     (stall : (t : spec.Domain) → spec.Range t)
     (hfrozen : ∀ (t : spec.Domain) (s : σ), Frozen s → ∀ z ∈ support ((impl t).run s), Frozen z.2)
@@ -278,7 +269,7 @@ theorem expect_count_stalled (count : Bytes × K → Prop)
   rw [← hleft, ← hright, ← stalled_flagged]
   refine StalledRun.expectation_stalled_eq _ Frozen stall
     (fun p => (((record p.1).countP fun entry => decide (count entry) : Nat) : ℝ≥0∞))
-    (flagged_neverFails record count impl hfail) (fun t p hp z hz => ?_)
+    (fun t p hp z hz => ?_)
     (fun t p hp z hz => ?_) oa (s, false)
   · obtain ⟨w, hw, rfl⟩ := mem_support_flagged record count impl t p z hz
     exact hfrozen t p.1 hp w hw
@@ -411,7 +402,8 @@ open scoped Classical in
 /-- **A list of entries against a fresh cell**: one guess per entry aiming at it. -/
 theorem prob_list_chargedAt_le (unavail : K → Index → Prop) (index : Index)
     (entries : List (Bytes × K)) :
-    Pr{let cell ← ($ᵗ Cell : ProbComp Cell)}[∃ entry ∈ entries, ChargedAt stakes unavail index cell entry] ≤
+    Pr{let cell ← ($ᵗ Cell : ProbComp Cell)}[
+        ∃ entry ∈ entries, ChargedAt stakes unavail index cell entry] ≤
       ((entries.countP fun entry => decide (AimsAt stakes unavail index entry) : Nat) : ℝ≥0∞) /
         ((2 ^ 128 : Nat) : ℝ≥0∞) := by
   classical
@@ -450,7 +442,6 @@ theorem prob_index_le (auxiliary : ProbComp Aux)
     (comp : Cells → Aux → OracleComp spec α) (start : σ) (hstart : record start = [])
     (unavail : Cells → Aux → K → Node → Prop) (index : Node)
     (stall : (t : spec.Domain) → spec.Range t)
-    (hfail : ∀ cells aux t s, prFail ((impl cells aux t).run s) = 0)
     (hfiles : ∀ cells aux, Files record now (impl cells aux))
     (hmono : ∀ cells aux t s, ¬ unavail cells aux (now s) index →
       ∀ z ∈ support ((impl cells aux t).run s), ¬ unavail cells aux (now z.2) index)
@@ -459,7 +450,8 @@ theorem prob_index_le (auxiliary : ProbComp Aux)
     (hunavail : ∀ cells other aux, AgreeOff index cells other → ∀ k,
       unavail cells aux k index ↔ unavail other aux k index)
     (hcomp : ∀ cells other aux, AgreeOff index cells other → comp cells aux = comp other aux) :
-    Pr{let w ← experiment auxiliary fun cells aux => (simulateQ (impl cells aux) (comp cells aux)).run start}[∃ entry ∈ record w.1.2,
+    Pr{let w ← (experiment auxiliary fun cells aux =>
+        (simulateQ (impl cells aux) (comp cells aux)).run start)}[∃ entry ∈ record w.1.2,
         ChargedAt stakes (unavail w.2.1 w.2.2) index (w.2.1 index) entry] ≤
       ex (experiment auxiliary fun cells aux =>
           (simulateQ (impl cells aux) (comp cells aux)).run start)
@@ -479,7 +471,8 @@ theorem prob_index_le (auxiliary : ProbComp Aux)
     rw [hstart]
     simp
   -- Stall at the cell's release: the event does not move.
-  have hstalled : Pr{let w ← experiment auxiliary fun cells aux => (simulateQ (impl cells aux) (comp cells aux)).run start}[∃ entry ∈ record w.1.2,
+  have hstalled : Pr{let w ← (experiment auxiliary fun cells aux =>
+        (simulateQ (impl cells aux) (comp cells aux)).run start)}[∃ entry ∈ record w.1.2,
         ChargedAt stakes (unavail w.2.1 w.2.2) index (w.2.1 index) entry] =
       Pr{let w ← experiment auxiliary stalledRun}[∃ entry ∈ record w.1.2,
         ChargedAt stakes (unavail w.2.1 w.2.2) index (w.2.1 index) entry] := by
@@ -487,7 +480,7 @@ theorem prob_index_le (auxiliary : ProbComp Aux)
     refine ex_congr _ fun cells => ex_congr _ fun aux => ?_
     exact probEvent_record_stalled record now
       (fun entry => ChargedAt stakes (unavail cells aux) index (cells index) entry)
-      (impl cells aux) (hfail cells aux) (hfiles cells aux) (Frozen cells aux) stall
+      (impl cells aux) (hfiles cells aux) (Frozen cells aux) stall
       (fun t s hs z hz => hmono cells aux t s hs z hz)
       (fun s hs input ⟨_, _, hu, _⟩ => hs hu) (comp cells aux) start (hempty _)
   -- The stalled run, with the cell's unavailability carried beside it.
@@ -535,9 +528,8 @@ theorem prob_index_le (auxiliary : ProbComp Aux)
     rw [hU]
     exact hrun.map _
   -- Redraw the cell after the run, and charge each aiming entry once.
-  let _ : MeasurableSpace (((α × σ) × (K → Prop)) × Cell) := ⊤
-  rw [hstalled, hredrawForm, (EvalDistEq.of_evalDist_eq
-    (RedrawCell.evalDist_redraw_coordinate index auxiliary run' hcongr)).prEvent_eq
+  rw [hstalled, hredrawForm,
+    (RedrawCell.evalDist_redraw_coordinate index auxiliary run' hcongr).prEvent_eq
       (fun x => event' x)]
   have hbound : Pr{let x ← (do
         let cells ← ($ᵗ Cells : ProbComp Cells)
@@ -568,7 +560,7 @@ theorem prob_index_le (auxiliary : ProbComp Aux)
   refine congrArg (· / ((2 ^ 128 : Nat) : ℝ≥0∞)) ?_
   exact (expect_count_stalled record now
     (fun entry => AimsAt stakes (unavail cells aux) index entry) (impl cells aux)
-    (hfail cells aux) (hfiles cells aux) (Frozen cells aux) stall
+    (hfiles cells aux) (Frozen cells aux) stall
     (fun t s hs z hz => hmono cells aux t s hs z hz)
     (fun s hs input ⟨_, _, hu, _⟩ => hs hu) (comp cells aux) start).symm
 
@@ -629,7 +621,6 @@ theorem prob_sensitive_le (auxiliary : ProbComp Aux)
     (unavail : Cells → Aux → K → Node → Prop) (stall : (t : spec.Domain) → spec.Range t)
     (Chargeable : Node → Prop)
     (hcharge : ∀ cells aux k index, unavail cells aux k index → Chargeable index)
-    (hfail : ∀ cells aux t s, prFail ((impl cells aux t).run s) = 0)
     (hfiles : ∀ cells aux, Files record now (impl cells aux))
     (hmono : ∀ index, Chargeable index → ∀ cells aux t s, ¬ unavail cells aux (now s) index →
       ∀ z ∈ support ((impl cells aux t).run s), ¬ unavail cells aux (now z.2) index)
@@ -640,7 +631,8 @@ theorem prob_sensitive_le (auxiliary : ProbComp Aux)
       ∀ k, unavail cells aux k index ↔ unavail other aux k index)
     (hcomp : ∀ index, Chargeable index → ∀ cells other aux, AgreeOff index cells other →
       comp cells aux = comp other aux) :
-    Pr{let w ← experiment auxiliary fun cells aux => (simulateQ (impl cells aux) (comp cells aux)).run start}[∃ entry ∈ record w.1.2,
+    Pr{let w ← (experiment auxiliary fun cells aux =>
+        (simulateQ (impl cells aux) (comp cells aux)).run start)}[∃ entry ∈ record w.1.2,
         Sensitive stakes (unavail w.2.1 w.2.2) w.2.1 entry.2 entry.1] ≤
       ex (experiment auxiliary fun cells aux =>
           (simulateQ (impl cells aux) (comp cells aux)).run start)
@@ -666,7 +658,7 @@ theorem prob_sensitive_le (auxiliary : ProbComp Aux)
     intro index
     by_cases hc : Chargeable index
     · exact prob_index_le stakes record now auxiliary impl comp start hstart unavail index stall
-        hfail hfiles (hmono index hc) (hblind index hc) (hunavail index hc) (hcomp index hc)
+        hfiles (hmono index hc) (hblind index hc) (hunavail index hc) (hcomp index hc)
     · refine le_trans (le_of_eq (prEvent_eq_zero_of_forall_mem_support _ _ ?_)) (by simp)
       rintro w - ⟨entry, -, node, -, hunavailable, -⟩
       exact hc (hcharge _ _ _ _ hunavailable)

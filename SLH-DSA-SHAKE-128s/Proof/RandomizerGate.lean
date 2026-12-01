@@ -109,7 +109,8 @@ def PrfClass (prfSeed : Digest) (input : Bytes) : Prop :=
 
 /-- **A fresh answer truncates to a fixed digest with probability `2 ^ -128`.** -/
 theorem prob_truncate_eq (target : Digest) :
-    Pr{let answer ← ($ᵗ HashOutput : ProbComp HashOutput)}[Hashing.truncate answer = target] = 1 / ((2 ^ 128 : Nat) : ℝ≥0∞) := by
+    Pr{let answer ← ($ᵗ HashOutput : ProbComp HashOutput)}[
+        Hashing.truncate answer = target] = 1 / ((2 ^ 128 : Nat) : ℝ≥0∞) := by
   have h := KeygenUniform.truncate_uniform.prEvent_eq (fun value => target = value)
   rw [prEvent_map] at h
   rw [prEvent_congr _ _ _ fun _ => eq_comm, h]

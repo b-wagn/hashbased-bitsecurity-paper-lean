@@ -23,14 +23,6 @@ open DigestTape TapeFactor
 
 /-! ## A block is a uniform word -/
 
-/-- Uniform sampling of a pair is two independent draws. -/
-theorem uniformSample_prod_eq_bind {α β : Type} [SampleableType α] [SampleableType β] :
-    ($ᵗ (α × β) : ProbComp (α × β)) =
-      (do let left ← $ᵗ α; let right ← $ᵗ β; pure (left, right)) := by
-  rw [uniformSample]
-  change ((·, ·) <$> ($ᵗ α) <*> ($ᵗ β)) = _
-  simp only [seq_eq_bind_map, map_eq_bind_pure_comp, bind_assoc, Function.comp_def, pure_bind]
-
 /-- Consing one answer onto a word is a bijection from the pair. -/
 theorem cons_bijective (length : Nat) :
     Function.Bijective (fun pair : HashOutput × (Fin length → HashOutput) =>
@@ -71,7 +63,7 @@ theorem evalDist_padding_eq_ofFn (length : Nat) :
       _ = (fun pair : HashOutput × (Fin remaining → HashOutput) =>
               pair.1 :: List.ofFn pair.2) <$>
             ($ᵗ (HashOutput × (Fin remaining → HashOutput)) : ProbComp _) := by
-          rw [uniformSample_prod_eq_bind]
+          rw [SampleableType.uniformSample_prod_eq_bind]
           simp only [map_eq_bind_pure_comp, bind_assoc, pure_bind, Function.comp_def]
       _ = List.ofFn <$> ((fun pair : HashOutput × (Fin remaining → HashOutput) =>
               (Fin.cons pair.1 pair.2 : Fin (remaining + 1) → HashOutput)) <$>
@@ -97,9 +89,7 @@ theorem evalDist_parse_uniform :
         rfl
     _ =ᵈ Prod.fst <$> ($ᵗ (MessageDigest.View × (BitVec 2 × BitVec 7)) : ProbComp _) :=
         hsplit.map _
-    _ =ᵈ _ := EvalDistEq.of_forall_prEvent_eq fun p => by
-        rw [prEvent_map]
-        exact SampleableType.prEvent_uniformSample_fst p
+    _ =ᵈ _ := KeygenUniform.map_fst_uniformSample
 
 /-- A block of answers, read as a tape of parsed FORS views. Cells past the block's end read as
 a default, which never happens where the charge looks: it reads cell `index` only when the run
@@ -131,40 +121,5 @@ theorem evalDist_blockTape (length : Nat) :
 def BlockHit (length : Nat) (block : List HashOutput) (value : HashOutput) : Prop :=
   ForsCoverage.Covered (ForsDisclosureTape.disclosures (blockTape length block))
     (MessageDigest.parse value)
-
-variable {σ : Type} [RecorderView.CacheView σ]
-
-/-- An integral against the output measure of a sampling computation is the sum of its singleton
-masses times the integrand. -/
-private theorem lintegral_evalDist_eq_tsum_probComp {β : Type} (run : ProbComp β)
-    (weight : β → ℝ≥0∞) :
-    letI : MeasurableSpace β := ⊤
-    ∫⁻ value, weight value ∂𝒟[run] = ∑' value, Pr{let x ← run}[x = value] * weight value := by
-  let : MeasurableSpace β := ⊤
-  have hae : ∀ᵐ value ∂𝒟[run], value ∈ support run :=
-    evalDist.ae_of_forall_mem_support run (· ∈ support run) MeasurableSet.of_discrete
-      fun _ h ↦ h
-  rw [← MeasureTheory.Measure.restrict_eq_self_of_ae_mem hae,
-    MeasureTheory.lintegral_countable weight (support_finite run).countable,
-    ← tsum_subtype_eq_of_support_subset (s := support run)
-      (f := fun value ↦ Pr{let x ← run}[x = value] * weight value)]
-  · simp only [prEvent_eq_evalDist_singleton, mul_comm]
-  · intro value hvalue
-    by_contra hnot
-    refine hvalue ?_
-    simp only
-    rw [prEvent_eq_evalDist_singleton,
-      MeasureTheory.measure_mono_null (Set.singleton_subset_iff.2 hnot)
-        (MeasureTheory.ae_iff.1 hae), zero_mul]
-
-/-- Expectations move through a reshaping of the outcome. -/
-theorem tsum_probOutput_map {β γ : Type} [DecidableEq γ] (run : ProbComp β) (reshape : β → γ)
-    (weight : γ → ℝ≥0∞) :
-    ∑' value, Pr{let x ← reshape <$> run}[x = value] * weight value =
-      ∑' value, Pr{let x ← run}[x = value] * weight (reshape value) := by
-  let : MeasurableSpace β := ⊤
-  let : MeasurableSpace γ := ⊤
-  rw [← lintegral_evalDist_eq_tsum_probComp, ← lintegral_evalDist_eq_tsum_probComp,
-    lintegral_evalDist_map_of_discrete]
 
 end SlhDsaSecurity.BlockViews

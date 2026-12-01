@@ -38,8 +38,6 @@ state where cell `i` is unavailable, the entries this handler may serve do not m
 
 open OracleComp OracleSpec
 
-set_option backward.isDefEq.respectTransparency false
-
 namespace SlhDsaSecurity.OpenCache
 
 open CanonicalGraph CanonicalGraph.Programming

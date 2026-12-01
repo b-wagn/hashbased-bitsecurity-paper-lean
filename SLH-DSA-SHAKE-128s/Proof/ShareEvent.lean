@@ -151,8 +151,7 @@ theorem realView_eq_visible (setup : Setup) (p : St × Bool) (hinv : Inv setup p
       exact absurd (Or.inl (ShareUntilBad.sens_of_closed setup p.1.served input answer hwarm hopen))
         hnot
   | none =>
-    rw [realView_of_not_warm setup p.1 input hwarm, merged]
-    dsimp only
+    rw [realView_of_not_warm setup p.1 input hwarm, merged_apply]
     have hprf : ¬ IsPrfInput setup input := fun h =>
       hnot (Or.inr (ShareUntilBad.prfClass_of_isPrfInput setup input h))
     rw [ite_eq_right hprf]

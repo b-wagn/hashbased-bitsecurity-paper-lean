@@ -47,7 +47,7 @@ theorem covered_card (revealed : Disclosures) :
   simp
 
 theorem fresh_coverage (revealed : Disclosures) :
-    Pr{let x ← ($ᵗ View : ProbComp View)}[(Covered revealed) x] =
+    Pr{let x ← ($ᵗ View : ProbComp View)}[Covered revealed x] =
       ((∑ index : Instance, ∏ tree : Tree, (revealed index tree).card : Nat) : ℝ≥0∞) /
         ((2 ^ 231 : Nat) : ℝ≥0∞) := by
   rw [SampleableType.prEvent_uniformSample, covered_card]

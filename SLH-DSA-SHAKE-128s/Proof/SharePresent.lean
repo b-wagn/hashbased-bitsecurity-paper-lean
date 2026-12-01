@@ -34,8 +34,10 @@ set_option maxHeartbeats 1000000 in
 /-- **The recorded tail at a drawn table is the linked game**, the record carried. -/
 theorem probEvent_recordedTail_linked (adversary : Adversary) (prfSeed publicSeed : Digest)
     (table : Cells × Padding) (event : (Outcome × Multiset Bytes) × QueryCache HashSpec → Prop) :
-    Pr{let result ← RecordedTail.recordedTail adversary (walkOfTable prfSeed publicSeed table)}[event (result.1.1, result.2)] =
-      Pr{let result ← linkedRun adversary prfSeed publicSeed table}[event (LinkedGame.outcomeOf result.1, result.2)] := by
+    Pr{let result ← RecordedTail.recordedTail adversary (walkOfTable prfSeed publicSeed table)}[
+        event (result.1.1, result.2)] =
+      Pr{let result ← linkedRun adversary prfSeed publicSeed table}[
+          event (LinkedGame.outcomeOf result.1, result.2)] := by
   have hmap : (simulateQ KeygenUniform.rom (RecordedTail.recordedAfterSeeds adversary
         (walkOfTable prfSeed publicSeed table).1.1)).run (walkOfTable prfSeed publicSeed table).2 =
       (fun result : ((Outcome × Multiset Bytes) × Nat) × QueryCache HashSpec =>
@@ -45,7 +47,8 @@ theorem probEvent_recordedTail_linked (adversary : Adversary) (prfSeed publicSee
       (walkOfTable prfSeed publicSeed table).1.1)]
     rw [simulateQ_map, StateT.run_map]
     rfl
-  rw [show Pr{let result ← RecordedTail.recordedTail adversary (walkOfTable prfSeed publicSeed table)}[event (result.1.1, result.2)] =
+  rw [show Pr{let result ← (RecordedTail.recordedTail adversary
+        (walkOfTable prfSeed publicSeed table))}[event (result.1.1, result.2)] =
       Pr{let x ← ((fun result : ((Outcome × Multiset Bytes) × Nat) × QueryCache HashSpec =>
         (result.1.1, result.2)) <$>
           RecordedTail.recordedTail adversary (walkOfTable prfSeed publicSeed table))}[event x] from

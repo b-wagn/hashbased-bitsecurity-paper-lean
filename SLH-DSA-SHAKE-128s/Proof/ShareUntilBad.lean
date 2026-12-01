@@ -128,7 +128,8 @@ open scoped Classical in
 theorem agree_good (setup : Setup) (queried : ShareSpec.Domain) (state : St)
     (answer : ShareSpec.Range queried) (next : St) :
     Pr{let x ← ((handler true setup) queried).run (state, false)}[x = (answer, (next, false))] =
-      Pr{let x ← ((handler false setup) queried).run (state, false)}[x = (answer, (next, false))] := by
+      Pr{let x ← ((handler false setup) queried).run (state, false)}[x =
+          (answer, (next, false))] := by
   classical
   rcases queried with ((world | request) | ⟨request, drawn⟩) | forgery
   · rcases world with coin | input
@@ -137,9 +138,10 @@ theorem agree_good (setup : Setup) (queried : ShareSpec.Domain) (state : St)
       · -- both raise the flag
         have hzero : ∀ lenient : Bool,
             Pr{let x ← (((handler lenient setup)
-              (Sum.inl (Sum.inl (Sum.inl (Sum.inr input))))).run (state, false))}[x = (answer, (next, false))] = 0 := by
+              (Sum.inl (Sum.inl (Sum.inl (Sum.inr input))))).run (state, false))}[x =
+                  (answer, (next, false))] = 0 := by
           intro lenient
-          refine (prEvent_eq_zero_of_not_mem_support _) fun hmem => ?_
+          refine prEvent_eq_zero_of_not_mem_support _ fun hmem => ?_
           simp only [handler, StateT.run, mem_support_bind_iff, support_pure,
             Set.mem_singleton_iff] at hmem
           obtain ⟨step, -, heq⟩ := hmem
@@ -158,7 +160,7 @@ theorem agree_good (setup : Setup) (queried : ShareSpec.Domain) (state : St)
       congr 1
       by_cases hflag : ¬ setup.Good ∨ Guess setup state.served
         (Hashing.messageInput (Hashing.truncate seed.1) setup.pk framed)
-      · rw [(prEvent_eq_zero_of_not_mem_support _), (prEvent_eq_zero_of_not_mem_support _)] <;>
+      · rw [prEvent_eq_zero_of_not_mem_support _, prEvent_eq_zero_of_not_mem_support _] <;>
         · simp only [mem_support_bind_iff, support_pure, Set.mem_singleton_iff, not_exists,
             not_and]
           intro digest _ heq

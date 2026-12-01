@@ -109,20 +109,6 @@ theorem length_le_freshMass (inClass : Bytes → Prop) (initial final : QueryCac
 
 /-! ## Expectations of a value -/
 
-/-- **An expectation splits along a bind.** -/
-theorem tsum_bind_mul {β γ : Type} (run : ProbComp β) (next : β → ProbComp γ)
-    (value : γ → ℝ≥0∞) :
-    ∑' output, Pr{let x ← run >>= next}[x = output] * value output =
-      ∑' middle, Pr{let x ← run}[x = middle] *
-        ∑' output, Pr{let x ← next middle}[x = output] * value output :=
-  OracleComp.tsum_prEvent_bind_mul run next value
-
-/-- **An expectation splits along a map.** -/
-theorem tsum_map_mul {β γ : Type} (run : ProbComp β) (reshape : β → γ) (value : γ → ℝ≥0∞) :
-    ∑' output, Pr{let x ← reshape <$> run}[x = output] * value output =
-      ∑' middle, Pr{let x ← run}[x = middle] * value (reshape middle) :=
-  OracleComp.tsum_prEvent_map_mul run reshape value
-
 /-- **A pointwise bound on the support bounds the expectation.** -/
 theorem tsum_mul_le {β : Type} (run : ProbComp β) (left right : β → ℝ≥0∞)
     (hle : ∀ value ∈ support run, left value ≤ right value) :
@@ -131,7 +117,7 @@ theorem tsum_mul_le {β : Type} (run : ProbComp β) (left right : β → ℝ≥0
   refine tsum_le_tsum fun value => ?_
   by_cases hmem : value ∈ support run
   · exact mul_le_mul' le_rfl (hle value hmem)
-  · rw [(prEvent_eq_zero_of_not_mem_support _) hmem, zero_mul, zero_mul]
+  · rw [prEvent_eq_zero_of_not_mem_support _ hmem, zero_mul, zero_mul]
 
 /-- **A constant bound on the support bounds the expectation**, the run's mass being at most
 one. -/
@@ -158,7 +144,7 @@ theorem prob_bad_le_expected_fresh (inClass : Bytes → Prop) (bad : Bytes → H
     (hclass : ∀ input answer, bad input answer → inClass input)
     {α : Type} (computation : OracleComp OracleWorld α) :
     ∀ (initial : QueryCache HashSpec), CleanBad bad initial →
-      Pr{let x ← (simulateQ KeygenUniform.rom computation).run initial}[(Bad bad) x] ≤
+      Pr{let x ← (simulateQ KeygenUniform.rom computation).run initial}[Bad bad x] ≤
         (∑' result, Pr{let x ← (simulateQ KeygenUniform.rom computation).run initial}[x = result] *
           freshMass inClass initial result.2) * rate := by
   classical
@@ -177,7 +163,8 @@ theorem prob_bad_le_expected_fresh (inClass : Bytes → Prop) (bad : Bytes → H
     rw [simulateQ_bind, simulateQ_spec_query, StateT.run_bind]
     rcases queried with coin | input
     · -- A coin leaves the cache alone.
-      rw [OracleComp.prEvent_bind_eq_tsum, tsum_bind_mul, ← ENNReal.tsum_mul_right]
+      rw [OracleComp.prEvent_bind_eq_tsum, OracleComp.tsum_prEvent_bind_mul,
+        ← ENNReal.tsum_mul_right]
       have hstep : ∀ step ∈ support ((KeygenUniform.rom (Sum.inl coin)).run initial),
           step.2 = initial := by
         intro step hstep
@@ -210,7 +197,7 @@ theorem prob_bad_le_expected_fresh (inClass : Bytes → Prop) (bad : Bytes → H
           simp [uniformSampleImpl]
         rw [hrun]
         erw [bind_map_left]
-        rw [OracleComp.prEvent_bind_eq_tsum, tsum_bind_mul]
+        rw [OracleComp.prEvent_bind_eq_tsum, OracleComp.tsum_prEvent_bind_mul]
         -- After a miss, the tail's fresh mass is the step's own unit plus the tail's.
         have htail : ∀ answer : HashOutput,
             ∑' result, Pr{let x ← ((simulateQ KeygenUniform.rom (next answer)).run

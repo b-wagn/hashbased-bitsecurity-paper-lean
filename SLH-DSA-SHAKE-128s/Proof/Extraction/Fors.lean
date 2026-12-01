@@ -14,8 +14,6 @@ open OracleComp OracleSpec
 
 namespace SlhDsaSecurity.Extraction.Fors
 
-set_option backward.isDefEq.respectTransparency false
-
 variable [HasQuery HashSpec Id]
 
 /-- The global node index of the selected leaf in FORS tree `i`. -/

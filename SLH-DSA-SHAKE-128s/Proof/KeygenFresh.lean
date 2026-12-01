@@ -6,8 +6,6 @@ import VCVio.OracleComp.QueryTracking.QueryBound
 
 open OracleComp OracleSpec
 
-set_option backward.isDefEq.respectTransparency false
-
 namespace SlhDsaSecurity.KeygenUniform
 
 def rootAddress : Address :=

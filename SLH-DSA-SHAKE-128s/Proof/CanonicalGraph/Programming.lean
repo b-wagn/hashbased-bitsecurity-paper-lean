@@ -254,14 +254,6 @@ theorem splitTable_uniform :
       ($ᵗ (Cells × Padding) : ProbComp (Cells × Padding)) :=
   SampleableType.map_uniformSample_evalDistEq_of_bijective splitTable_bijective
 
-private theorem uniformSample_prod_eq_bind {α β : Type}
-    [SampleableType α] [SampleableType β] :
-    ($ᵗ (α × β) : ProbComp (α × β)) =
-      (do let left ← $ᵗ α; let right ← $ᵗ β; pure (left, right)) := by
-  rw [uniformSample]
-  change ((·, ·) <$> ($ᵗ α) <*> ($ᵗ β)) = _
-  simp only [seq_eq_bind_map, map_eq_bind_pure_comp, bind_assoc, Function.comp_def, pure_bind]
-
 /-- Actual graph presampling with the independently sampled secret seed has an
 independent uniform cell table and an independent uniform suffix table. Its cache
 still contains the full 240-bit answers at the real seed-dependent byte inputs. -/
@@ -290,7 +282,7 @@ theorem warmup_seed_uniform (publicSeed : Digest) :
         intro secretSeed outputs
         funext parent
         exact BitVec.extractLsb'_append_extractLsb'
-      rw [uniformSample_prod_eq_bind]
+      rw [SampleableType.uniformSample_prod_eq_bind]
       simp only [result, splitTable, map_eq_bind_pure_comp, Function.comp_def,
         bind_assoc, pure_bind, hfull]
     _ =ᵈ _ := splitTable_uniform.map result

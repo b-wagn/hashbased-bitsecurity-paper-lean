@@ -55,20 +55,18 @@ def Clean (targetOf : Bytes → Option Digest) (cache : QueryCache HashSpec) : P
 
 /-- One fresh hash answer truncates to a value fixed in advance with probability `2 ^ -128`. -/
 theorem prob_truncate_eq (target : Digest) :
-    Pr{let output ← ($ᵗ HashOutput : ProbComp HashOutput)}[Hashing.truncate output = target] = 1 / ((2 ^ 128 : Nat) : ℝ≥0∞) := by
-  have hmap : Pr{let output ← ($ᵗ HashOutput : ProbComp HashOutput)}[Hashing.truncate output = target] =
-      Pr{let digest ← (Hashing.truncate <$> ($ᵗ HashOutput : ProbComp HashOutput))}[digest = target] := by
-    rw [prEvent_map]
-  let _ : MeasurableSpace Digest := ⊤
-  rw [hmap, KeygenUniform.truncate_uniform.prEvent_eq, prEvent_eq_evalDist_singleton,
-    SampleableType.evalDist_uniformSample, ProbabilityTheory.uniformOn_univ_apply_singleton,
+    Pr{let output ← ($ᵗ HashOutput : ProbComp HashOutput)}[Hashing.truncate output = target] =
+      1 / ((2 ^ 128 : Nat) : ℝ≥0∞) := by
+  rw [← prEvent_map ($ᵗ HashOutput : ProbComp HashOutput) Hashing.truncate (· = target),
+    KeygenUniform.truncate_uniform.prEvent_eq, SampleableType.prEvent_uniformSample_eq_singleton,
     Fintype.card_bitVec, one_div]
   rfl
 
 /-- One fresh answer matches the optional target of its own input with probability at most
 `2 ^ -128`; an input with no target can never match. -/
 theorem prob_target_match_le (optionalTarget : Option Digest) :
-    Pr{let output ← ($ᵗ HashOutput : ProbComp HashOutput)}[some (Hashing.truncate output) = optionalTarget] ≤ 1 / ((2 ^ 128 : Nat) : ℝ≥0∞) := by
+    Pr{let output ← ($ᵗ HashOutput : ProbComp HashOutput)}[
+        some (Hashing.truncate output) = optionalTarget] ≤ 1 / ((2 ^ 128 : Nat) : ℝ≥0∞) := by
   cases optionalTarget with
   | none =>
     refine le_of_eq_of_le (b := 0) ?_ (by simp)

@@ -19,7 +19,7 @@ namespace SlhDsaSecurity.Averaging
 /-- **A bound that holds after every prefix holds over the pair.** -/
 theorem probEvent_bind_pair_le {α β : Type} (first : ProbComp α) (rest : α → ProbComp β)
     (event : α → β → Prop) (bound : ℝ≥0∞)
-    (hrest : ∀ value ∈ support first, Pr{let x ← rest value}[(event value) x] ≤ bound) :
+    (hrest : ∀ value ∈ support first, Pr{let x ← rest value}[event value x] ≤ bound) :
     Pr{let pair ← (do
         let value ← first
         let result ← rest value
@@ -27,11 +27,5 @@ theorem probEvent_bind_pair_le {α β : Type} (first : ProbComp α) (rest : α �
   refine prEvent_bind_le_of_forall_le_of_support first _ _ fun value hvalue => ?_
   rw [bind_pure_comp, prEvent_map]
   exact hrest value hvalue
-
-/-- Equal laws have equal supports — the one thing needed to read a support off a
-presampling identity. -/
-theorem support_eq_of_evalDistEq {α : Type} {left right : ProbComp α}
-    (hlaw : left =ᵈ right) : support left = support right :=
-  OracleComp.support_eq_of_evalDistEq hlaw
 
 end SlhDsaSecurity.Averaging
