@@ -56,6 +56,10 @@ theorem directFreshLoss_le_126 (D : ℕ) (hD : 1 ≤ D) (hsmall : D + 2 ≤ 2 ^ 
     ENNReal.toReal_natCast, Nat.cast_add, Nat.cast_mul]
   simp only [digestBits]
   push_cast
+  -- Abstract the atoms: `nlinarith` hits max recursion on the original context.
+  clear hsmall hD hpfinite
+  generalize TargetSum.acceptanceProbability.toReal = p at hp hmul ⊢
+  generalize (D : ℝ) = x at *
   nlinarith
 
 theorem direct_126 : (EUFCMA.notion Unforgeability.CountingMode.direct).HasClassicalSecurityBits Generic.xmss 126 := by
@@ -64,7 +68,7 @@ theorem direct_126 : (EUFCMA.notion Unforgeability.CountingMode.direct).HasClass
   by_cases hlarge : 2 ^ 127 ≤ D + 2
   · have hlarge' : (2 : ℝ) ^ 127 ≤ (D : ℝ) + 2 := by exact_mod_cast hlarge
     calc
-      _ ≤ (1 : ℝ≥0∞) + (D : ℝ≥0∞) / ((2 ^ 256 : ℕ) : ℝ≥0∞) := add_le_add probOutput_le_one le_rfl
+      _ ≤ (1 : ℝ≥0∞) + (D : ℝ≥0∞) / ((2 ^ 256 : ℕ) : ℝ≥0∞) := add_le_add (prEvent_le_one _) le_rfl
       _ ≤ _ := by
         apply (ENNReal.toReal_le_toReal (by finiteness) (by finiteness)).mp
         simp (disch := finiteness) only [ENNReal.toReal_add, ENNReal.toReal_div,

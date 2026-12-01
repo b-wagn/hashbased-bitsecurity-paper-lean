@@ -14,8 +14,6 @@ open OracleComp OracleSpec
 
 namespace SlhDsaSecurity.Extraction.Fors
 
-set_option backward.isDefEq.respectTransparency false
-
 variable [HasQuery HashSpec Id]
 
 /-- The global node index of the selected leaf in FORS tree `i`. -/
@@ -88,7 +86,7 @@ theorem root_eq_canonical_or_collision (secretSeed publicSeed : Digest)
       rw [hindex, leafIndex,
         SlhDsaSecurity.Correctness.offset_div_pow _ _ _ _ (Nat.le_of_lt hj)]
       simp [Nat.add_mod, heven]
-    simp only [siblings, dif_pos hj, BinaryPath.ordered, hparity]
+    simp only [siblings, dite_eq_left hj, BinaryPath.ordered, hparity]
     split <;> rfl
   -- The canonical FORS node recurrence matches the `combine` operation.
   have hpath := BinaryPath.canonical_or_collision nodes combine (fun _ _ => rfl)
@@ -100,7 +98,7 @@ theorem root_eq_canonical_or_collision (secretSeed publicSeed : Digest)
         Nat.sub_self, pow_zero, Nat.mul_one, Nat.div_eq_of_lt (indices i).isLt, Nat.add_zero])
   rcases hpath with ⟨hleaf, hsiblings⟩ | hcollision
   · refine Or.inl ⟨hleaf, fun j => ?_⟩
-    simpa only [siblings, dif_pos j.isLt] using hsiblings j.val j.isLt
+    simpa only [siblings, dite_eq_left j.isLt] using hsiblings j.val j.isLt
   · exact Or.inr hcollision
 
 /-- The address of the final FORS root-compression call. -/

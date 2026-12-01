@@ -15,7 +15,7 @@ open Xmss.Generic
 namespace Xmss.TargetSum.EUFCMA.Requests
 open Xmss.EUFCMA
 
-open Hashing Wots Merkle Verify Keygen Signing CappedExecution Deciding FirstLaneOracleSimulation
+open Hashing Wots Merkle Verify Xmss.TargetSum.Keygen Xmss.Generic.Keygen Xmss.TargetSum.Signing Xmss.Generic.Signing CappedExecution Deciding FirstLaneOracleSimulation
 
 theorem activity_coupling_afterKeygen (adversary : Adversary) (q : ℕ)
     (hbound : Direct.IsDirectQueryBound adversary q)
@@ -52,7 +52,7 @@ theorem activity_coupling_afterKeygen (adversary : Adversary) (q : ℕ)
     constructor
     · intro hevent
       refine ⟨hactivity hevent.2, ?_⟩
-      rw [appendFreshPrefixProbe, if_pos (hacceptance.mp hevent.2),
+      rw [appendFreshPrefixProbe, ite_eq_left (hacceptance.mp hevent.2),
         FirstLaneOracleSimulation.enforceHazardTrace_eq_self_of_count_le _ q hcount]
       have hsupport := hresult.2.2
       rw [hpk] at hsupport
@@ -88,7 +88,7 @@ theorem activity_coupling (adversary : Adversary) (q : ℕ)
 
 theorem freshPrefixFirstLane_probability_le_terminal (adversary : Adversary) (q : ℕ)
     (hpositive : 0 < q) (hbound : IsQueryBound adversary q) :
-    Pr[fun result => FreshPrefixFirstLaneEvent result.1 result.2 | Deciding.sourcePrefixProgram adversary] ≤
+    Pr{let result ← Deciding.sourcePrefixProgram adversary}[FreshPrefixFirstLaneEvent result.1 result.2] ≤
       ((q - 1 : ℕ) : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞) +
         (2 * Direct.expectedDirectEncodingQueries adversary) /
           ((2 ^ digestBits : ℕ) : ℝ≥0∞) := by

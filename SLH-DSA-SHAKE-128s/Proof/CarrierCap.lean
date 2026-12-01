@@ -78,7 +78,7 @@ theorem left_appendedOf_of_not_left {σ : Type} [CacheView σ]
     (answer : HashOutput) (hleft : ¬ leftKeep input state.1) :
     (appendedOf leftKeep rightKeep input state answer).1 = state.2.1 := by
   classical
-  rw [appendedOf, if_neg (fun hboth => hleft hboth.2)]
+  rw [appendedOf, ite_eq_right (fun hboth => hleft hboth.2)]
   split_ifs <;> rfl
 
 open scoped Classical in
@@ -108,7 +108,7 @@ theorem leftFixed_step (rightKeep : Walk → Bytes → HandlerCarrier.State → 
           state.1 := by
       show servingNotice (keyAt walk) state.1 input = state.1
       rw [servingNotice,
-        if_neg (HandlerCarrier.not_filesLeft_of_clear (keyAt walk) state.1 hclear input)]
+        ite_eq_right (HandlerCarrier.not_filesLeft_of_clear (keyAt walk) state.1 hclear input)]
     set view : StateOf HandlerCarrier.State :=
       (@CacheView.onQuery HandlerCarrier.State (servingView (keyAt walk))
         (state.1, state.2.1).1 input, (state.1, state.2.1).2) with hview
@@ -361,9 +361,9 @@ theorem agreesWithLog_quiet (rightKeep : Walk → Bytes → HandlerCarrier.State
   constructor
   · exact ServedAgreement.carrierLogged_run_with (keyAt walk) (handlerAt rightKeep walk)
       (files_countedCarrierRecorder (keyAt walk) (rightKeep walk)) (Scheme.sign sk) sk hpk
-      (ServedAgreement.signerShape_sign sk) (fun _ => none)
+      (ServedAgreement.signerShape_sign sk) ∅
       (ServedAgreement.signerPins_sign sk hpublic) computation (accumulated, [], carrier)
-      hquiet.1 (carrierLogged_of_quiet sk (fun _ => none) [] carrier.1 hquiet) z hz
+      hquiet.1 (carrierLogged_of_quiet sk ∅ [] carrier.1 hquiet) z hz
       z.2.2.2.1.cache (fun _ _ hvalue => hvalue)
       (fun _ _ hvalue => absurd hvalue (by simp)) input
   · exact ServedAgreement.logServed_subset_served sk z.2.2.1 z.2.2.2.1

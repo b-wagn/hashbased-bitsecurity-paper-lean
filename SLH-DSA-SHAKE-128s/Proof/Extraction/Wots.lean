@@ -8,8 +8,6 @@ open OracleComp OracleSpec
 
 namespace SlhDsaSecurity.Extraction.Wots
 
-set_option backward.isDefEq.respectTransparency false
-
 variable [HasQuery HashSpec Id]
 
 def ChainCollision (publicSeed : Digest) (address : Address)

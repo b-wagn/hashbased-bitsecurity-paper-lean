@@ -7,8 +7,6 @@ the existing seed-avoidance and memoization budget arguments retain both hashes 
 
 open OracleComp OracleSpec
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.TargetSum.Seeded
@@ -17,46 +15,43 @@ open DeterministicSigning
 
 attribute [local irreducible] Seeded.tableSign
 
-noncomputable def twiceHashQuery : QueryImpl HashSpec (OracleComp HashSpec) := fun input => do
+noncomputable def twiceHashQuery : QueryImpl HashSpec (OracleComp HashSpec) := ⟨fun input => do
   let answer ← liftM (HashSpec.query input)
   let _ ← liftM (HashSpec.query input)
-  pure answer
+  pure answer⟩
 
 noncomputable def twiceHashQueries {α : Type} (computation : OracleComp HashSpec α) :
     OracleComp HashSpec α := simulateQ twiceHashQuery computation
 
-theorem evalDist_cost_twiceHashQuery (input : HashInput) (state : Seeded.CostState) :
-    𝒟[(simulateQ Seeded.costHash (twiceHashQuery input)).run state] =
-      𝒟[(weightedCostHash 2 input).run state] := by
+theorem evalDistEq_cost_twiceHashQuery (input : HashInput) (state : Seeded.CostState) :
+    (simulateQ Seeded.costHash (twiceHashQuery input)).run state =ᵈ
+      (weightedCostHash 2 input).run state := by
   simp only [twiceHashQuery, simulateQ_bind, simulateQ_spec_query, simulateQ_pure,
     StateT.run_bind, StateT.run_pure]
   unfold Seeded.costHash weightedCostHash
   simp only [StateT.run, bind_assoc, pure_bind]
-  apply evalDist_bind_congr
-  intro result hresult
-  change 𝒟[(do
+  refine EvalDistEq.bind_congr_of_support _ fun result hresult => ?_
+  change (do
     let next ← (randomOracle (spec := HashSpec) input).run result.2
-    pure (result.1, next.2, state.2 + 1 + 1))] =
-      𝒟[pure (result.1, result.2, state.2 + 2)]
+    pure (result.1, next.2, state.2 + 1 + 1) : ProbComp _) =ᵈ
+      (pure (result.1, result.2, state.2 + 2) : ProbComp _)
   rw [QueryImpl.withCaching_run_some _ (DeterministicSigning.query_caches input state.1 result hresult), pure_bind]
 
-theorem evalDist_cost_twiceHashQueries {α : Type}
+theorem evalDistEq_cost_twiceHashQueries {α : Type}
     (computation : OracleComp HashSpec α) (state : Seeded.CostState) :
-    𝒟[(simulateQ Seeded.costHash (twiceHashQueries computation)).run state] =
-      𝒟[(simulateQ (weightedCostHash 2) computation).run state] := by
+    (simulateQ Seeded.costHash (twiceHashQueries computation)).run state =ᵈ
+      (simulateQ (weightedCostHash 2) computation).run state := by
   rw [twiceHashQueries, ← QueryImpl.simulateQ_compose]
-  apply evalDist_simulateQ_run_congr
-  intro input state
-  exact evalDist_cost_twiceHashQuery input state
+  exact evalDistEq_simulateQ_run _ _ evalDistEq_cost_twiceHashQuery computation state
 
-theorem evalDist_cost_twiceHashQueries_lift {α : Type}
+theorem evalDistEq_cost_twiceHashQueries_lift {α : Type}
     (computation : OracleComp HashSpec α) (state : Seeded.CostState) :
-    𝒟[(simulateQ (Seeded.worldHandler Seeded.costHash)
-      (liftM (twiceHashQueries computation) : OracleComp OracleWorld α)).run state] =
-      𝒟[(simulateQ (Seeded.worldHandler (weightedCostHash 2))
-        (liftM computation : OracleComp OracleWorld α)).run state] := by
+    (simulateQ (Seeded.worldHandler Seeded.costHash)
+      (liftM (twiceHashQueries computation) : OracleComp OracleWorld α)).run state =ᵈ
+      (simulateQ (Seeded.worldHandler (weightedCostHash 2))
+        (liftM computation : OracleComp OracleWorld α)).run state := by
   simp only [Seeded.worldHandler, QueryImpl.simulateQ_add_liftM_right]
-  exact evalDist_cost_twiceHashQueries computation state
+  exact evalDistEq_cost_twiceHashQueries computation state
 
 noncomputable def chargedTableRun {α : Type} (randomizers : Seeded.RandomizerOutputs)
     (secretKey : Generic.SecretKey)
@@ -64,20 +59,19 @@ noncomputable def chargedTableRun {α : Type} (randomizers : Seeded.RandomizerOu
   Seeded.runSigning (fun (request : SignRequest) => twiceHashQueries
     (Seeded.tableSign randomizers secretKey request.epoch request.message)) computation
 
-theorem evalDist_cost_chargedTableRun {α : Type} (randomizers : Seeded.RandomizerOutputs)
+theorem evalDistEq_cost_chargedTableRun {α : Type} (randomizers : Seeded.RandomizerOutputs)
     (secretKey : Generic.SecretKey)
     (computation : OracleComp (OracleWorld + SigningSpec) α) (state : Seeded.CostState) :
-    𝒟[(simulateQ (Seeded.worldHandler Seeded.costHash)
-      (chargedTableRun randomizers secretKey computation)).run state] =
-      𝒟[(simulateQ (tablePhaseCostImpl randomizers secretKey) computation).run state] := by
+    (simulateQ (Seeded.worldHandler Seeded.costHash)
+      (chargedTableRun randomizers secretKey computation)).run state =ᵈ
+      (simulateQ (tablePhaseCostImpl randomizers secretKey) computation).run state := by
   rw [chargedTableRun, Seeded.simulateQ_runSigning]
-  apply evalDist_simulateQ_run_congr
-  intro input state
+  refine evalDistEq_simulateQ_run _ _ (fun input state => ?_) computation state
   cases input with
-  | inl input => rfl
+  | inl input => exact EvalDistEq.rfl
   | inr request =>
       simp only [tablePhaseCostImpl, chargedSigning_eq_weightedCostWorld]
-      exact evalDist_cost_twiceHashQueries_lift
+      exact evalDistEq_cost_twiceHashQueries_lift
         (Seeded.tableSign randomizers secretKey request.epoch request.message) state
 
 def TablePhaseCostBound {α : Type} (randomizers : Seeded.RandomizerOutputs)
@@ -95,8 +89,8 @@ theorem tablePhaseCostBound_iff_hashQueryBound {α : Type}
     TablePhaseCostBound randomizers secretKey computation cache q ↔
       HashQueryBound (chargedTableRun randomizers secretKey computation) cache q := by
   rw [Seeded.hashQueryBound_iff_costState]
-  simp only [TablePhaseCostBound, mem_support_iff_of_evalDist_eq
-    (evalDist_cost_chargedTableRun randomizers secretKey computation (cache, 0))]
+  simp only [TablePhaseCostBound, ← OracleComp.support_eq_of_evalDistEq
+    (evalDistEq_cost_chargedTableRun randomizers secretKey computation (cache, 0))]
 
 /-- Remove seed-dependent cache programming while retaining the complete signer charge. -/
 theorem tablePhaseCostBound_of_seed_caches {α : Type}
@@ -167,7 +161,7 @@ theorem referencePhaseCost_logged_memo_le_of_table {α : Type}
       (DeterministicSigning.withRequestLog (DeterministicSigning.memoize computation ∅))).run (cache, 0))) :
     result.2.2 ≤ q := by
   have hfresh : DeterministicSigning.FreshRequests ∅ (DeterministicSigning.memoize computation ∅) := by
-    simpa only [QueryCache.empty_apply, ne_eq, not_true_eq_false, Set.setOf_false] using
+    simpa only [QueryCache.empty_apply, ne_eq, not_true_eq_false, Set.ofPred_false] using
       DeterministicSigning.freshRequests_memoize computation ∅
   apply referencePhaseCost_le_of_table secretKey _ hfresh.withRequestLog (cache, 0) q
     (fun randomizers => tablePhaseCostBound_logged_memoize randomizers secretKey

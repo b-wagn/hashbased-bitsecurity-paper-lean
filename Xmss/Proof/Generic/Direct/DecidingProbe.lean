@@ -66,7 +66,7 @@ theorem publicDecidingSearch_eager (table : CappedExecution.GlobalChainValueInde
   | nil => simp [publicDecidingSearch, decidingSearchResult]
   | cons chain rest ih =>
       by_cases heligible : ProbeEligible signed forged chain
-      · simp only [publicDecidingSearch, decidingSearchResult, if_pos heligible]
+      · simp only [publicDecidingSearch, decidingSearchResult, ite_eq_left heligible]
         simp only [simulateQ_bind, WriterT.run_bind', eager_reveal, pure_bind]
         by_cases hvalue : values chain = table (chain, leaf, forged chain)
         · simp [hvalue, ih, Prod.map]
@@ -118,11 +118,11 @@ theorem decidingSearchResult_reveals_eligible
   | cons chain rest ih =>
       by_cases heligible : ProbeEligible signed forged chain
       · by_cases hvalue : values chain = table (chain, leaf, forged chain)
-        · simp only [decidingSearchResult, if_pos heligible, if_pos hvalue, List.mem_cons] at hmem
+        · simp only [decidingSearchResult, ite_eq_left heligible, ite_eq_left hvalue, List.mem_cons] at hmem
           rcases hmem with hhead | htail
           · exact ⟨chain, heligible, hhead⟩
           · exact ih htail
-        · simp only [decidingSearchResult, if_pos heligible, if_neg hvalue,
+        · simp only [decidingSearchResult, ite_eq_left heligible, ite_eq_right hvalue,
             List.mem_singleton] at hmem
           exact ⟨chain, heligible, hmem⟩
       · simp [decidingSearchResult, heligible] at hmem

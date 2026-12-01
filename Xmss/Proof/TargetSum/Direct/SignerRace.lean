@@ -14,8 +14,6 @@ decodable randomizers it accepts from, `n` all cached randomizers, and `N = 2^12
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.TargetSum
@@ -179,16 +177,18 @@ theorem precomputedSignBoundedAttempts_expectedCost_le (secretKey : Generic.Secr
     (hSW : S ⊆ W) :
     ∀ (attempts : ℕ) (cache : QueryCache HashSpec),
       (∀ randomness ∈ W, DecodableAt secretKey.parameter leafIndex message cache randomness) →
-      ∑' result, Pr[= result | (simulateQ romImpl
+      ∑' result, Pr{let x ← ((simulateQ romImpl
           (Signing.precomputedSignBoundedAttempts attempts secretKey leafIndex message)).run
-            cache] * raceCost S W weight result.1 ≤
+            cache)}[x = result] * raceCost S W weight result.1 ≤
         raceBound S W weight
           (cachedRandomizersAt secretKey.parameter leafIndex message cache).card attempts := by
   intro attempts
   induction attempts with
   | zero =>
       intro cache _
-      simp [Signing.precomputedSignBoundedAttempts, raceCost]
+      simp only [Signing.precomputedSignBoundedAttempts, simulateQ_pure, StateT.run_pure,
+        OracleComp.tsum_prEvent_pure_mul]
+      simp [raceCost]
   | succ attempts ih =>
       intro cache hW
       classical
@@ -201,13 +201,13 @@ theorem precomputedSignBoundedAttempts_expectedCost_le (secretKey : Generic.Secr
           (if randomness ∈ Finset.univ \ cached then
             (1 - TargetSum.acceptanceProbability) * bound else 0)
       have hstep : ∀ randomness,
-          ∑' result, Pr[= result | (simulateQ randomOracle
+          ∑' result, Pr{let x ← ((simulateQ randomOracle
               (Generic.Signing.precomputedSignAttempt secretKey leafIndex message randomness :
                 OracleComp HashSpec (Option Generic.Signature))).run cache >>=
               Signing.precomputedSignBoundedAttemptsContinuation attempts secretKey leafIndex
-                message] * raceCost S W weight result.1 ≤ f randomness := by
+                message)}[x = result] * raceCost S W weight result.1 ≤ f randomness := by
         intro randomness
-        rw [tsum_probOutput_bind_mul]
+        rw [OracleComp.tsum_prEvent_bind_mul]
         by_cases hcachedR : randomness ∈ cached
         · obtain ⟨output, houtput⟩ : ∃ output, cache (CacheView.encodingInput
               secretKey.parameter leafIndex (message, randomness)) = some output := by
@@ -216,11 +216,11 @@ theorem precomputedSignBoundedAttempts_expectedCost_le (secretKey : Generic.Secr
               true_and] at this
             exact Option.ne_none_iff_exists'.mp this
           rw [Signing.precomputedSignAttempt_run_cached secretKey leafIndex message randomness
-            cache output houtput, tsum_probOutput_pure_mul]
+            cache output houtput, OracleComp.tsum_prEvent_pure_mul]
           cases hdecode : Code.decodeDigest (output) with
           | some encoding =>
               simp only [Option.map_some, Signing.precomputedSignBoundedAttemptsContinuation,
-                tsum_probOutput_pure_mul, raceCost, Generic.Signing.precomputedSignWithEncoding]
+                OracleComp.tsum_prEvent_pure_mul, raceCost, Generic.Signing.precomputedSignWithEncoding]
               by_cases hS : randomness ∈ S
               · simp [f, hS]
                 exact le_add_right (le_add_right le_rfl)
@@ -249,11 +249,11 @@ theorem precomputedSignBoundedAttempts_expectedCost_le (secretKey : Generic.Secr
           have hnotW : randomness ∉ W := fun hmem => hcachedR (hWcached hmem)
           have hnotS : randomness ∉ S := fun hmem => hnotW (hSW hmem)
           rw [Signing.precomputedSignAttempt_run_fresh secretKey leafIndex message randomness
-            cache hfresh, tsum_probOutput_map_mul]
+            cache hfresh, OracleComp.tsum_prEvent_map_mul]
           calc
-            _ ≤ ∑' output : Digest, Pr[= output | ($ᵗ Digest)] *
+            _ ≤ ∑' output : Digest, Pr{let x ← ($ᵗ Digest)}[x = output] *
                 (if Code.ValidDigest (output) then 0 else bound) := by
-              refine ENNReal.tsum_le_tsum fun output => mul_le_mul' le_rfl ?_
+              refine tsum_le_tsum fun output => mul_le_mul' le_rfl ?_
               cases hdecode : Code.decodeDigest (output) with
               | some encoding =>
                   have hvalid : Code.ValidDigest (output) := ⟨encoding, hdecode⟩
@@ -265,26 +265,27 @@ theorem precomputedSignBoundedAttempts_expectedCost_le (secretKey : Generic.Secr
                     rw [hencoding] at hdecode
                     simp at hdecode
                   simp only [Option.map_none, Signing.precomputedSignBoundedAttemptsContinuation,
-                    if_neg hinvalid]
+                    ite_eq_right hinvalid]
                   refine (ih _ fun other hother =>
                     (hW other hother).mono _ _ _ (QueryCache.le_cacheQuery _ hfresh)).trans (le_of_eq ?_)
                   rw [cachedRandomizersAt_cacheQuery, Finset.card_insert_of_notMem hcachedR,
                     raceBound_succ_cached]
-            _ = Pr[fun output : Digest => ¬ Code.ValidDigest (output) |
-                  $ᵗ Digest] * bound := by
-              rw [probEvent_eq_tsum_ite, ← ENNReal.tsum_mul_right]
+            _ = Pr{let output ← $ᵗ Digest}[¬ Code.ValidDigest (output)] * bound := by
+              rw [OracleComp.prEvent_eq_tsum_ite, ← ENNReal.tsum_mul_right]
               refine tsum_congr fun output => ?_
-              by_cases hvalid : Code.ValidDigest (output) <;> simp [hvalid]
+              by_cases hvalid : Code.ValidDigest (output) <;>
+                simp only [hvalid, not_true_eq_false, not_false_eq_true, ↓reduceIte, mul_zero,
+                  zero_mul]
             _ = f randomness := by
               rw [Code.probEvent_invalidDigest_uniformHashOutput]
               simp [f, hnotS, hnotW, hcachedR, code_acceptanceProbability]
-      rw [Signing.precomputedSignBoundedAttempts_run_succ_eq, tsum_probOutput_bind_mul]
+      rw [Signing.precomputedSignBoundedAttempts_run_succ_eq, OracleComp.tsum_prEvent_bind_mul]
       have hcard : (Fintype.card Randomness : ℝ≥0∞) = ((2 ^ digestBits : ℕ) : ℝ≥0∞) := by
         rw [card_randomness]
       calc
         _ ≤ ∑' randomness : Randomness, (Fintype.card Randomness : ℝ≥0∞)⁻¹ * f randomness := by
-          refine ENNReal.tsum_le_tsum fun randomness => ?_
-          rw [probOutput_uniformSample]
+          refine tsum_le_tsum fun randomness => ?_
+          rw [SampleableType.prEvent_uniformSample_eq_singleton]
           exact mul_le_mul' le_rfl (hstep randomness)
         _ = (Fintype.card Randomness : ℝ≥0∞)⁻¹ *
             ((S.card : ℝ≥0∞) + weight * ((W \ S).card : ℝ≥0∞) +

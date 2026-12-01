@@ -10,8 +10,6 @@ variable [Code]
 
 open DeterministicSigning
 
-set_option backward.isDefEq.respectTransparency false
-
 variable {Request Answer : Type} [DecidableEq Request]
 
 omit [Code] in
@@ -40,7 +38,34 @@ theorem keeps_bind_of_resolves {α β : Type} {known : QueryCache HashSpec}
 def runSigning {α : Type} (sign : Request → OracleComp HashSpec Answer)
     (computation : OracleComp (OracleWorld + (Request →ₒ Answer)) α) : OracleComp OracleWorld α :=
   simulateQ ((QueryImpl.ofLift OracleWorld (OracleComp OracleWorld)) +
-    (fun request => (liftM (sign request) : OracleComp OracleWorld Answer))) computation
+    (⟨fun request => (liftM (sign request) : OracleComp OracleWorld Answer)⟩ :
+      QueryImpl (Request →ₒ Answer) (OracleComp OracleWorld))) computation
+
+omit [Code] [DecidableEq Request] in
+theorem runSigning_pure {α : Type} (sign : Request → OracleComp HashSpec Answer) (value : α) :
+    runSigning sign (pure value : OracleComp (OracleWorld + (Request →ₒ Answer)) α) =
+      pure value := by
+  simp [runSigning]
+
+omit [Code] [DecidableEq Request] in
+theorem runSigning_query_inl {α : Type} (sign : Request → OracleComp HashSpec Answer)
+    (input : OracleWorld.Domain)
+    (next : OracleWorld.Range input → OracleComp (OracleWorld + (Request →ₒ Answer)) α) :
+    runSigning sign
+        (liftM (OracleSpec.query (spec := OracleWorld + (Request →ₒ Answer)) (.inl input)) >>=
+          next) =
+      liftM (OracleWorld.query input) >>= fun answer => runSigning sign (next answer) := by
+  simp [runSigning]
+
+omit [Code] [DecidableEq Request] in
+theorem runSigning_query_inr {α : Type} (sign : Request → OracleComp HashSpec Answer)
+    (input : Request) (next : Answer → OracleComp (OracleWorld + (Request →ₒ Answer)) α) :
+    runSigning sign
+        (liftM (OracleSpec.query (spec := OracleWorld + (Request →ₒ Answer)) (.inr input)) >>=
+          next) =
+      (liftM (sign input) : OracleComp OracleWorld Answer) >>=
+        fun answer => runSigning sign (next answer) := by
+  simp [runSigning]
 
 omit [Code] in
 theorem erases_memoize {α : Type} (known : QueryCache HashSpec)
@@ -52,13 +77,13 @@ theorem erases_memoize {α : Type} (known : QueryCache HashSpec)
     Erases (worldKnown known) (runSigning sign computation)
       (runSigning sign (memoize computation cache)) := by
   induction computation using OracleComp.inductionOn generalizing cache with
-  | pure value => exact .pure value
+  | pure value =>
+      rw [memoize_pure, runSigning_pure]
+      exact .pure value
   | query_bind input next ih =>
       cases input with
       | inl input =>
-          rw [memoize_base]
-          change Erases _ (liftM (OracleWorld.query input) >>= fun answer => runSigning sign (next answer))
-            (liftM (OracleWorld.query input) >>= fun answer => runSigning sign (memoize (next answer) cache))
+          rw [memoize_base, runSigning_query_inl, runSigning_query_inl]
           exact .query input _ _ (fun answer => ih answer cache hcache)
       | inr input =>
           rw [memoize_request]
@@ -66,15 +91,11 @@ theorem erases_memoize {α : Type} (known : QueryCache HashSpec)
           | some answer =>
               have ha := hcache input answer hc
               subst answer
-              change Erases _ ((liftM (sign input) : OracleComp OracleWorld Answer) >>=
-                fun answer => runSigning sign (next answer)) _
+              rw [runSigning_query_inr]
               exact (erases_pure_of_resolves (hknown input)).lift_hash.bind_known _ _
                 (ih (replies input) cache hcache)
           | none =>
-              change Erases _ ((liftM (sign input) : OracleComp OracleWorld Answer) >>=
-                fun answer => runSigning sign (next answer))
-                  (liftM (sign input) >>= fun answer => runSigning sign
-                    (memoize (next answer) (cache.cacheQuery input answer)))
+              rw [runSigning_query_inr, runSigning_query_inr]
               apply keeps_bind_of_resolves (hknown input)
               apply ih
               intro request answer hanswer

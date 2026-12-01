@@ -13,13 +13,11 @@ open Xmss.Generic
 namespace Xmss.TargetSum.Direct
 
 theorem prehit_add_secondLane_add_seed_le_sourceSecondaryLoss_add_fresh (adversary : Adversary)
-    (hprehit : Pr[WinningEncodingPrehitOccurs | cappedDetailedGameWithEncodingTrace adversary] ≤
+    (hprehit : Pr{let x ← cappedDetailedGameWithEncodingTrace adversary}[WinningEncodingPrehitOccurs x] ≤
       prehitRate * Direct.expectedDirectEncodingQueries adversary) :
-    Pr[WinningEncodingPrehitOccurs | cappedDetailedGameWithEncodingTrace adversary] +
-      Pr[fun execution : GameOutcome × QueryCache HashSpec =>
-        execution.1.won = true ∧ ¬ OutcomeBadEventOccurs execution.2 execution.1 .encoding ∧
-          ¬ Deciding.DecidingChainValueRevealed execution.2 execution.1 |
-        detailedGameWithCache precomputedScheme adversary] +
+    Pr{let x ← cappedDetailedGameWithEncodingTrace adversary}[WinningEncodingPrehitOccurs x] +
+      Pr{let execution ← detailedGameWithCache precomputedScheme adversary}[execution.1.won = true ∧ ¬ OutcomeBadEventOccurs execution.2 execution.1 .encoding ∧
+          ¬ Deciding.DecidingChainValueRevealed execution.2 execution.1] +
       expectedDirectSeedQueries adversary / ((2 ^ 256 : Nat) : ℝ≥0∞) ≤
         sourceSecondaryLoss adversary + Deciding.forgedEncodingFreshProbability adversary *
           (TargetSum.acceptanceProbability * ((48 : ℝ≥0∞) / ((2 ^ digestBits : Nat) : ℝ≥0∞))) := by

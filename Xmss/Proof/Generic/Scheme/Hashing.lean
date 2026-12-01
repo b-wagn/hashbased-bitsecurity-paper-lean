@@ -90,7 +90,7 @@ def keygenHashInput (parameter : PublicParameter) (domain : KeygenDomain)
 
 /-! ## Hash routines -/
 
-open Hashing Wots Merkle Verify Keygen Signing
+open Xmss.Generic.Hashing Xmss.Generic.Wots Xmss.Generic.Merkle Xmss.Generic.Verify Xmss.Generic.Keygen Xmss.Generic.Signing
 
 /-- `m || rho`. -/
 def Hashing.encodingPayload (message : Message) (randomness : Randomness) : HashInput :=

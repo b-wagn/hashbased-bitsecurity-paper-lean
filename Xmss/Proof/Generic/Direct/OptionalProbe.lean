@@ -94,11 +94,10 @@ theorem sampledProbe_hazards_eq_probability
     (choose : ProgrammedGlobalChainKeygenView → α → Digest → ProbeChoice)
     (hzero : ∀ before ∈ support (coupledFirstLaneProgram body), hazardCount before.2.2 = 0) :
     TargetSum.Deciding.expectedCoupledHazards 1 (sampledProbeExecution body choose) =
-      Pr[fun sample => (choose sample.1.1.1 sample.1.2.1 sample.2).isSome |
-        sampledPrefixProgram body] := by
+      Pr{let sample ← sampledPrefixProgram body}[(choose sample.1.1.1 sample.1.2.1 sample.2).isSome] := by
   classical
   unfold TargetSum.Deciding.expectedCoupledHazards
-  rw [coupled_sampledProbe_eq, tsum_probOutput_map_mul, probEvent_eq_tsum_ite]
+  rw [coupled_sampledProbe_eq, OracleComp.tsum_prEvent_map_mul, OracleComp.prEvent_eq_tsum_ite]
   apply tsum_congr
   intro sample
   by_cases hsample : sample ∈ support (sampledPrefixProgram body)
@@ -106,7 +105,7 @@ theorem sampledProbe_hazards_eq_probability
     simp only [appendSampledProbe, hazardCount_append, hzero _ hprefix, zero_add]
     cases hchoice : choose sample.1.1.1 sample.1.2.1 sample.2 <;>
       simp [probeTrace, hazardCount]
-  · rw [probOutput_eq_zero_of_not_mem_support hsample]
+  · rw [prEvent_eq_zero_of_not_mem_support _ hsample]
     split_ifs <;> simp
 
 theorem probeTrace_hidden_hit (base : GlobalChainValueIndex → Digest)
@@ -136,23 +135,19 @@ theorem sampledProbe_hit_probability_le
     (body : ProgrammedGlobalChainKeygenView → OracleComp GlobalFirstLaneWorld α)
     (choose : ProgrammedGlobalChainKeygenView → α → Digest → ProbeChoice)
     (hzero : ∀ before ∈ support (coupledFirstLaneProgram body), hazardCount before.2.2 = 0) :
-    Pr[SampledProbeHit choose | sampledPrefixProgram body] ≤
+    Pr{let x ← sampledPrefixProgram body}[(SampledProbeHit choose) x] ≤
       ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹ *
-        Pr[fun sample => (choose sample.1.1.1 sample.1.2.1 sample.2).isSome |
-          sampledPrefixProgram body] := by
+        Pr{let sample ← sampledPrefixProgram body}[(choose sample.1.1.1 sample.1.2.1 sample.2).isSome] := by
   classical
   calc
-    _ ≤ Pr[fun result => CombinedHit result.1.2 (enforceHazardTrace 1 result.2.2) |
-        coupledFirstLaneProgram (sampledProbeExecution body choose)] := by
-      rw [coupled_sampledProbe_eq, probEvent_map]
-      apply probEvent_mono
-      intro sample hsample hhit
+    _ ≤ Pr{let result ← coupledFirstLaneProgram (sampledProbeExecution body choose)}[CombinedHit result.1.2 (enforceHazardTrace 1 result.2.2)] := by
+      rw [coupled_sampledProbe_eq, prEvent_map]
+      refine prEvent_mono_of_support _ _ _ fun sample hsample hhit => ?_
       obtain ⟨index, target, hchoice, hvalue, hhidden⟩ := hhit
       have hbefore := sampledPrefixProgram_support_prefix body sample hsample
       have hcount : hazardCount (appendSampledProbe choose sample).2.2 ≤ 1 := by
         simp [appendSampledProbe, hchoice, hazardCount_append, hzero _ hbefore,
           probeTrace, hazardCount]
-      dsimp only [Function.comp_apply]
       rw [enforceHazardTrace_eq_self_of_count_le _ _ hcount]
       change CombinedHit sample.1.1.2
         (sample.1.2.2 ++ probeTrace (choose sample.1.1.1 sample.1.2.1 sample.2))
@@ -168,16 +163,15 @@ theorem zeroHash_public_prefix_hazards (adversary : Adversary)
     (before : CoupledPrefixResult)
     (hbefore : before ∈ support (coupledFirstLaneProgram (publicPrefixExecution adversary))) :
     hazardCount before.2.2 = 0 := by
-  have hprob : Pr[fun result : CoupledPrefixResult => hazardCount result.2.2 ≠ 0 |
-      coupledFirstLaneProgram (publicPrefixExecution adversary)] = 0 := by
+  have hprob : Pr{let result ← coupledFirstLaneProgram (publicPrefixExecution adversary)}[hazardCount result.2.2 ≠ 0] = 0 := by
     apply le_antisymm _ zero_le
     calc
-      _ ≤ Pr[fun _ : SourcePrefixResult => False | sourcePrefixProgram adversary] := by
-        apply probEvent_le_of_relTriple (relTriple_symm (zeroHash_prefix_coupling adversary hzero))
+      _ ≤ Pr{let _ ← sourcePrefixProgram adversary}[False] := by
+        apply prEvent_le_of_relTriple (relTriple_symm (zeroHash_prefix_coupling adversary hzero))
         intro right left hrel hbad
         exact hbad hrel.hazards
       _ = 0 := by simp
-  exact Classical.not_not.mp (probEvent_eq_zero_iff.mp hprob before hbefore)
+  exact Classical.not_not.mp ((OracleComp.prEvent_eq_zero_iff _ _).mp hprob before hbefore)
 
 noncomputable def sourceSampledPrefixProgram (adversary : Adversary) :
     ProbComp (SourcePrefixResult × Digest) := do
@@ -207,13 +201,12 @@ theorem zeroHash_sampled_probe_probability_le (adversary : Adversary)
       right ∈ support (sampledPrefixProgram (publicPrefixExecution adversary)) →
       ZeroHashPrefixRelation left.1 right.1 → left.2 = right.2 →
       event left → SampledProbeHit choose right) :
-    Pr[event | sourceSampledPrefixProgram adversary] ≤
+    Pr{let x ← sourceSampledPrefixProgram adversary}[event x] ≤
       ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹ *
-        Pr[fun sample => (choose sample.1.1.1 sample.1.2.1 sample.2).isSome |
-          sampledPrefixProgram (publicPrefixExecution adversary)] := by
+        Pr{let sample ← sampledPrefixProgram (publicPrefixExecution adversary)}[(choose sample.1.1.1 sample.1.2.1 sample.2).isSome] := by
   calc
-    _ ≤ Pr[SampledProbeHit choose | sampledPrefixProgram (publicPrefixExecution adversary)] := by
-      apply probEvent_le_of_relTriple (relTriple_with_support
+    _ ≤ Pr{let x ← sampledPrefixProgram (publicPrefixExecution adversary)}[(SampledProbeHit choose) x] := by
+      apply prEvent_le_of_relTriple (relTriple_with_support
         (zeroHash_sampled_prefix_coupling adversary hzero))
       exact fun left right hrel => himp left right hrel.2.2 hrel.1.1 hrel.1.2
     _ ≤ _ := sampledProbe_hit_probability_le _ choose

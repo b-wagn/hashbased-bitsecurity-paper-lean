@@ -8,14 +8,12 @@ deciding-chain proof, retaining the ordinary direct-query budget. -/
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.TargetSum.EUFCMA
 open Xmss.EUFCMA
 
-open Hashing Wots Merkle Verify Keygen Signing CappedExecution Deciding
+open Hashing Wots Merkle Verify Xmss.TargetSum.Keygen Xmss.Generic.Keygen Xmss.TargetSum.Signing Xmss.Generic.Signing CappedExecution Deciding
 
 def SourcePrefixFreshAccepted (key : CappedExecution.ProgrammedGlobalChainKeygenView)
     (result : Forgery × CappedExecution.SourceExactTracedState) : Prop :=
@@ -27,7 +25,7 @@ theorem sourcePrefix_freshAccepted_probability_le (adversary : Adversary)
     (key : CappedExecution.ProgrammedGlobalChainKeygenView)
     (hkey : key ∈ support CappedExecution.trajectoryProgrammedGlobalChainKeygen)
     (D : ℕ) (hD : Direct.IsDirectQueryBound adversary D) :
-    Pr[SourcePrefixFreshAccepted key | Deciding.sourcePrefixExecution adversary key] ≤
+    Pr{let x ← Deciding.sourcePrefixExecution adversary key}[(SourcePrefixFreshAccepted key) x] ≤
       TargetSum.acceptanceProbability * (D : ℝ≥0∞) := by
   have hbound := probEvent_freshAccepted_le_direct_budget key.publicKey
     (Keygen.materializePrecomputation key.cache key.secretKey) (adversary.main key.publicKey) key.cache
@@ -38,10 +36,8 @@ theorem sourcePrefix_freshAccepted_probability_le (adversary : Adversary)
   rw [Keygen.materializePrecomputation_parameter] at hbound
   rw [← CappedExecution.cappedBothTracedMappedAdversaryImpl_actionProjection key.publicKey
     (Keygen.materializePrecomputation key.cache key.secretKey)
-    (adversary.main key.publicKey) ((key.cache, []), []) [], probEvent_map] at hbound
-  apply le_trans _ hbound
-  apply probEvent_mono''
-  rintro result ⟨hfresh, encoding, hdecode⟩
+    (adversary.main key.publicKey) ((key.cache, []), []) [], prEvent_map] at hbound
+  refine le_trans (prEvent_mono _ _ _ fun result ⟨hfresh, encoding, hdecode⟩ => ?_) hbound
   exact hasFreshAcceptedEncoding_of_decode key.secretKey.parameter
     (result.2.1.1.1, result.2.2) result.1 encoding hfresh hdecode
 

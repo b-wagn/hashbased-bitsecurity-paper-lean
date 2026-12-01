@@ -9,7 +9,7 @@ open OracleComp OracleSpec
 
 namespace Xmss.Generic.CacheReplay
 
-open Hashing
+open Xmss.Generic.Hashing
 
 variable [Code]
 
@@ -17,7 +17,7 @@ def answer (cache : QueryCache HashSpec) (input : HashInput) : Digest :=
   (cache input).getD 0
 
 def answerFn (cache : QueryCache HashSpec) : QueryImpl HashSpec Id :=
-  fun input => answer cache input
+  ⟨fun input => answer cache input⟩
 
 omit [Code] in
 @[simp]
@@ -30,8 +30,7 @@ omit [Code] in
 theorem eval_oracleHash (cache : QueryCache HashSpec) (input : HashInput) :
     evalWithAnswerFn (answerFn cache)
       (Hashing.oracleHash input : OracleComp HashSpec Digest) = answer cache input := by
-  simpa [Hashing.oracleHash, answerFn] using
-    evalWithAnswerFn_query (answerFn cache) input
+  simp [Hashing.oracleHash, answerFn]
 
 @[simp]
 theorem eval_tweakableHash (cache : QueryCache HashSpec)

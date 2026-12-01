@@ -11,7 +11,6 @@ when the signer is charged. -/
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 1000
 
 namespace Xmss.Checksum.Attack
@@ -91,7 +90,7 @@ theorem signingOracleCounted_zero_run {Key : Type}
     WriterT.run_bind, WriterT.run_monadLift, Modes.run_run_liftM, WriterT.run_pure,
     WriterT.run_tell, AddWriterT.run_addTell, pure_bind, bind_map_left, map_bind,
     map_pure, mul_one, one_mul, add_zero]
-  rfl
+  simp only [List.empty_eq, List.nil_append, List.append_nil, bind_pure_comp]
 
 theorem oneRequestMain_counted_zero {Key : Type}
     (scheme : EpochBasedSignature OracleWorld PublicKey Key Message Generic.Signature lifetime)
@@ -127,7 +126,7 @@ theorem oneRequest_counted_support_bound
   unfold SUFCMA.gameCounted at hresult
   cases signer
   · -- The signer's hash calls are not charged.
-    simp only [costIf, Bool.false_eq_true, if_false, Modes.charge_zero] at hresult
+    simp only [costIf, Bool.false_eq_true, ite_false, Modes.charge_zero] at hresult
     have hmain := fun (secretKey : Generic.Seeded.SecretKey) =>
       oneRequestMain_counted_zero Generic.xmss secretKey (if requests then 1 else 0) finish Generic.Attack.mutationChoice
     simp only [show (oneRequestSufCmaAdversary finish).main =
@@ -138,7 +137,7 @@ theorem oneRequest_counted_support_bound
     have htoAdd : Multiplicative.toAdd (Multiplicative.ofAdd (if requests then 1 else 0)) =
         (if requests then 1 else 0) := rfl
     cases requests <;> simp
-  · simp only [costIf, Bool.false_eq_true, if_false, if_true, Modes.charge_zero] at hresult
+  · simp only [costIf, Bool.false_eq_true, ite_false, ite_true, Modes.charge_zero] at hresult
     have hmain := fun (secretKey : Generic.Seeded.SecretKey) =>
       oneRequestMain_counted Generic.xmss secretKey (if requests then 1 else 0) finish Generic.Attack.mutationChoice
     simp only [show (oneRequestSufCmaAdversary finish).main =
@@ -151,7 +150,7 @@ theorem oneRequest_counted_support_bound
     simp only [signingAttemptLimit] at hsignBound
     have htoAdd : Multiplicative.toAdd (Multiplicative.ofAdd ((if requests then 1 else 0) + signed.2)) =
         (if requests then 1 else 0) + signed.2 := rfl
-    simp only [htoAdd, zero_add, add_zero, if_true]
+    simp only [htoAdd, zero_add, add_zero, ite_true]
     omega
 
 end Xmss.Checksum.Attack

@@ -16,8 +16,6 @@ open OracleComp OracleSpec
 
 namespace SlhDsaSecurity.Extraction.HypertreeChain
 
-set_option backward.isDefEq.respectTransparency false
-
 variable [HasQuery HashSpec Id]
 
 /-- The honest root of the subtree at `(layer, tree)` under the genuine seeds. -/

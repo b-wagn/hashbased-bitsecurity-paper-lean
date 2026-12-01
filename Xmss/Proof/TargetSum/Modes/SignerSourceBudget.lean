@@ -8,14 +8,12 @@ first-lane coupling. -/
 
 open OracleComp OracleSpec
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.TargetSum.Modes
 open Xmss.Modes
 
-open Seeded DeterministicSigning CappedExecution
+open Xmss.TargetSum.Seeded Xmss.Generic.Seeded DeterministicSigning CappedExecution
 
 theorem simulate_withRequestLog_forget {α σ : Type}
     (implementation : QueryImpl (OracleWorld + SigningSpec) (StateT σ ProbComp))
@@ -77,9 +75,8 @@ theorem signer_countedSourceBudget_after_trajectory
       (DeterministicSigning.memoize (adversary.main key.publicKey) ∅) (CountedSourceState.initial key.cache) := by
   apply signer_countedSourceBudget_after_keygen adversary q hsmall hbound
     (Keygen.materializeCachedKeyResult key.keyResult)
-  apply (mem_support_iff_of_evalDist_eq
-    CappedExecution.evalDist_materializedTrajectoryGlobalChainKeygen_eq_cappedKeygen _).mp
-  rw [support_map]
+  rw [← OracleComp.support_eq_of_evalDistEq
+    CappedExecution.evalDistEq_materializedTrajectoryGlobalChainKeygen_cappedKeygen, support_map]
   exact ⟨key, hkey, rfl⟩
 
 /-- info: 'Xmss.TargetSum.Modes.signer_countedSource_bound_after_keygen' depends on axioms: [propext, Classical.choice, Quot.sound] -/

@@ -85,9 +85,9 @@ theorem chainHash_run_cached (parameter : PublicParameter) (leafIndex : LeafInde
     (output : Digest) (hcached : cache (CacheView.chainInput parameter leafIndex chain step value) = some output) :
     (simulateQ randomOracle (Generic.Hashing.chainHash parameter leafIndex chain step value :
       OracleComp HashSpec Digest)).run cache = pure (output, cache) := by
-  change (fun result : Digest × QueryCache HashSpec => (result.1, result.2)) <$>
-    (randomOracle (CacheView.chainInput parameter leafIndex chain step value)).run cache = _
-  rw [QueryImpl.withCaching_run_some _ hcached, map_pure]
+  rw [Generic.Hashing.chainHash, Generic.Hashing.tweakableHash, Generic.Hashing.oracleHash,
+    simulateQ_HasQuery_query]
+  exact QueryImpl.withCaching_run_some _ hcached
 
 theorem advanceSignatureChain_run
     (keyResult : (PublicKey × Generic.SecretKey) × QueryCache HashSpec)
@@ -117,7 +117,7 @@ theorem advanceSignatureChain_run
     unfold CacheView.chainStep
     have hposition : (encoding transfer.2.1).val < chainLength - 1 :=
       (successorStep encoding ⟨transfer.2.1, transfer.2.2.1⟩).isLt
-    rw [dif_pos hposition]
+    rw [dite_eq_left hposition]
     exact (CacheView.digestAt_eq_of_cache_eq_some hcached).symm
   rw [houtput]
 

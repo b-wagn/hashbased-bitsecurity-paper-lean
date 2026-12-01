@@ -6,8 +6,6 @@ namespace Xmss.Generic.Seeded
 
 variable [Code]
 
-set_option backward.isDefEq.respectTransparency false
-
 variable (J R : Type) [Fintype J]
 
 noncomputable def finTableEquiv : (Fin (Fintype.card J) → R) ≃ (J → R) where
@@ -46,22 +44,26 @@ noncomputable def queryTable (inputs : J → D) : OracleComp (D →ₒ R) (J →
 variable [SampleableType R] [Fintype R] [SampleableType (J → R)]
 
 omit [Code] in
-theorem evalDist_queryTable_fresh (inputs : J → D) (hinj : Function.Injective inputs)
+theorem evalDistEq_queryTable_fresh (inputs : J → D) (hinj : Function.Injective inputs)
     (cache : QueryCache (D →ₒ R)) (hfresh : ∀ j, cache (inputs j) = none) :
-    𝒟[(simulateQ randomOracle (queryTable inputs)).run cache] =
-      𝒟[(fun outputs => (outputs, cacheTable cache inputs outputs)) <$> ($ᵗ (J → R))] := by
+    (simulateQ randomOracle (queryTable inputs)).run cache =ᵈ
+      (fun outputs => (outputs, cacheTable cache inputs outputs)) <$> ($ᵗ (J → R)) := by
   classical
   rw [queryTable, simulateQ_map, StateT.run_map,
     run_sequenceFin_fresh (fun i => inputs ((Fintype.equivFin J).symm i))
       (fun _ _ h => (Fintype.equivFin J).symm.injective (hinj h)) cache (fun _ => hfresh _)]
   simp only [bind_pure_comp, Functor.map_map]
-  rw [evalDist_map, evalDist_sequenceFin_uniform]
-  have htable := evalDist_map_bijective_uniform_cross
-    (α := Fin (Fintype.card J) → R) (β := J → R) (finTableEquiv J R) (finTableEquiv J R).bijective
-  rw [evalDist_map, ← htable]
-  simp only [evalDist_map, Functor.map_map]
-  congr 1
-  funext outputs
-  simp only [cacheTable, Equiv.symm_apply_apply]
+  calc _ = (fun outputs => (outputs, cacheTable cache inputs outputs)) <$>
+        (finTableEquiv J R <$> sequenceFin fun _ => ($ᵗ R : ProbComp R)) := by
+          rw [Functor.map_map]
+          congr 1
+          funext outputs
+          simp only [cacheTable, Equiv.symm_apply_apply]
+    _ =ᵈ (fun outputs => (outputs, cacheTable cache inputs outputs)) <$>
+        (finTableEquiv J R <$> ($ᵗ (Fin (Fintype.card J) → R) : ProbComp _)) :=
+          ((evalDistEq_sequenceFin_uniform _).map _).map _
+    _ =ᵈ _ :=
+          (SampleableType.map_uniformSample_evalDistEq_of_bijective
+            (finTableEquiv J R).bijective).map _
 
 end Xmss.Generic.Seeded

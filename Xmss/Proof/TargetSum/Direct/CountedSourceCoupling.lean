@@ -8,13 +8,11 @@ retains the actual supported continuation budget, including the random signer co
 open OracleComp OracleSpec
 open OracleComp.ProgramLogic.Relational
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.TargetSum.CappedExecution
 
-open Seeded FirstLaneOracleSimulation
+open Xmss.TargetSum.Seeded Xmss.Generic.Seeded FirstLaneOracleSimulation
 
 theorem phaseCountsImpl_direct_eq
     (signing : SignRequest → OracleComp OracleWorld (Option Generic.Signature))
@@ -52,12 +50,10 @@ theorem relTriple_countedSource_source_action
         (counted.1, counted.2.toSource) = source ∧
         counted ∈ support ((countedSourceImpl secretKey input).run state)) := by
   classical
-  letI : DecidableEq ((OracleWorld + SigningSpec).Range input × CappedExecution.SourceExactTracedState) :=
-    Classical.decEq _
-  have hmap : evalDist (Prod.map id CountedSourceState.toSource <$>
-      (countedSourceImpl secretKey input).run state) = evalDist
-        (id <$> (CappedExecution.cappedBothTracedMappedAdversaryImpl publicKey secretKey input).run
-          state.toSource) := by
+  have hmap : Prod.map id CountedSourceState.toSource <$>
+      (countedSourceImpl secretKey input).run state =ᵈ
+        id <$> (CappedExecution.cappedBothTracedMappedAdversaryImpl publicKey secretKey input).run
+          state.toSource := by
     rw [id_map, countedSourceImpl_source_projection]
   apply relTriple_post_mono
     (relTriple_of_evalDist_map_eq_with_support_general _ _

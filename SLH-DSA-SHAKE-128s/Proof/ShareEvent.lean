@@ -24,7 +24,7 @@ open Security CanonicalGraph ShareGame ShareCouple ShareInv
 
 theorem realView_eq_unionCache (setup : Setup) (state : St) :
     realView setup state = RedrawCell.unionCache setup.publicSeed setup.table (merged setup state) := by
-  funext input
+  ext input : 1
   rw [RedrawCell.unionCache, RedrawCell.openCache_total]
   rfl
 
@@ -138,6 +138,7 @@ theorem realView_eq_visible (setup : Setup) (p : St × Bool) (hinv : Inv setup p
     rw [hflag] at this
     cases this
   unfold visible
+  dsimp only
   cases hwarm : setup.warm input with
   | some answer =>
     rw [realView_of_warm setup p.1 input answer hwarm]
@@ -150,10 +151,10 @@ theorem realView_eq_visible (setup : Setup) (p : St × Bool) (hinv : Inv setup p
       exact absurd (Or.inl (ShareUntilBad.sens_of_closed setup p.1.served input answer hwarm hopen))
         hnot
   | none =>
-    rw [realView_of_not_warm setup p.1 input hwarm, merged]
+    rw [realView_of_not_warm setup p.1 input hwarm, merged_apply]
     have hprf : ¬ IsPrfInput setup input := fun h =>
       hnot (Or.inr (ShareUntilBad.prfClass_of_isPrfInput setup input h))
-    rw [if_neg hprf]
+    rw [ite_eq_right hprf]
     cases hopen : openAt setup p.1.served input with
     | none => rfl
     | some b =>
@@ -166,16 +167,16 @@ theorem realView_eq_visible (setup : Setup) (p : St × Bool) (hinv : Inv setup p
 /-- The flattened verifier at a hash input. -/
 noncomputable def realHashImpl :
     QueryImpl HashSpec (StateT SharePresent.VerifyState ProbComp) :=
-  fun input => SharePresent.realWorldImpl (Sum.inr input)
+  ⟨fun input => SharePresent.realWorldImpl (Sum.inr input)⟩
 
 /-- The flattened verifier at a coin. -/
 noncomputable def realCoinImpl :
     QueryImpl unifSpec (StateT SharePresent.VerifyState ProbComp) :=
-  fun coin => SharePresent.realWorldImpl (Sum.inl coin)
+  ⟨fun coin => SharePresent.realWorldImpl (Sum.inl coin)⟩
 
 theorem realWorldImpl_eq_add :
     SharePresent.realWorldImpl = realCoinImpl + realHashImpl := by
-  funext queried
+  ext queried : 1
   rcases queried with coin | input <;> rfl
 
 theorem realHashImpl_run (input : Bytes) (state : SharePresent.VerifyState) :

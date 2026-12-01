@@ -101,7 +101,7 @@ theorem card_validRandomizers_le_ncard_validEntries (message : Message) :
   refine Set.ncard_le_ncard_of_injOn (fun randomness => (message, randomness)) ?_ ?_
   · intro randomness hrandomness
     simp only [validRandomizers, Finset.coe_filter, Finset.mem_univ, true_and,
-      Set.mem_setOf_eq] at hrandomness
+      Set.mem_ofPred_eq] at hrandomness
     exact mem_validEntries.mpr hrandomness
   · intro left _ right _ heq
     exact congrArg Prod.snd heq
@@ -114,7 +114,7 @@ theorem card_cachedRandomizersAt_le_ncard_entries (message : Message) :
   refine Set.ncard_le_ncard_of_injOn (fun randomness => (message, randomness)) ?_ ?_
   · intro randomness hrandomness
     simp only [cachedRandomizersAt, Finset.coe_filter, Finset.mem_univ, true_and,
-      Set.mem_setOf_eq] at hrandomness
+      Set.mem_ofPred_eq] at hrandomness
     exact mem_entries.mpr hrandomness
   · intro left _ right _ heq
     exact congrArg Prod.snd heq
@@ -218,9 +218,9 @@ theorem validEntries_cacheQuery :
     have hnot : entry ∉ validEntries parameter cache leafIndex := fun hmem =>
       fresh_not_mem_entries entry hfresh (validEntries_subset_entries hmem)
     by_cases hvalid : Code.ValidDigest (output)
-    · simp only [hvalid, if_true, Set.mem_insert_iff, true_or, iff_true]
+    · simp only [hvalid, ite_true, Set.mem_insert_iff, true_or, iff_true]
       exact mem_validEntries.mpr ⟨output, cacheQuery_input_self (parameter := parameter) (leafIndex := leafIndex) entry output cache, hvalid⟩
-    · simp only [hvalid, if_false, hnot, iff_false]
+    · simp only [hvalid, ite_false, hnot, iff_false]
       rw [mem_validEntries]
       rintro ⟨found, hfound, hfoundValid⟩
       rw [cacheQuery_input_self (parameter := parameter) (leafIndex := leafIndex) entry output cache, Option.some.injEq] at hfound

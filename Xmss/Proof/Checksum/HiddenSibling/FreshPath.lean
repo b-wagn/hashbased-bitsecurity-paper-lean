@@ -89,7 +89,7 @@ theorem sum_firstMessageDifference_digit_ge (signed : Fin messageDigits → Digi
       intro digest _
       by_cases h : messageDigit digest 0 = signed 0
       · simp [h]
-      · rw [if_neg h, firstMessageDifference_eq_zero signed (messageDigit digest) (Ne.symm h)]
+      · rw [ite_eq_right h, firstMessageDifference_eq_zero signed (messageDigit digest) (Ne.symm h)]
 
 private theorem sum_remaining_le {α : Type} [Fintype α] (f : α → ℕ)
     (hf : ∀ a, f a ≤ 48) (lower upper : ℕ)

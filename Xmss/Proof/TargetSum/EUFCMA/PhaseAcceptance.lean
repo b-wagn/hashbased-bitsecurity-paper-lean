@@ -15,7 +15,7 @@ set_option backward.isDefEq.respectTransparency false
 namespace Xmss.TargetSum.EUFCMA
 open Xmss.EUFCMA
 
-open Hashing Wots Merkle Verify Keygen Signing Generic.CappedExecution Deciding
+open Hashing Wots Merkle Verify Xmss.TargetSum.Keygen Signing Generic.CappedExecution Deciding
 
 def HasFreshAcceptedEncodingInLog (parameter : PublicParameter) (cache : QueryCache HashSpec)
     (log : QueryLog Generic.SigningSpec) : Prop :=
@@ -85,8 +85,7 @@ theorem expected_directEncoding_forget_trace (publicKey : PublicKey) (secretKey 
 theorem freshAccepted_adversaryPhase_le_expectedDirect (adversary : Generic.Adversary)
     (publicKey : PublicKey) (secretKey : Generic.SecretKey) (cache : QueryCache HashSpec)
     (hempty : ∀ leaf payload, cache (Generic.CacheView.encodingInput secretKey.parameter leaf payload) = none) :
-    Pr[fun result => HasFreshAcceptedEncodingInLog secretKey.parameter result.2 result.1.2 |
-      (simulateQ Generic.romImpl (Generic.Deciding.adversaryPhase adversary publicKey secretKey)).run cache] ≤
+    Pr{let result ← (simulateQ Generic.romImpl (Generic.Deciding.adversaryPhase adversary publicKey secretKey)).run cache}[HasFreshAcceptedEncodingInLog secretKey.parameter result.2 result.1.2] ≤
       TargetSum.acceptanceProbability *
         expectedSimulatedQueryCount (Generic.cappedUnloggedMappedAdversaryImpl publicKey secretKey)
           (Generic.Direct.IsDirectEncodingQuery secretKey.parameter) (adversary.main publicKey) cache := by
@@ -94,10 +93,9 @@ theorem freshAccepted_adversaryPhase_le_expectedDirect (adversary : Generic.Adve
     (adversary.main publicKey) (cache, [])
     (no_freshAcceptedEncoding_of_no_encodingInputs _ _ _ hempty)
   rw [expected_directEncoding_forget_trace] at hbound
-  have heq := congrArg (fun computation => Pr[fun result : Generic.Forgery × (QueryCache HashSpec × QueryLog Generic.SigningSpec) =>
-    HasFreshAcceptedEncodingInLog secretKey.parameter result.2.1 result.2.2 | computation])
+  have heq := congrArg (fun computation => Pr{let result ← computation}[HasFreshAcceptedEncodingInLog secretKey.parameter result.2.1 result.2.2])
     (sourceDirectTraced_log_projection_eq_phase adversary publicKey secretKey cache)
-  simp only [probEvent_map] at heq
+  simp only [prEvent_map] at heq
   exact heq ▸ hbound
 
 theorem winning_verification_hasFreshAcceptedEncoding_at_prefix (adversary : Generic.Adversary)

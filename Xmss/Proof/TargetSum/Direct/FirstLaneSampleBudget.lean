@@ -14,7 +14,7 @@ open Xmss.Generic
 
 namespace Xmss.TargetSum.CappedExecution
 
-open Seeded FirstLaneOracleSimulation
+open Xmss.TargetSum.Seeded Xmss.Generic.Seeded FirstLaneOracleSimulation
 
 theorem countedSource_encodingBudget_after_trajectory {α : Type}
     (key : CappedExecution.ProgrammedGlobalChainKeygenView)

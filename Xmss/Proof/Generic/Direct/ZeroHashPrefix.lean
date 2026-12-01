@@ -63,15 +63,13 @@ theorem zeroHash_prefix_coupling (adversary : Adversary)
     (hzero : Direct.IsDirectQueryBound adversary 0) :
     RelTriple (sourcePrefixProgram adversary)
       (coupledFirstLaneProgram (publicPrefixExecution adversary)) ZeroHashPrefixRelation := by
-  have hzeroHit : Pr[fun result : CoupledPrefixResult =>
-      CombinedHit result.1.2 (enforceHazardTrace 0 result.2.2) |
-      coupledFirstLaneProgram (publicPrefixExecution adversary)] = 0 := by
+  have hzeroHit : Pr{let result ← coupledFirstLaneProgram (publicPrefixExecution adversary)}[CombinedHit result.1.2 (enforceHazardTrace 0 result.2.2)] = 0 := by
     apply le_antisymm _ zero_le
     simpa using coupled_enforcedHit_probability_le 0 (publicPrefixExecution adversary)
   apply relTriple_post_mono (relTriple_with_support (zeroHash_prefix_coupling_or_hit adversary hzero))
   intro left right hrel
   rcases hrel.1 with hgood | hhit
   · exact hgood
-  · exact (probEvent_eq_zero_iff.mp hzeroHit right hrel.2.2 hhit).elim
+  · exact ((OracleComp.prEvent_eq_zero_iff _ _).mp hzeroHit right hrel.2.2 hhit).elim
 
 end Xmss.Generic.Deciding

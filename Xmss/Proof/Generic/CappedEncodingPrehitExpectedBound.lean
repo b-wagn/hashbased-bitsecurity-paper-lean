@@ -73,7 +73,7 @@ theorem Keygen.keygen_cachedEncodingInputCount_eq_zero
   unfold cachedEncodingInputCount
   have hempty : cachedEncodingInputSet keyResult.2 keyResult.1.2.parameter = ∅ := by
     ext entry
-    simp only [cachedEncodingInputSet, Set.mem_setOf_eq, Set.mem_empty_iff_false,
+    simp only [cachedEncodingInputSet, Set.mem_ofPred_eq, Set.mem_empty_iff_false,
       iff_false, not_and]
     intro hcache
     change keyResult.2 entry.1 = some entry.2 at hcache

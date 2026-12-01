@@ -19,22 +19,25 @@ set_option exponentiation.threshold 1024 in
 theorem poisson_load_tail_sharper :
     poissonLoads (2 ^ 63) {loads | (2 ^ 102 : ℝ) ≤ loadPotential loads} ≤
       (1 : ENNReal) / 2 ^ 127 := by
-  let gap : ℝ := 2 ^ 102 - 2 ^ 63 * 461101962108
-  let threshold : ℝ := gap ^ 6
-  let bound : ℝ := (2 ^ 63 : ℝ) * 2 ^ 359 +
-    15 * (2 ^ 63) ^ 2 * 2 ^ 219 * 2 ^ 92 +
-    10 * (2 ^ 63) ^ 2 * 2 ^ 308 +
-    15 * (2 ^ 63) ^ 3 * (2 ^ 92) ^ 3
-  have hgap : 0 < gap := by norm_num [gap]
-  have ht : 0 < threshold := pow_pos hgap _
+  -- Opaque names, not `let`s: elaborating against a `let` of these real literals unfolds its
+  -- value past `maxRecDepth`.
+  obtain ⟨gap, hgapEq⟩ : ∃ g : ℝ, g = 2 ^ 102 - 2 ^ 63 * 461101962108 := ⟨_, rfl⟩
+  obtain ⟨threshold, hthreshold⟩ : ∃ t : ℝ, t = gap ^ 6 := ⟨_, rfl⟩
+  obtain ⟨bound, hbound⟩ : ∃ b : ℝ, b = (2 ^ 63 : ℝ) * 2 ^ 359 +
+      15 * (2 ^ 63) ^ 2 * 2 ^ 219 * 2 ^ 92 +
+      10 * (2 ^ 63) ^ 2 * 2 ^ 308 +
+      15 * (2 ^ 63) ^ 3 * (2 ^ 92) ^ 3 := ⟨_, rfl⟩
+  have hgap : 0 < gap := by rw [hgapEq]; norm_num
+  have ht : 0 < threshold := hthreshold ▸ pow_pos hgap _
   have hsubset : {loads : Fin (2 ^ 63) → Nat | (2 ^ 102 : ℝ) ≤ loadPotential loads} ⊆
       {loads | threshold ≤ centeredLoadSum loads ^ 6} := by
     intro loads hl
     change (2 ^ 102 : ℝ) ≤ loadPotential loads at hl
     have hcenter : gap ≤ centeredLoadSum loads := by
-      rw [centeredLoadSum_eq, touchard_fourteen_three]
-      simpa only [gap, Nat.cast_pow, Nat.cast_ofNat] using
+      rw [centeredLoadSum_eq, touchard_fourteen_three, hgapEq]
+      simpa only [Nat.cast_pow, Nat.cast_ofNat] using
         sub_le_sub_right hl ((2 ^ 63 : ℝ) * 461101962108)
+    rw [Set.mem_ofPred_eq, hthreshold]
     exact pow_le_pow_left₀ hgap.le hcenter 6
   have hmarkov := mul_meas_ge_le_integral_of_nonneg
     (μ := poissonLoads (2 ^ 63))
@@ -51,12 +54,15 @@ theorem poisson_load_tail_sharper :
         mul_le_mul_of_nonneg_right (measureReal_mono hsubset) ht.le
       _ ≤ ∫ loads, centeredLoadSum loads ^ 6 ∂poissonLoads (2 ^ 63) := by
         simpa only [mul_comm] using hmarkov
-      _ ≤ bound := poisson_sixth_sum_bound
-  have hscalar : bound / threshold < (1 : ℝ) / 2 ^ 127 := by
-    norm_num [bound, threshold, gap]
+      _ ≤ bound := hbound ▸ poisson_sixth_sum_bound
+  -- `≤`, not `<`: the binder linter unfolds a named real `<` with these literals past
+  -- `maxRecDepth`.
+  have hscalar : bound / threshold ≤ (1 : ℝ) / 2 ^ 127 := by
+    rw [hbound, hthreshold, hgapEq]
+    norm_num
   apply (ENNReal.toReal_le_toReal (by finiteness) (by finiteness)).mp
   change (poissonLoads (2 ^ 63)).real {loads | (2 ^ 102 : ℝ) ≤ loadPotential loads} ≤ _
-  simpa using hprob.trans hscalar.le
+  simpa using hprob.trans hscalar
 
 set_option exponentiation.threshold 1024 in
 /-- At most 5*2^62 independent choices satisfy the smaller cap except with probability 2^-126. -/
@@ -96,12 +102,12 @@ namespace SlhDsaSecurity.ForsCoverage
 theorem fresh_coverage_le_sharper (revealed : Disclosures) (loads : Instance → Nat)
     (hload : ∀ index tree, (revealed index tree).card ≤ loads index)
     (hmoment : ∑ index, loads index ^ 14 ≤ 2 ^ 102) :
-    Pr[Covered revealed | ($ᵗ View : ProbComp View)] ≤
+    Pr{let x ← ($ᵗ View : ProbComp View)}[Covered revealed x] ≤
       1 / ((2 ^ 129 : Nat) : ℝ≥0∞) := by
   have hcount : (∑ index : Instance, ∏ tree : Tree, (revealed index tree).card) ≤ 2 ^ 102 := by
     apply le_trans (Finset.sum_le_sum fun index _ => ?_) hmoment
     calc
-      _ ≤ ∏ _ : Tree, loads index := Finset.prod_le_prod' (fun tree _ => hload index tree)
+      _ ≤ ∏ _ : Tree, loads index := Finset.prod_le_prod (fun tree _ => hload index tree)
       _ = loads index ^ 14 := by
         rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
         rfl
@@ -118,8 +124,8 @@ end SlhDsaSecurity.ForsCoverage
 namespace SlhDsaSecurity.ForsDisclosureTape
 
 theorem bad_load_probability_sharper (requests : Nat) (hrequests : requests ≤ 5 * 2 ^ 62) :
-    Pr[fun tape => 2 ^ 102 < ∑ i, loads tape i ^ 14 |
-      ($ᵗ Tape requests : ProbComp (Tape requests))] ≤ (1 : ℝ≥0∞) / 2 ^ 126 := by
+    Pr{let tape ← ($ᵗ Tape requests : ProbComp (Tape requests))}[
+        2 ^ 102 < ∑ i, loads tape i ^ 14] ≤ (1 : ℝ≥0∞) / 2 ^ 126 := by
   rw [loads_probability (fun counts => 2 ^ 102 < ∑ i, counts i ^ 14)]
   exact ForsConcentration.uniform_load_tail_sharper_of_le requests hrequests
 

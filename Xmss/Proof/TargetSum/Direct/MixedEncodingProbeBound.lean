@@ -9,8 +9,6 @@ open OracleComp OracleSpec ENNReal
 open OracleComp.ProgramLogic.Relational
 open scoped Classical
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.TargetSum.Deciding
@@ -58,15 +56,13 @@ theorem coupledLimitedMixedEncodingProbe_trace_bound (limit : Nat) (adversary : 
 theorem expectedCoupledLimitedMixedProbe_hazards_le (limit : Nat) (adversary : Adversary)
     (fallback : Option Encoding) :
     expectedCoupledHazards (limit + 1) (publicLimitedMixedEncodingProbeExecution limit adversary fallback) ≤
-      (limit : ℝ≥0∞) + Pr[CoupledLimitedMixedProbeEligible fallback |
-        Deciding.coupledFirstLaneProgram (publicLimitedPrefixExecution limit adversary)] := by
+      (limit : ℝ≥0∞) + Pr{let x ← Deciding.coupledFirstLaneProgram (publicLimitedPrefixExecution limit adversary)}[(CoupledLimitedMixedProbeEligible fallback) x] := by
   unfold expectedCoupledHazards
-  rw [coupledLimitedMixedEncodingProbe_eq_map, tsum_probOutput_map_mul, probEvent_eq_tsum_ite]
+  rw [coupledLimitedMixedEncodingProbe_eq_map, OracleComp.tsum_prEvent_map_mul, OracleComp.prEvent_eq_tsum_ite]
   calc
-    _ ≤ ∑' result, Pr[= result | Deciding.coupledFirstLaneProgram (publicLimitedPrefixExecution limit adversary)] *
+    _ ≤ ∑' result, Pr{let x ← Deciding.coupledFirstLaneProgram (publicLimitedPrefixExecution limit adversary)}[x = result] *
         ((limit : ℝ≥0∞) + if CoupledLimitedMixedProbeEligible fallback result then 1 else 0) := by
-      apply ENNReal.tsum_le_tsum
-      intro result
+      refine tsum_le_tsum fun result => ?_
       by_cases hresult : result ∈ support (Deciding.coupledFirstLaneProgram (publicLimitedPrefixExecution limit adversary))
       · apply mul_le_mul' le_rfl
         have hcount := coupledLimitedPrefix_trace_bound limit adversary result hresult
@@ -75,11 +71,11 @@ theorem expectedCoupledLimitedMixedProbe_hazards_le (limit : Nat) (adversary : A
           if CoupledLimitedMixedProbeEligible fallback result then 1 else 0) : Nat) : ℝ≥0∞) ≤ _
         split_ifs <;> exact_mod_cast (by omega :
           min (limit + 1) (FirstLaneOracleSimulation.hazardCount result.2.2 + _) ≤ limit + _)
-      · rw [probOutput_eq_zero_of_not_mem_support hresult, zero_mul, zero_mul]
+      · rw [prEvent_eq_zero_of_not_mem_support _ hresult, zero_mul, zero_mul]
     _ = _ := by
       simp_rw [mul_add]
-      rw [ENNReal.tsum_add, ENNReal.tsum_mul_right,
-        tsum_probOutput_eq_one' (probFailure_of_liftM_PMF _), one_mul]
+      rw [tsum_add, ENNReal.tsum_mul_right,
+        OracleComp.tsum_prEvent_eq_one, one_mul]
       congr 1
       apply tsum_congr
       intro result
@@ -87,22 +83,17 @@ theorem expectedCoupledLimitedMixedProbe_hazards_le (limit : Nat) (adversary : A
 
 theorem coupledLimitedMixedProbedHit_probability_le (adversary : Adversary) (limit : Nat)
     (fallback : Option Encoding) :
-    Pr[CoupledLimitedMixedProbedHit fallback |
-      Deciding.coupledFirstLaneProgram (publicLimitedPrefixExecution limit adversary)] ≤
+    Pr{let x ← Deciding.coupledFirstLaneProgram (publicLimitedPrefixExecution limit adversary)}[(CoupledLimitedMixedProbedHit fallback) x] ≤
       (limit : ℝ≥0∞) / ((2 ^ digestBits : Nat) : ℝ≥0∞) +
-        ((2 ^ digestBits : Nat) : ℝ≥0∞)⁻¹ * Pr[CoupledLimitedMixedProbeEligible fallback |
-          Deciding.coupledFirstLaneProgram (publicLimitedPrefixExecution limit adversary)] := by
-  have hevent : Pr[CoupledLimitedMixedProbedHit fallback |
-      Deciding.coupledFirstLaneProgram (publicLimitedPrefixExecution limit adversary)] =
-      Pr[fun result => FirstLaneOracleSimulation.CombinedHit result.1.2 (FirstLaneOracleSimulation.enforceHazardTrace (limit + 1) result.2.2) |
-        Deciding.coupledFirstLaneProgram (publicLimitedMixedEncodingProbeExecution limit adversary fallback)] := by
+        ((2 ^ digestBits : Nat) : ℝ≥0∞)⁻¹ * Pr{let x ← Deciding.coupledFirstLaneProgram (publicLimitedPrefixExecution limit adversary)}[(CoupledLimitedMixedProbeEligible fallback) x] := by
+  have hevent : Pr{let x ← Deciding.coupledFirstLaneProgram (publicLimitedPrefixExecution limit adversary)}[(CoupledLimitedMixedProbedHit fallback) x] =
+      Pr{let result ← Deciding.coupledFirstLaneProgram (publicLimitedMixedEncodingProbeExecution limit adversary fallback)}[FirstLaneOracleSimulation.CombinedHit result.1.2 (FirstLaneOracleSimulation.enforceHazardTrace (limit + 1) result.2.2)] := by
     calc
-      _ = Pr[fun result => FirstLaneOracleSimulation.CombinedHit result.1.2 result.2.2 |
-          Deciding.coupledFirstLaneProgram (publicLimitedMixedEncodingProbeExecution limit adversary fallback)] := by
-        rw [coupledLimitedMixedEncodingProbe_eq_map, probEvent_map]
+      _ = Pr{let result ← Deciding.coupledFirstLaneProgram (publicLimitedMixedEncodingProbeExecution limit adversary fallback)}[FirstLaneOracleSimulation.CombinedHit result.1.2 result.2.2] := by
+        rw [coupledLimitedMixedEncodingProbe_eq_map, prEvent_map]
         rfl
       _ = _ := by
-        apply probEvent_congr' (fun result hresult => ?_) rfl
+        refine prEvent_congr_of_support _ _ _ fun result hresult => ?_
         rw [FirstLaneOracleSimulation.enforceHazardTrace_eq_self_of_count_le _ _
           (coupledLimitedMixedEncodingProbe_trace_bound limit adversary fallback result hresult)]
   rw [hevent]
@@ -135,10 +126,10 @@ theorem sourceCountedMixedPrefixEvent_probability_le (adversary : Adversary) (li
     (hbudget : ∀ key ∈ support CappedExecution.trajectoryProgrammedGlobalChainKeygen,
       CountedSourceBudget (Keygen.materializePrecomputation key.cache key.secretKey)
         limit (adversary.main key.publicKey) (CountedSourceState.initial key.cache)) (fallback : Option Encoding) :
-    Pr[SourceCountedMixedPrefixEvent fallback | sourceCountedPrefixProgram adversary] ≤
+    Pr{let x ← sourceCountedPrefixProgram adversary}[(SourceCountedMixedPrefixEvent fallback) x] ≤
       (limit : ℝ≥0∞) / ((2 ^ digestBits : Nat) : ℝ≥0∞) +
         ((2 ^ digestBits : Nat) : ℝ≥0∞)⁻¹ *
-          Pr[SourceCountedMixedPrefixAccepted fallback | sourceCountedPrefixProgram adversary] :=
+          Pr{let x ← sourceCountedPrefixProgram adversary}[(SourceCountedMixedPrefixAccepted fallback) x] :=
   accepted_event_probability_le_of_relTriple (SourceCountedMixedPrefixEvent fallback)
     (SourceCountedMixedPrefixAccepted fallback) (CoupledLimitedMixedProbeEligible fallback)
     (CoupledLimitedMixedProbedHit fallback) _ _ (by norm_num [digestBits])
@@ -149,20 +140,18 @@ theorem mixedEncodingPrefixEvent_probability_le (adversary : Adversary) (limit :
     (hbudget : ∀ key ∈ support CappedExecution.trajectoryProgrammedGlobalChainKeygen,
       CountedSourceBudget (Keygen.materializePrecomputation key.cache key.secretKey)
         limit (adversary.main key.publicKey) (CountedSourceState.initial key.cache)) (fallback : Option Encoding) :
-    Pr[fun result => MixedEncodingPrefixEvent result.1 result.2 fallback | Deciding.sourcePrefixProgram adversary] ≤
+    Pr{let result ← Deciding.sourcePrefixProgram adversary}[MixedEncodingPrefixEvent result.1 result.2 fallback] ≤
       (limit : ℝ≥0∞) / ((2 ^ digestBits : Nat) : ℝ≥0∞) +
-        ((2 ^ digestBits : Nat) : ℝ≥0∞)⁻¹ * Pr[fun result =>
-          HasAcceptedEncoding result.1.secretKey.parameter result.2.2.1.1.1 ∨ fallback.isSome |
-          Deciding.sourcePrefixProgram adversary] := by
+        ((2 ^ digestBits : Nat) : ℝ≥0∞)⁻¹ * Pr{let result ← Deciding.sourcePrefixProgram adversary}[HasAcceptedEncoding result.1.secretKey.parameter result.2.2.1.1.1 ∨ fallback.isSome] := by
   rw [← sourceCountedPrefixProgram_source_projection]
-  simp only [probEvent_map]
+  simp only [prEvent_map]
   exact sourceCountedMixedPrefixEvent_probability_le adversary limit hbudget fallback
 
 theorem mixedEncodingPrefixEvent_probability_le_source_credit (adversary : Adversary) (limit : Nat)
     (hbudget : ∀ key ∈ support CappedExecution.trajectoryProgrammedGlobalChainKeygen,
       CountedSourceBudget (Keygen.materializePrecomputation key.cache key.secretKey)
         limit (adversary.main key.publicKey) (CountedSourceState.initial key.cache)) (fallback : Option Encoding) :
-    Pr[fun result => MixedEncodingPrefixEvent result.1 result.2 fallback | Deciding.sourcePrefixProgram adversary] ≤
+    Pr{let result ← Deciding.sourcePrefixProgram adversary}[MixedEncodingPrefixEvent result.1 result.2 fallback] ≤
       (limit : ℝ≥0∞) / ((2 ^ digestBits : Nat) : ℝ≥0∞) +
         ((2 ^ digestBits : Nat) : ℝ≥0∞)⁻¹ *
           (TargetSum.acceptanceProbability *
@@ -171,7 +160,7 @@ theorem mixedEncodingPrefixEvent_probability_le_source_credit (adversary : Adver
   apply (mixedEncodingPrefixEvent_probability_le adversary limit hbudget fallback).trans
   apply add_le_add le_rfl
   apply mul_le_mul' le_rfl
-  apply (probEvent_or_le _ _ _).trans
+  apply (prEvent_or_le _ _ _).trans
   apply add_le_add (sourcePrefix_accepted_probability_le adversary)
   cases fallback <;> simp
 

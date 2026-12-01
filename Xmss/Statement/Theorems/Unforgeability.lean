@@ -22,7 +22,7 @@ theorem xmssTargetSum_eufCma_exact (Z : Finset QueryKind) (hZ : .hash ∈ Z) :
     EUFCMA.securityGame.HasExactClassicalSecurityBits xmssTargetSum Z
       (if Z = {.hash} then 126 else 127) := by
   rw [TargetSum.xmssTargetSum_eq]
-  convert TargetSum.eufCma_exact_of_hash_mem Z hZ using 1 <;> first | rfl | decide +revert
+  exact TargetSum.eufCma_exact_of_hash_mem Z hZ
 
 /-- Checksum: 127 bits with keygen or verification counted; otherwise 122, 123, or 124. -/
 theorem xmssChecksum_eufCma_exact (Z : Finset QueryKind) (hZ : .hash ∈ Z) :

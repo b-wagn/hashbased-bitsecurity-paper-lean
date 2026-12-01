@@ -8,8 +8,6 @@ is charged twice. The joint distribution includes the answer, cost, and final ha
 
 open OracleComp OracleSpec
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.TargetSum
@@ -79,19 +77,19 @@ theorem tableSignFrom_lift_hash_eq_world
       intro answer
       cases answer <;> simp only [ih, liftM_pure]
 
-theorem evalDist_counted_signFrom_eq_twice_tableSignFrom
+theorem evalDistEq_counted_signFrom_twice_tableSignFrom
     (seed : MasterSeed) (secretKey : Generic.SecretKey)
     (randomizers : Seeded.RandomizerOutputs) (leafIndex : LeafIndex) (message : Message)
     (attempts trial : Nat) (cache : QueryCache HashSpec)
     (hcache : ∀ position, cache (Seeded.randomizerInputs secretKey.parameter seed position) =
       some (randomizers position)) :
-    𝒟[(simulateQ romImpl (countHashQueries
+    (simulateQ romImpl (countHashQueries
       (Generic.Seeded.signFrom ⟨seed, secretKey⟩ leafIndex message attempts trial :
-        OracleComp OracleWorld (Option Generic.Signature)))).run cache] =
-      𝒟[(fun result => ((result.1.1, 2 * result.1.2), result.2)) <$>
+        OracleComp OracleWorld (Option Generic.Signature)))).run cache =ᵈ
+      (fun result => ((result.1.1, 2 * result.1.2), result.2)) <$>
         (simulateQ romImpl (countHashQueries
           (Seeded.tableSignFrom randomizers secretKey leafIndex message attempts trial :
-            OracleComp OracleWorld (Option Generic.Signature)))).run cache] := by
+            OracleComp OracleWorld (Option Generic.Signature)))).run cache := by
   induction attempts generalizing trial cache with
   | zero => simp [Generic.Seeded.signFrom, Seeded.tableSignFrom, countHashQueries_pure]
   | succ attempts ih =>
@@ -103,44 +101,42 @@ theorem evalDist_counted_signFrom_eq_twice_tableSignFrom
       simp only [countHashQueries_bind, countHashQueries_precomputedSignAttempt,
         simulateQ_bind, simulateQ_pure, StateT.run_bind,
         StateT.run_pure, bind_map_left, map_bind, pure_bind, map_pure, bind_assoc]
-      apply evalDist_bind_congr
-      intro result hresult
+      refine EvalDistEq.bind_congr_of_support _ fun result hresult => ?_
       have hnext : ∀ position, result.2 (Seeded.randomizerInputs secretKey.parameter seed position) =
           some (randomizers position) := fun position =>
         (xmssRom_cache_le _ cache result hresult) (hcache position)
       cases result.1 with
       | some signature => simp [countHashQueries_pure]
       | none =>
-          have h := ih (trial + 1) result.2 hnext
-          have hm := congrArg (fun distribution =>
-            (fun value => ((value.1.1, 2 + value.1.2), value.2)) <$> distribution) h
-          simpa only [bind_pure_comp, evalDist_map, Functor.map_map, Nat.mul_add, Nat.mul_one,
+          have hm := (ih (trial + 1) result.2 hnext).map
+            (fun value => ((value.1.1, 2 + value.1.2), value.2))
+          simpa only [bind_pure_comp, Functor.map_map, Nat.mul_add, Nat.mul_one,
             ← Nat.add_assoc] using hm
 
-theorem evalDist_counted_sign_eq_twice_tableSign
+theorem evalDistEq_counted_sign_twice_tableSign
     (seed : MasterSeed) (secretKey : Generic.SecretKey)
     (randomizers : Seeded.RandomizerOutputs) (leafIndex : LeafIndex) (message : Message)
     (cache : QueryCache HashSpec)
     (hcache : ∀ position, cache (Seeded.randomizerInputs secretKey.parameter seed position) =
       some (randomizers position)) :
-    𝒟[(simulateQ romImpl (countHashQueries
-      (Seeded.scheme.sign ⟨seed, secretKey⟩ leafIndex message))).run cache] =
-      𝒟[(fun result => ((result.1.1, 2 * result.1.2), result.2)) <$>
+    (simulateQ romImpl (countHashQueries
+      (Seeded.scheme.sign ⟨seed, secretKey⟩ leafIndex message))).run cache =ᵈ
+      (fun result => ((result.1.1, 2 * result.1.2), result.2)) <$>
         (simulateQ romImpl (countHashQueries
-          ((Seeded.tableScheme randomizers).sign secretKey leafIndex message))).run cache] := by
-  change 𝒟[(simulateQ romImpl (countHashQueries
+          ((Seeded.tableScheme randomizers).sign secretKey leafIndex message))).run cache := by
+  change (simulateQ romImpl (countHashQueries
       (liftM (Generic.Seeded.signFrom ⟨seed, secretKey⟩ leafIndex message signingAttemptLimit 0 :
-        OracleComp HashSpec (Option Generic.Signature))))).run cache] =
-    𝒟[(fun result => ((result.1.1, 2 * result.1.2), result.2)) <$>
+        OracleComp HashSpec (Option Generic.Signature))))).run cache =ᵈ
+    (fun result => ((result.1.1, 2 * result.1.2), result.2)) <$>
       (simulateQ romImpl (countHashQueries
         (liftM (Seeded.tableSignFrom randomizers secretKey leafIndex message signingAttemptLimit 0 :
-          OracleComp HashSpec (Option Generic.Signature))))).run cache]
+          OracleComp HashSpec (Option Generic.Signature))))).run cache
   rw [signFrom_lift_hash_eq_world, tableSignFrom_lift_hash_eq_world]
-  exact evalDist_counted_signFrom_eq_twice_tableSignFrom _ _ _ _ _ _ _ _ hcache
+  exact evalDistEq_counted_signFrom_twice_tableSignFrom _ _ _ _ _ _ _ _ hcache
 
-/-- info: 'Xmss.TargetSum.Seeded.evalDist_counted_sign_eq_twice_tableSign' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Xmss.TargetSum.Seeded.evalDistEq_counted_sign_twice_tableSign' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
-#print axioms evalDist_counted_sign_eq_twice_tableSign
+#print axioms evalDistEq_counted_sign_twice_tableSign
 
 end Seeded
 end Xmss.TargetSum

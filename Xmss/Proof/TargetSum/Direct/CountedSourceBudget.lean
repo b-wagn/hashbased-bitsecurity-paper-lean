@@ -13,7 +13,7 @@ open Xmss.Generic
 
 namespace Xmss.TargetSum.CappedExecution
 
-open Seeded
+open Xmss.TargetSum.Seeded Xmss.Generic.Seeded
 
 def CountedSourceState.charge (state : CountedSourceState) : Nat :=
   state.counts.direct + 2 * state.counts.signing

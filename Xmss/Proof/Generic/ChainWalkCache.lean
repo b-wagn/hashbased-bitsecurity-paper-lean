@@ -35,9 +35,9 @@ theorem simulate_chainWalk_run_eq_pure_of_table_matches
         obtain ⟨output, hcached, htarget⟩ := hedges edge
         let input := chainTableEdgeInput
           secretKey.parameter chain table edge
-        change (fun result : Digest × QueryCache HashSpec =>
-          (result.1, result.2)) <$>
-            (randomOracle input).run cache = _
+        simp only [Hashing.chainHash, Hashing.tweakableHash, Hashing.oracleHash,
+          HasQuery.query, simulateQ_spec_query]
+        change (randomOracle input).run cache = _
         rw [randomOracle, QueryImpl.withCaching_run_some _ hcached]
         simp [htarget, chainTableEdgeTarget, chainStepNextDigit, edge]
       · rename_i hinvalid

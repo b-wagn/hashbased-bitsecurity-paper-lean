@@ -129,7 +129,7 @@ theorem replayMain_counted (publicKey : PublicKey) :
   simp only [simulateQ_bind, simulateQ_spec_query, simulateQ_pure,
     QueryCounting.counted_query_bind, QueryCounting.counted_pure,
     map_bind, map_pure, pure_bind, Direct.not_isDirectHashQuery_sign,
-    Direct.isDirectHashQuery_hash, if_false, if_true, Nat.add_zero, Nat.zero_add,
+    Direct.isDirectHashQuery_hash, ite_false, ite_true, Nat.add_zero, Nat.zero_add,
     Prod.mk.eta, bind_pure]
   rfl
 

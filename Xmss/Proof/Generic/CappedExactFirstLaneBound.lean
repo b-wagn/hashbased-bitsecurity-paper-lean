@@ -95,15 +95,14 @@ theorem relTriple_globalMonitored_firstLane_action
               input).run (GlobalDirectTracedState.mk monitoredState.1.causal
                 monitoredState.2))).run)) := by
   classical
-  letI : DecidableEq
+  let : DecidableEq
       (((OracleWorld + SigningSpec).Range input ×
         GlobalDirectTracedState) ×
         RevealProbeOracleSimulation.ActionTrace GlobalChainValueIndex) :=
     Classical.decEq _
   apply relTriple_of_evalDist_map_eq_with_support_general
-  exact congrArg evalDist
-    (map_globalMonitored_action_eq_firstLane keyView base input
-      monitoredState)
+  rw [map_globalMonitored_action_eq_firstLane keyView base input
+    monitoredState]
 
 def globalStateOfFirstLane
     (firstLaneState : GlobalDirectTracedState)

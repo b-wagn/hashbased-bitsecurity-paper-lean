@@ -14,7 +14,7 @@ open Xmss.Generic
 
 namespace Xmss.TargetSum.CappedExecution
 
-open Seeded FirstLaneOracleSimulation
+open Xmss.TargetSum.Seeded Xmss.Generic.Seeded FirstLaneOracleSimulation
 
 theorem firstLane_step_charge_bounds {α : Type}
     (left : CappedExecution.ProgrammedGlobalChainKeygenView)

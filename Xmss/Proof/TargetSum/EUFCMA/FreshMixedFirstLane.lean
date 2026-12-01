@@ -9,8 +9,6 @@ the verifier's fresh encoding in one first-lane prefix experiment. -/
 open OracleComp OracleSpec ENNReal
 open scoped Classical
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 attribute [local irreducible] Xmss.TargetSum.decodeDigest
@@ -18,7 +16,7 @@ attribute [local irreducible] Xmss.TargetSum.decodeDigest
 namespace Xmss.TargetSum.EUFCMA
 open Xmss.EUFCMA
 
-open Hashing Wots Merkle Verify Keygen Signing CappedExecution Deciding
+open Hashing Wots Merkle Verify Xmss.TargetSum.Keygen Xmss.Generic.Keygen Xmss.TargetSum.Signing Xmss.Generic.Signing CappedExecution Deciding
 
 def FreshMixedPrefixEvent (key : CappedExecution.ProgrammedGlobalChainKeygenView)
     (result : Forgery × CappedExecution.SourceExactTracedState) (fallback : Option Encoding) : Prop :=
@@ -42,8 +40,8 @@ theorem freshMixedPrefixEvent_none (key : CappedExecution.ProgrammedGlobalChainK
   tauto
 
 noncomputable def freshMixedPrefixProbability (adversary : Adversary) : ℝ≥0∞ :=
-  Pr[fun pair => FreshMixedPrefixEvent pair.1.1 pair.1.2
-    (Code.decodeDigest (pair.2)) | mixedEncodingPrefixProgram adversary]
+  Pr{let pair ← mixedEncodingPrefixProgram adversary}[FreshMixedPrefixEvent pair.1.1 pair.1.2
+    (Code.decodeDigest (pair.2))]
 
 theorem sourcePrefixFinish_standardFresh (adversary : Adversary)
     (key : CappedExecution.ProgrammedGlobalChainKeygenView) (prefixResult : Forgery × CappedExecution.SourceExactTracedState)
@@ -65,45 +63,43 @@ theorem sourcePrefixFinish_freshFirstLane_probability_le_mixed_add_encoding (adv
     (key : CappedExecution.ProgrammedGlobalChainKeygenView) (hkey : key ∈ support CappedExecution.trajectoryProgrammedGlobalChainKeygen)
     (prefixResult : Forgery × CappedExecution.SourceExactTracedState)
     (hprefix : prefixResult ∈ support (Deciding.sourcePrefixExecution adversary key)) :
-    Pr[fun result => SourceWinningFreshFirstLane (key, result) | Deciding.sourcePrefixFinish key prefixResult] ≤
-      Pr[fun output => FreshMixedPrefixEvent key prefixResult
-        (Code.decodeDigest (output)) | $ᵗ Digest] +
-      Pr[fun result => SourcePrefixForgedEncodingFresh (key, prefixResult) ∧
-        SourceWinningEncodingEvent (key, result) | Deciding.sourcePrefixFinish key prefixResult] := by
+    Pr{let result ← Deciding.sourcePrefixFinish key prefixResult}[SourceWinningFreshFirstLane (key, result)] ≤
+      Pr{let output ← $ᵗ Digest}[FreshMixedPrefixEvent key prefixResult
+        (Code.decodeDigest (output))] +
+      Pr{let result ← Deciding.sourcePrefixFinish key prefixResult}[SourcePrefixForgedEncodingFresh (key, prefixResult) ∧
+        SourceWinningEncodingEvent (key, result)] := by
   by_cases hfresh : ¬ Unforgeability.SigningTranscript.ContainsRequest prefixResult.2.2.toSigningLog prefixResult.1
   · simp only [FreshMixedPrefixEvent, hfresh, not_false_eq_true, true_and]
     apply le_trans _ (sourcePrefixFinish_firstLane_probability_le_mixed_add_encoding adversary key hkey prefixResult hprefix)
-    exact probEvent_mono'' (fun _ hevent => hevent.2)
-  · have hzero : Pr[fun result => SourceWinningFreshFirstLane (key, result) |
-        Deciding.sourcePrefixFinish key prefixResult] = 0 := by
-      apply probEvent_eq_zero
-      intro result hresult hevent
+    exact prEvent_mono _ _ _ fun _ hevent => hevent.2
+  · have hzero : Pr{let result ← Deciding.sourcePrefixFinish key prefixResult}[SourceWinningFreshFirstLane (key, result)] = 0 := by
+      refine prEvent_eq_zero_of_forall_mem_support _ _ fun result hresult hevent => ?_
       exact hfresh (sourcePrefixFinish_standardFresh adversary key prefixResult hprefix result hresult hevent.1)
     rw [hzero]
     exact zero_le
 
 theorem freshMixedPrefixProbability_eq_prefix (adversary : Adversary) :
     freshMixedPrefixProbability adversary =
-      Pr[fun pair : MixedEncodingPrefixResult => FreshMixedPrefixEvent pair.1.1 pair.1.2
-        (Code.decodeDigest (pair.2)) | do
+      Pr{let pair ← (do
           let prefixPair ← Deciding.sourcePrefixProgram adversary
           let output ← ($ᵗ Digest)
-          pure (prefixPair, output)] := by
+          pure (prefixPair, output))}[FreshMixedPrefixEvent pair.1.1 pair.1.2
+        (Code.decodeDigest (pair.2))] := by
   unfold freshMixedPrefixProbability mixedEncodingPrefixProgram
-  apply CappedExecution.probEvent_eq_of_evalDist_eq
-  exact OracleComp.DeferredSampling.evalDist_bind_comm ($ᵗ Digest) (Deciding.sourcePrefixProgram adversary)
-    (fun output prefixPair => pure (prefixPair, output))
+  exact (OracleComp.EvalDistEq.bind_bind_swap ($ᵗ Digest) (Deciding.sourcePrefixProgram adversary)
+    (fun output prefixPair => pure (prefixPair, output))).prEvent_eq _
 
 theorem freshFirstLane_probability_le_mixed_add_encoding (adversary : Adversary) :
-    Pr[WinningFreshFirstLane | cappedDetailedGameWithEncodingTrace adversary] ≤
+    Pr{let x ← cappedDetailedGameWithEncodingTrace adversary}[WinningFreshFirstLane x] ≤
       freshMixedPrefixProbability adversary + freshSourceEncodingProbability adversary := by
   rw [freshFirstLane_probability_eq_source, Deciding.sourceProgram_eq_prefix_finish,
     freshMixedPrefixProbability_eq_prefix]
   unfold freshSourceEncodingProbability
-  rw [probEvent_bind_eq_tsum, probEvent_bind_eq_tsum, probEvent_bind_eq_tsum, ← ENNReal.tsum_add]
-  apply ENNReal.tsum_le_tsum
+  rw [OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_bind_eq_tsum, ← tsum_add]
+  apply tsum_le_tsum
   intro pair
-  simp only [bind_pure_comp, probEvent_map, Function.comp_def]
+  beta_reduce
+  simp only [bind_pure_comp, prEvent_map]
   rw [← mul_add]
   by_cases hpair : pair ∈ support (Deciding.sourcePrefixProgram adversary)
   · apply mul_le_mul' le_rfl
@@ -111,7 +107,7 @@ theorem freshFirstLane_probability_le_mixed_add_encoding (adversary : Adversary)
     simp only [mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hpair
     obtain ⟨key, hkey, prefixResult, hprefix, rfl⟩ := hpair
     exact sourcePrefixFinish_freshFirstLane_probability_le_mixed_add_encoding adversary key hkey prefixResult hprefix
-  · rw [probOutput_eq_zero_of_not_mem_support hpair, zero_mul, zero_mul]
+  · rw [prEvent_eq_zero_of_not_mem_support _ hpair, zero_mul, zero_mul]
 
 /-- info: 'Xmss.TargetSum.EUFCMA.freshFirstLane_probability_le_mixed_add_encoding' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in

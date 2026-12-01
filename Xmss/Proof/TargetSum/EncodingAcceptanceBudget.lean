@@ -47,7 +47,7 @@ theorem hasAcceptedEncoding_cacheQuery_iff
 theorem hasAcceptedEncoding_romImpl_step_le
     (parameter : PublicParameter) (input : OracleWorld.Domain) (cache : QueryCache HashSpec)
     (hcache : ¬HasAcceptedEncoding parameter cache) :
-    Pr[fun result => HasAcceptedEncoding parameter result.2 | (romImpl input).run cache] ≤
+    Pr{let result ← (romImpl input).run cache}[HasAcceptedEncoding parameter result.2] ≤
       if CappedEncodingMonitor.IsEncodingHashQuery parameter input
         then TargetSum.acceptanceProbability else 0 := by
   classical
@@ -59,25 +59,23 @@ theorem hasAcceptedEncoding_romImpl_step_le
         simpa [simulateQ_query] using
           (unifFwdImpl.simulateQ_run (hashSpec := HashSpec)
             (liftM (unifSpec.query uniformIndex) : ProbComp _) cache)
-      change Pr[fun result => HasAcceptedEncoding parameter result.2 |
-        (unifFwdImpl HashSpec uniformIndex).run cache] ≤ _
-      rw [hrun, probEvent_map]
+      change Pr{let result ← (unifFwdImpl HashSpec uniformIndex).run cache}[HasAcceptedEncoding parameter result.2] ≤ _
+      rw [hrun, prEvent_map]
       simp [hcache, CappedEncodingMonitor.IsEncodingHashQuery]
   | inr hashInput =>
-      change Pr[fun result => HasAcceptedEncoding parameter result.2 |
-        (randomOracle (spec := HashSpec) hashInput).run cache] ≤ _
+      change Pr{let result ← (randomOracle (spec := HashSpec) hashInput).run cache}[HasAcceptedEncoding parameter result.2] ≤ _
       cases hentry : cache hashInput with
       | some output =>
           rw [QueryImpl.withCaching_run_some _ hentry]
           simp [hcache]
       | none =>
-          rw [randomOracle_run_none_eq_uniformHashOutput _ _ hentry, probEvent_map]
-          change Pr[fun output => HasAcceptedEncoding parameter
-            (cache.cacheQuery hashInput output) | uniformHashOutput] ≤ _
+          rw [randomOracle_run_none_eq_uniformHashOutput _ _ hentry, prEvent_map]
+          change Pr{let output ← uniformHashOutput}[HasAcceptedEncoding parameter
+            (cache.cacheQuery hashInput output)] ≤ _
           simp only [hasAcceptedEncoding_cacheQuery_iff _ _ _ _ hcache]
           by_cases hencoding : (encodingInputLeafIndex? parameter hashInput).isSome
           · simp only [hencoding, true_and, CappedEncodingMonitor.IsEncodingHashQuery_inr,
-              if_true, uniformHashOutput]
+              ite_true, uniformHashOutput]
             exact TargetSum.probEvent_validDigest_uniform.le
           · simp [hencoding, CappedEncodingMonitor.IsEncodingHashQuery_inr]
 
@@ -85,11 +83,10 @@ theorem hasAcceptedEncoding_romImpl_step_le
 theorem probEvent_hasAcceptedEncoding_le_expectedQueries
     (parameter : PublicParameter) (computation : OracleComp OracleWorld α)
     (cache : QueryCache HashSpec) (hcache : ¬HasAcceptedEncoding parameter cache) :
-    Pr[fun result => HasAcceptedEncoding parameter result.2 |
-      (simulateQ romImpl computation).run cache] ≤
+    Pr{let result ← (simulateQ romImpl computation).run cache}[HasAcceptedEncoding parameter result.2] ≤
       TargetSum.acceptanceProbability * expectedSimulatedQueryCount romImpl
         (CappedEncodingMonitor.IsEncodingHashQuery parameter) computation cache := by
-  simpa only [if_neg hcache, zero_add] using
+  simpa only [ite_eq_right hcache, zero_add] using
     probEvent_state_le_initial_add_expectedQueryCount romImpl
       (CappedEncodingMonitor.IsEncodingHashQuery parameter) (HasAcceptedEncoding parameter)
       TargetSum.acceptanceProbability (hasAcceptedEncoding_romImpl_step_le parameter)

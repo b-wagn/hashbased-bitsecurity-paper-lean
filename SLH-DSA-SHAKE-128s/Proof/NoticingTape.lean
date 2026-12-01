@@ -1,5 +1,7 @@
 import «SLH-DSA-SHAKE-128s».Proof.TapeFactor
 import «SLH-DSA-SHAKE-128s».Proof.CoverageCount
+import VCVio.OracleComp.EvalDist.Sum
+import VCVio.EvalDist.ProbabilityBounds
 
 /-!
 # The tape factorisation at the recorder that notices
@@ -24,8 +26,6 @@ two blocks it read kept beside its result.
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
-
 namespace SlhDsaSecurity.NoticingTape
 
 open DigestTape TapeFactor RecorderView
@@ -37,12 +37,12 @@ carrier before the step, exactly as `RecorderView.noticingRecorderOf` applies it
 `recorderOf`'s; the two blocks and the two recordings ride through untouched. -/
 noncomputable def noticingSplitTapeRecorder (leftKeep rightKeep : Bytes → σ → Prop) :
     QueryImpl OracleWorld (StateT (SplitTapeState σ) ProbComp) :=
-  fun queried state =>
+  ⟨fun queried state =>
     match queried with
     | Sum.inl coin => ((splitTapeRecorder leftKeep rightKeep) (Sum.inl coin)).run state
     | Sum.inr input =>
         ((splitTapeRecorder leftKeep rightKeep) (Sum.inr input)).run
-          (CacheView.onQuery state.1 input, state.2)
+          (CacheView.onQuery state.1 input, state.2)⟩
 
 theorem noticingSplitTapeRecorder_run_inl (leftKeep rightKeep : Bytes → σ → Prop)
     (coin : unifSpec.Domain) (state : SplitTapeState σ) :
@@ -63,33 +63,17 @@ is why the lemmas below are applications of the cache version rather than copies
 each is a statement about the recordings, and the notice is invisible to them. -/
 
 open scoped Classical in
-/-- **One step of the repaired recorder never fails and appends at most one target entry.** -/
+/-- **One step of the repaired recorder only extends the target recording.** -/
 theorem noticingSplitTapeRecorder_step (leftKeep rightKeep : Bytes → σ → Prop)
     (queried : OracleWorld.Domain) (state : SplitTapeState σ) :
-    Pr[⊥ | ((noticingSplitTapeRecorder leftKeep rightKeep) queried).run state] = 0 ∧
-      ∀ step ∈ support (((noticingSplitTapeRecorder leftKeep rightKeep) queried).run state),
-        rightOf state <+: rightOf step.2 := by
+    ∀ step ∈ support (((noticingSplitTapeRecorder leftKeep rightKeep) queried).run state),
+      rightOf state <+: rightOf step.2 := by
   classical
   rcases queried with coin | input
   · exact splitTapeRecorder_step leftKeep rightKeep (Sum.inl coin) state
   · rw [noticingSplitTapeRecorder_run_inr]
     exact splitTapeRecorder_step leftKeep rightKeep (Sum.inr input)
       (CacheView.onQuery state.1 input, state.2)
-
-open scoped Classical in
-/-- The repaired tape-reading run never fails. -/
-theorem noticingSplitTapeRun_neverFails (leftKeep rightKeep : Bytes → σ → Prop)
-    {α : Type} (computation : OracleComp OracleWorld α) (state : SplitTapeState σ) :
-    Pr[⊥ | (simulateQ (noticingSplitTapeRecorder leftKeep rightKeep) computation).run state]
-      = 0 := by
-  classical
-  induction computation using OracleComp.inductionOn generalizing state with
-  | pure value => simp
-  | query_bind queried next ih =>
-    rw [simulateQ_bind, simulateQ_spec_query, StateT.run_bind]
-    exact probFailure_bind_eq_zero_iff _ _ |>.mpr
-      ⟨(noticingSplitTapeRecorder_step leftKeep rightKeep queried state).1,
-        fun step _ => ih step.1 step.2⟩
 
 open scoped Classical in
 /-- **The target recording only grows**, at the repaired recorder. -/
@@ -108,7 +92,7 @@ theorem noticingRightOf_prefix (leftKeep rightKeep : Bytes → σ → Prop)
     rw [simulateQ_bind, simulateQ_spec_query, StateT.run_bind, mem_support_bind_iff] at hmem
     obtain ⟨step, hstep, hrest⟩ := hmem
     exact List.IsPrefix.trans
-      ((noticingSplitTapeRecorder_step leftKeep rightKeep queried state).2 step hstep)
+      (noticingSplitTapeRecorder_step leftKeep rightKeep queried state step hstep)
       (ih step.1 step.2 result hrest)
 
 open scoped Classical in
@@ -136,11 +120,10 @@ theorem noticingLeftOf_prefix (leftKeep rightKeep : Bytes → σ → Prop)
 
 /-! ## The charge, with the run a parameter
 
-The three lemmas the coverage charge is assembled from use only four things about the run: that
+The three lemmas the coverage charge is assembled from use only three things about the run: that
 one cell of the target block may be redrawn, that the run's *selection* of that cell does not
-see its value, that a recorded entry is the block cell it came from, and that the whole thing
-never fails. Only the second mentions the run at all, and it is the one a new presentation has
-to prove.
+see its value, and that a recorded entry is the block cell it came from. Only the second
+mentions the run at all, and it is the one a new presentation has to prove.
 
 So they are stated over an arbitrary `run`, with the selection's causality as a hypothesis; a
 bracketed three-stage run supplies it from its own and gets the rest free. **Stating the charge
@@ -166,105 +149,96 @@ theorem prob_selected_hit_le_of_causal {ρ : Type}
     (goodBlock : List HashOutput → Prop) (hit : List HashOutput → HashOutput → Prop)
     (rate : ℝ≥0∞)
     (hrate : ∀ leftTape, goodBlock leftTape →
-      Pr[fun value => hit leftTape value | ($ᵗ HashOutput : ProbComp HashOutput)] ≤ rate)
+      Pr{let value ← ($ᵗ HashOutput : ProbComp HashOutput)}[hit leftTape value] ≤ rate)
     (hcausal : ∀ (leftTape rightTape : List HashOutput) (value : HashOutput),
-      Pr[fun z : ρ => index < (rightOfResult z).length |
-          run leftTape (rightTape.set index value)] =
-        Pr[fun z : ρ => index < (rightOfResult z).length |
-          run leftTape rightTape]) :
-    Pr[fun outcome : (List HashOutput × List HashOutput) × ρ =>
+      Pr{let z ← run leftTape (rightTape.set index value)}[index < (rightOfResult z).length] =
+        Pr{let z ← run leftTape rightTape}[index < (rightOfResult z).length]) :
+    Pr{let outcome ← blockRunOf run leftLength rightLength}[
         index < (rightOfResult outcome.2).length ∧ goodBlock outcome.1.1 ∧
-          ∃ value, outcome.1.2[index]? = some value ∧ hit outcome.1.1 value |
-        blockRunOf run leftLength rightLength] ≤
-      Pr[fun outcome : (List HashOutput × List HashOutput) × ρ =>
-        index < (rightOfResult outcome.2).length |
-        blockRunOf run leftLength rightLength] * rate := by
+          ∃ value, outcome.1.2[index]? = some value ∧ hit outcome.1.1 value] ≤
+      Pr{let outcome ← blockRunOf run leftLength rightLength}[
+          index < (rightOfResult outcome.2).length] * rate := by
   classical
   set target : List HashOutput → List HashOutput → ℝ≥0∞ := fun leftTape rightTape =>
-    Pr[fun result : ρ => index < (rightOfResult result).length |
-      run leftTape rightTape] with htarget
+    Pr{let result ← run leftTape rightTape}[index < (rightOfResult result).length] with htarget
   -- The selection alone, with the blocks forgotten.
-  have hright : Pr[fun outcome :
-        (List HashOutput × List HashOutput) × ρ =>
-        index < (rightOfResult outcome.2).length |
-      blockRunOf run leftLength rightLength] =
-      ∑' leftTape, Pr[= leftTape | padding leftLength] *
-        ∑' rightTape, Pr[= rightTape | padding rightLength] * target leftTape rightTape := by
-    rw [blockRunOf, probEvent_bind_eq_tsum]
+  have hright : Pr{let outcome ← blockRunOf run leftLength rightLength}[
+      index < (rightOfResult outcome.2).length] =
+      ∑' leftTape, Pr{let x ← padding leftLength}[x = leftTape] *
+        ∑' rightTape, Pr{let x ← padding rightLength}[x = rightTape] *
+          target leftTape rightTape := by
+    rw [blockRunOf, OracleComp.prEvent_bind_eq_tsum]
     refine tsum_congr fun leftTape => congrArg _ ?_
-    rw [probEvent_bind_eq_tsum]
+    rw [OracleComp.prEvent_bind_eq_tsum]
     refine tsum_congr fun rightTape => congrArg _ ?_
-    rw [probEvent_map]
-    rfl
+    rw [prEvent_map]
   -- The charged event, after one cell of the target block is redrawn.
-  have hleft : Pr[fun outcome : (List HashOutput × List HashOutput) × ρ =>
-        index < (rightOfResult outcome.2).length ∧ goodBlock outcome.1.1 ∧
-          ∃ value, outcome.1.2[index]? = some value ∧ hit outcome.1.1 value |
-      blockRunOf run leftLength rightLength] =
-      ∑' leftTape, Pr[= leftTape | padding leftLength] *
-        ∑' rightTape, Pr[= rightTape | padding rightLength] *
-          ∑' value, Pr[= value | ($ᵗ HashOutput : ProbComp HashOutput)] *
-            Pr[fun result : ρ =>
+  have hleft : Pr{let outcome ← blockRunOf run leftLength rightLength}[
+      index < (rightOfResult outcome.2).length ∧ goodBlock outcome.1.1 ∧
+          ∃ value, outcome.1.2[index]? = some value ∧ hit outcome.1.1 value] =
+      ∑' leftTape, Pr{let x ← padding leftLength}[x = leftTape] *
+        ∑' rightTape, Pr{let x ← padding rightLength}[x = rightTape] *
+          ∑' value, Pr{let x ← ($ᵗ HashOutput : ProbComp HashOutput)}[x = value] *
+            Pr{let result ← run leftTape (rightTape.set index value)}[
                 index < (rightOfResult result).length ∧ goodBlock leftTape ∧
                   ∃ other, (rightTape.set index value)[index]? = some other ∧
-                    hit leftTape other |
-              run leftTape (rightTape.set index value)] := by
+                    hit leftTape other] := by
     rw [blockRunOf]
-    rw [probEvent_congr' (fun _ _ => Iff.rfl)
-      (OracleComp.DeferredSampling.evalDist_bind_congr_left (padding leftLength) _ _
-        fun leftTape => evalDist_padding_set rightLength index hindex
-          fun rightTape => (fun result => ((leftTape, rightTape), result)) <$>
-            run leftTape rightTape)]
-    rw [probEvent_bind_eq_tsum]
+    refine ((EvalDistEq.bind_right (padding leftLength) fun leftTape =>
+      evalDist_padding_set rightLength index hindex
+        fun rightTape => (fun result => ((leftTape, rightTape), result)) <$>
+          run leftTape rightTape).prEvent_eq _).trans ?_
+    rw [OracleComp.prEvent_bind_eq_tsum]
     refine tsum_congr fun leftTape => congrArg _ ?_
-    rw [probEvent_bind_eq_tsum]
+    rw [OracleComp.prEvent_bind_eq_tsum]
     refine tsum_congr fun rightTape => congrArg _ ?_
-    rw [probEvent_bind_eq_tsum]
+    rw [OracleComp.prEvent_bind_eq_tsum]
     refine tsum_congr fun value => congrArg _ ?_
-    rw [probEvent_map]
-    rfl
+    rw [prEvent_map]
   rw [hleft, hright, ← ENNReal.tsum_mul_right]
-  refine ENNReal.tsum_le_tsum fun leftTape => ?_
+  refine tsum_le_tsum fun leftTape => ?_
   rw [mul_assoc, ← ENNReal.tsum_mul_right]
-  refine mul_le_mul' le_rfl (ENNReal.tsum_le_tsum fun rightTape => ?_)
+  refine mul_le_mul' le_rfl (tsum_le_tsum fun rightTape => ?_)
   rw [mul_assoc]
   refine mul_le_mul' le_rfl ?_
   -- The cell's own draw is all that is left to charge.
-  calc ∑' value, Pr[= value | ($ᵗ HashOutput : ProbComp HashOutput)] *
-        Pr[fun result : ρ =>
+  calc ∑' value, Pr{let x ← ($ᵗ HashOutput : ProbComp HashOutput)}[x = value] *
+        Pr{let result ← run leftTape (rightTape.set index value)}[
             index < (rightOfResult result).length ∧ goodBlock leftTape ∧
-              ∃ other, (rightTape.set index value)[index]? = some other ∧ hit leftTape other |
-          run leftTape (rightTape.set index value)]
-      ≤ ∑' value, Pr[= value | ($ᵗ HashOutput : ProbComp HashOutput)] *
+              ∃ other, (rightTape.set index value)[index]? = some other ∧ hit leftTape other]
+      ≤ ∑' value, Pr{let x ← ($ᵗ HashOutput : ProbComp HashOutput)}[x = value] *
           (if goodBlock leftTape ∧ hit leftTape value then target leftTape rightTape else 0) := by
-        refine ENNReal.tsum_le_tsum fun value => mul_le_mul' le_rfl ?_
-        refine le_trans (probEvent_mono (q := fun result : ρ =>
+        refine tsum_le_tsum fun value => mul_le_mul' le_rfl ?_
+        refine le_trans (prEvent_mono _ _ (fun result : ρ =>
           (goodBlock leftTape ∧ hit leftTape value) ∧
             index < (rightOfResult result).length) ?_) ?_
-        · rintro result - ⟨hselected, hgood, other, hread, hhit⟩
+        · rintro result ⟨hselected, hgood, other, hread, hhit⟩
           exact ⟨⟨hgood, (eq_of_getElem?_set rightTape index value other hread) ▸ hhit⟩,
             hselected⟩
         · rw [probEvent_const_and]
           by_cases hcase : goodBlock leftTape ∧ hit leftTape value
-          · rw [if_pos hcase, if_pos hcase, htarget]
+          · rw [ite_eq_left hcase, ite_eq_left hcase, htarget]
             exact le_of_eq (hcausal leftTape rightTape value)
-          · rw [if_neg hcase, if_neg hcase]
+          · rw [ite_eq_right hcase, ite_eq_right hcase]
     _ ≤ target leftTape rightTape * rate := by
         by_cases hgood : goodBlock leftTape
         · simp only [hgood, true_and]
-          calc ∑' value, Pr[= value | ($ᵗ HashOutput : ProbComp HashOutput)] *
+          calc ∑' value, Pr{let x ← ($ᵗ HashOutput : ProbComp HashOutput)}[x = value] *
                 (if hit leftTape value then target leftTape rightTape else 0)
               = (∑' value, if hit leftTape value then
-                  Pr[= value | ($ᵗ HashOutput : ProbComp HashOutput)] else 0) *
+                  Pr{let x ← ($ᵗ HashOutput : ProbComp HashOutput)}[x = value] else 0) *
                   target leftTape rightTape := by
                 rw [← ENNReal.tsum_mul_right]
                 refine tsum_congr fun value => ?_
-                by_cases hhit : hit leftTape value <;> simp [hhit]
+                by_cases hhit : hit leftTape value
+                · rw [ite_eq_left hhit, ite_eq_left hhit]
+                · rw [ite_eq_right hhit, ite_eq_right hhit, zero_mul, mul_zero]
             _ ≤ rate * target leftTape rightTape := by
-                rw [← probEvent_eq_tsum_ite]
+                rw [← OracleComp.prEvent_eq_tsum_ite]
                 exact mul_le_mul' (hrate leftTape hgood) le_rfl
             _ = _ := mul_comm _ _
-        · simp [hgood]
+        · simp only [hgood, false_and, ↓reduceIte, mul_zero, tsum_zero]
+          exact zero_le
 
 /-- The sum of the per-cell selection probabilities is an expected recording length. -/
 theorem sum_prob_selected_le_expected_of {ρ : Type}
@@ -272,32 +246,28 @@ theorem sum_prob_selected_le_expected_of {ρ : Type}
     (rightOfResult : ρ → Record)
     (leftLength rightLength : Nat) :
     (∑ index : Fin rightLength,
-        Pr[fun outcome : (List HashOutput × List HashOutput) × ρ =>
-            index.val < (rightOfResult outcome.2).length |
-          blockRunOf run leftLength rightLength]) ≤
-      ∑' outcome, Pr[= outcome |
-          blockRunOf run leftLength rightLength] *
+        Pr{let outcome ← blockRunOf run leftLength rightLength}[
+            index.val < (rightOfResult outcome.2).length]) ≤
+      ∑' outcome, Pr{let x ← blockRunOf run leftLength rightLength}[x = outcome] *
         (((rightOfResult outcome.2).length : Nat) : ℝ≥0∞) := by
   classical
   calc ∑ index : Fin rightLength,
-        Pr[fun outcome : (List HashOutput × List HashOutput) × ρ =>
-            index.val < (rightOfResult outcome.2).length |
-          blockRunOf run leftLength rightLength]
+        Pr{let outcome ← blockRunOf run leftLength rightLength}[
+            index.val < (rightOfResult outcome.2).length]
       = ∑ index : Fin rightLength, ∑' outcome,
           (if index.val < (rightOfResult outcome.2).length then
-            Pr[= outcome | blockRunOf run leftLength
-              rightLength]
+            Pr{let x ← (blockRunOf run leftLength
+              rightLength)}[x = outcome]
           else 0) :=
-        Finset.sum_congr rfl fun index _ => probEvent_eq_tsum_ite _ _
+        Finset.sum_congr rfl fun index _ => OracleComp.prEvent_eq_tsum_ite _ _
     _ = ∑' outcome, ∑ index : Fin rightLength,
           (if index.val < (rightOfResult outcome.2).length then
-            Pr[= outcome | blockRunOf run leftLength
-              rightLength]
+            Pr{let x ← (blockRunOf run leftLength
+              rightLength)}[x = outcome]
           else 0) := sum_tsum_comm Finset.univ _
-    _ ≤ ∑' outcome, Pr[= outcome |
-            blockRunOf run leftLength rightLength] *
+    _ ≤ ∑' outcome, Pr{let x ← blockRunOf run leftLength rightLength}[x = outcome] *
           (((rightOfResult outcome.2).length : Nat) : ℝ≥0∞) := by
-        refine ENNReal.tsum_le_tsum fun outcome => ?_
+        refine tsum_le_tsum fun outcome => ?_
         rw [Finset.sum_ite, Finset.sum_const, Finset.sum_const_zero, add_zero, nsmul_eq_mul,
           mul_comm]
         refine mul_le_mul' le_rfl (Nat.cast_le.mpr ?_)
@@ -320,30 +290,26 @@ theorem prob_exists_hit_le_expected_of_causal {ρ : Type}
     (goodBlock : List HashOutput → Prop) (hit : List HashOutput → HashOutput → Prop)
     (rate : ℝ≥0∞)
     (hrate : ∀ leftTape, goodBlock leftTape →
-      Pr[fun value => hit leftTape value | ($ᵗ HashOutput : ProbComp HashOutput)] ≤ rate)
+      Pr{let value ← ($ᵗ HashOutput : ProbComp HashOutput)}[hit leftTape value] ≤ rate)
     (hcausal : ∀ (index : Nat) (leftTape rightTape : List HashOutput)
         (value : HashOutput),
-      Pr[fun z : ρ => index < (rightOfResult z).length |
-          run leftTape (rightTape.set index value)] =
-        Pr[fun z : ρ => index < (rightOfResult z).length |
-          run leftTape rightTape]) :
-    Pr[fun outcome : (List HashOutput × List HashOutput) × ρ =>
-          ∃ index : Fin rightLength, index.val < (rightOfResult outcome.2).length ∧
+      Pr{let z ← run leftTape (rightTape.set index value)}[index < (rightOfResult z).length] =
+        Pr{let z ← run leftTape rightTape}[index < (rightOfResult z).length]) :
+    Pr{let outcome ← blockRunOf run leftLength rightLength}[
+        ∃ index : Fin rightLength, index.val < (rightOfResult outcome.2).length ∧
             goodBlock outcome.1.1 ∧
-            ∃ value, outcome.1.2[index.val]? = some value ∧ hit outcome.1.1 value |
-        blockRunOf run leftLength rightLength] ≤
-      (∑' outcome, Pr[= outcome |
-          blockRunOf run leftLength rightLength] *
+            ∃ value, outcome.1.2[index.val]? = some value ∧ hit outcome.1.1 value] ≤
+      (∑' outcome, Pr{let x ← blockRunOf run leftLength rightLength}[x = outcome] *
         (((rightOfResult outcome.2).length : Nat) : ℝ≥0∞)) * rate := by
   classical
-  refine le_trans (probEvent_mono (q := fun outcome => ∃ index ∈ (Finset.univ :
+  refine le_trans (prEvent_mono _ _ (fun outcome => ∃ index ∈ (Finset.univ :
       Finset (Fin rightLength)), index.val < (rightOfResult outcome.2).length ∧
       goodBlock outcome.1.1 ∧
       ∃ value, outcome.1.2[index.val]? = some value ∧ hit outcome.1.1 value)
-    fun outcome _ hhit => by
+    fun outcome hhit => by
       obtain ⟨index, hindex⟩ := hhit
       exact ⟨index, Finset.mem_univ index, hindex⟩) ?_
-  refine le_trans (probEvent_exists_finset_le_sum _ _ _) ?_
+  refine le_trans (prEvent_exists_finset_le _ _ _) ?_
   refine le_trans (Finset.sum_le_sum fun index _ =>
     prob_selected_hit_le_of_causal run rightOfResult leftLength rightLength
       index.val
@@ -382,16 +348,16 @@ theorem evalDist_noticingSplitTapeRun_cont (leftKeep rightKeep : Bytes → σ �
     (handlerAfter : α × StateOf σ → ProbComp γ)
     (tapeAfter : α × SplitTapeState σ → ProbComp γ)
     (hafter : ∀ (leftLength rightLength : Nat) (z : α × StateOf σ),
-      𝒟[handlerAfter z] =
-        𝒟[padding leftLength >>= fun leftTape => padding rightLength >>= fun rightTape =>
-            tapeAfter (z.1, (z.2.1, (leftTape, rightTape), z.2.2))]) :
+      handlerAfter z =ᵈ
+        (padding leftLength >>= fun leftTape => padding rightLength >>= fun rightTape =>
+            tapeAfter (z.1, (z.2.1, (leftTape, rightTape), z.2.2)))) :
     ∀ (leftLength rightLength : Nat) (cache : σ) (leftRecord rightRecord : Record),
-      𝒟[(simulateQ (noticingRecorderOf leftKeep rightKeep) computation).run
-          (cache, leftRecord, rightRecord) >>= handlerAfter] =
-        𝒟[padding leftLength >>= fun leftTape =>
+      (simulateQ (noticingRecorderOf leftKeep rightKeep) computation).run
+          (cache, leftRecord, rightRecord) >>= handlerAfter =ᵈ
+        (padding leftLength >>= fun leftTape =>
             padding rightLength >>= fun rightTape =>
               (simulateQ (noticingSplitTapeRecorder leftKeep rightKeep) computation).run
-                  (cache, (leftTape, rightTape), (leftRecord, rightRecord)) >>= tapeAfter] := by
+                  (cache, (leftTape, rightTape), (leftRecord, rightRecord)) >>= tapeAfter) := by
   classical
   induction computation using OracleComp.inductionOn with
   | pure value =>
@@ -404,8 +370,8 @@ theorem evalDist_noticingSplitTapeRun_cont (leftKeep rightKeep : Bytes → σ �
     rcases queried with coin | input
     · simp only [noticingRecorderOf_run_inl, noticingSplitTapeRecorder_run_inl,
         RecorderView.recorderOf_run_inl, splitTapeRecorder_run_inl, bind_assoc, pure_bind]
-      refine Eq.trans (OracleComp.DeferredSampling.evalDist_bind_congr_left _ _ _
-        (fun value => ih value leftLength rightLength cache leftRecord rightRecord)) ?_
+      refine (EvalDistEq.bind_right _
+        (fun value => ih value leftLength rightLength cache leftRecord rightRecord)).trans ?_
       exact evalDist_comm_blocks _ leftLength rightLength _
     · rw [noticingRecorderOf_run_inr leftKeep rightKeep input (cache, leftRecord, rightRecord)]
       rw [show (fun leftTape : List HashOutput => padding rightLength >>= fun rightTape =>
@@ -433,17 +399,18 @@ theorem evalDist_noticingSplitTapeRun_cont (leftKeep rightKeep : Bytes → σ �
             simp only [padding_zero_bind,
               splitTapeRecorder_run_left_nil leftKeep rightKeep input noticed _ leftRecord
                 rightRecord hfresh hleft, bind_assoc, pure_bind]
-            refine Eq.trans (OracleComp.DeferredSampling.evalDist_bind_congr_left _ _ _
-              (fun value => ih value 0 rightLength (CacheView.update noticed input value)
-                (leftRecord ++ [(input, value)]) rightRecord)) ?_
+            refine (EvalDistEq.bind_right _
+              (fun value : HashOutput => ih value 0 rightLength
+                (CacheView.update noticed input value) (leftRecord ++ [(input, value)])
+                rightRecord)).trans ?_
             simp only [padding_zero_bind]
-            exact OracleComp.DeferredSampling.evalDist_bind_comm _ (padding rightLength) _
+            exact OracleComp.EvalDistEq.bind_bind_swap _ (padding rightLength) _
           | succ remaining =>
             simp only [padding_succ_bind,
               splitTapeRecorder_run_left_cons leftKeep rightKeep input noticed _ _ _ leftRecord
                 rightRecord hfresh hleft, pure_bind]
-            exact OracleComp.DeferredSampling.evalDist_bind_congr_left _ _ _
-              fun value => ih value remaining rightLength
+            exact EvalDistEq.bind_right _
+              fun value : HashOutput => ih value remaining rightLength
                 (CacheView.update noticed input value)
                 (leftRecord ++ [(input, value)]) rightRecord
         · by_cases hright : rightKeep input noticed
@@ -454,78 +421,74 @@ theorem evalDist_noticingSplitTapeRun_cont (leftKeep rightKeep : Bytes → σ �
               simp only [padding_zero_bind,
                 splitTapeRecorder_run_right_nil leftKeep rightKeep input noticed _ leftRecord
                   rightRecord hfresh hleft hright, bind_assoc, pure_bind]
-              refine Eq.trans (OracleComp.DeferredSampling.evalDist_bind_congr_left _ _ _
-                (fun value => ih value leftLength 0 (CacheView.update noticed input value)
-                  leftRecord (rightRecord ++ [(input, value)]))) ?_
+              refine (EvalDistEq.bind_right _
+                (fun value : HashOutput => ih value leftLength 0
+                  (CacheView.update noticed input value) leftRecord
+                  (rightRecord ++ [(input, value)]))).trans ?_
               simp only [padding_zero_bind]
-              exact OracleComp.DeferredSampling.evalDist_bind_comm _ (padding leftLength) _
+              exact OracleComp.EvalDistEq.bind_bind_swap _ (padding leftLength) _
             | succ remaining =>
               simp only [padding_succ_bind,
                 splitTapeRecorder_run_right_cons leftKeep rightKeep input noticed _ _ _
                   leftRecord rightRecord hfresh hleft hright, pure_bind]
-              refine Eq.trans (OracleComp.DeferredSampling.evalDist_bind_congr_left _ _ _
-                (fun value => ih value leftLength remaining
+              refine (EvalDistEq.bind_right _
+                (fun value : HashOutput => ih value leftLength remaining
                   (CacheView.update noticed input value)
-                  leftRecord (rightRecord ++ [(input, value)]))) ?_
-              exact OracleComp.DeferredSampling.evalDist_bind_comm _ (padding leftLength) _
+                  leftRecord (rightRecord ++ [(input, value)]))).trans ?_
+              exact OracleComp.EvalDistEq.bind_bind_swap _ (padding leftLength) _
           · simp only [splitRecorder_run_other leftKeep rightKeep input noticed
               (leftRecord, rightRecord) (fun h => hleft h.2) (fun h => hright h.2),
               splitTapeRecorder_run_other leftKeep rightKeep input noticed _
                 (leftRecord, rightRecord) (fun h => hleft h.2) (fun h => hright h.2),
               bind_assoc, pure_bind]
-            refine Eq.trans (OracleComp.DeferredSampling.evalDist_bind_congr_left _ _ _
-              (fun step => ih step.1 leftLength rightLength step.2 leftRecord
-                rightRecord)) ?_
+            refine (EvalDistEq.bind_right _
+              (fun step : HashOutput × σ => ih step.1 leftLength rightLength step.2 leftRecord
+                rightRecord)).trans ?_
             exact evalDist_comm_blocks _ leftLength rightLength _
       · simp only [splitRecorder_run_other leftKeep rightKeep input noticed
           (leftRecord, rightRecord) (fun h => hfresh h.1) (fun h => hfresh h.1),
           splitTapeRecorder_run_other leftKeep rightKeep input noticed _
             (leftRecord, rightRecord) (fun h => hfresh h.1) (fun h => hfresh h.1),
           bind_assoc, pure_bind]
-        refine Eq.trans (OracleComp.DeferredSampling.evalDist_bind_congr_left _ _ _
-          (fun step => ih step.1 leftLength rightLength step.2 leftRecord rightRecord)) ?_
+        refine (EvalDistEq.bind_right _
+          (fun step : HashOutput × σ => ih step.1 leftLength rightLength step.2 leftRecord
+            rightRecord)).trans ?_
         exact evalDist_comm_blocks _ leftLength rightLength _
 
 /-! ## The selection's causality, with a continuation
 
 A run's selection of a target cell must not see that cell's value. The bracketed tail is three
 runs, and after the first stage the two sides are in different states, so the second stage's
-probability is not the same object on both sides. The continuation is a parameter, and what is asked of it is **the conclusion's own shape** — that its selection does
-not see the cell either — plus two facts that compose by themselves: it never fails, and it
-never shortens the target recording. The `pure` case is then the continuation's own causality
-rather than a termination, and the step that *reads* the cell is settled on both sides by the
-recording already being long enough, exactly as before.
+probability is not the same object on both sides. The continuation is a parameter, and what is
+asked of it is **the conclusion's own shape** — that its selection does not see the cell either —
+plus one fact that composes by itself: it never shortens the target recording. The `pure` case
+is then the continuation's own causality rather than a termination, and the step that *reads*
+the cell is settled on both sides by the recording already being long enough, exactly as
+before.
 -/
 
-set_option maxHeartbeats 1000000 in
 open scoped Classical in
 /-- **Once the recording is long enough the whole rest of the run keeps it so.** The
 continuation form of the single-run statement: the run only grows the recording and the
-continuation only grows it further, and neither can fail. -/
+continuation only grows it further. -/
 theorem probEvent_length_eq_one_cont (leftKeep rightKeep : Bytes → σ → Prop)
     {α γ : Type} (computation : OracleComp OracleWorld α)
     (after : α × SplitTapeState σ → ProbComp γ) (finalRight : γ → Record)
     (hgrow : ∀ (z : α × SplitTapeState σ) (w : γ), w ∈ support (after z) ->
       (rightOf z.2).length ≤ (finalRight w).length)
-    (hfail : ∀ z, Pr[⊥ | after z] = 0)
     (cache : σ) (tapes : List HashOutput × List HashOutput)
     (leftRecord rightRecord : Record) (entry : Bytes × HashOutput) (bound : Nat)
     (hbound : bound < (rightRecord ++ [entry]).length) :
-    Pr[fun w => bound < (finalRight w).length |
-        (simulateQ (noticingSplitTapeRecorder leftKeep rightKeep) computation).run
-          (cache, tapes, (leftRecord, rightRecord ++ [entry])) >>= after] = 1 := by
+    Pr{let w ← ((simulateQ (noticingSplitTapeRecorder leftKeep rightKeep) computation).run
+          (cache, tapes, (leftRecord, rightRecord ++ [entry])) >>= after)}[
+              bound < (finalRight w).length] = 1 := by
   classical
-  refine probEvent_eq_one ?_
-  constructor
-  · refine probFailure_bind_eq_zero_iff _ _ |>.mpr
-      ⟨noticingSplitTapeRun_neverFails leftKeep rightKeep computation _,
-        fun z _ => hfail z⟩
-  · intro w hw
-    rw [mem_support_bind_iff] at hw
-    obtain ⟨z, hz, hafterMem⟩ := hw
-    have hprefix := noticingRightOf_prefix leftKeep rightKeep computation
-      (cache, tapes, (leftRecord, rightRecord ++ [entry])) z hz
-    exact lt_of_lt_of_le (lt_of_lt_of_le hbound hprefix.length_le) (hgrow z w hafterMem)
+  refine prEvent_eq_one_of_forall_mem_support _ _ fun w hw => ?_
+  rw [mem_support_bind_iff] at hw
+  obtain ⟨z, hz, hafterMem⟩ := hw
+  have hprefix := noticingRightOf_prefix leftKeep rightKeep computation
+    (cache, tapes, (leftRecord, rightRecord ++ [entry])) z hz
+  exact lt_of_lt_of_le (lt_of_lt_of_le hbound hprefix.length_le) (hgrow z w hafterMem)
 
 /-! ## The cell correspondence, with a continuation
 

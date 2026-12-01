@@ -9,8 +9,6 @@ shared budget leaves no opportunity to create activity. -/
 open OracleComp OracleSpec ENNReal
 open scoped Classical
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.TargetSum.EUFCMA.Requests
@@ -64,14 +62,15 @@ theorem zero_budget_preserves_activity {α State : Type}
     active result.2 = active state := by
   induction computation using OracleComp.inductionOn generalizing state result with
   | pure value =>
-      simpa only [simulateQ_pure, StateT.run_pure, support_pure, Set.mem_singleton_iff] using hresult ▸ rfl
+      rw [simulateQ_pure, StateT.run_pure, mem_support_pure_iff] at hresult
+      rw [hresult]
   | query_bind input next ih =>
       rw [isQueryBoundP_query_bind_iff] at hbound
       have hnot : ¬IsCharged input := hbound.1.resolve_right (by omega)
       have hinactive : activity input = false := Bool.eq_false_iff.mpr (fun h => hnot (hcharged input h))
       rw [Direct.run_simulateQ_query_bind, mem_support_bind_iff] at hresult
       obtain ⟨head, hhead, htail⟩ := hresult
-      rw [ih head.1 head.2 (by simpa only [if_neg hnot, Nat.sub_zero] using hbound.2 head.1) result htail,
+      rw [ih head.1 head.2 (by simpa only [ite_eq_right hnot, Nat.sub_zero] using hbound.2 head.1) result htail,
         hstep input state head hhead, hinactive, Bool.or_false]
 
 theorem probEvent_stopInactive_eq {α State : Type}
@@ -84,8 +83,8 @@ theorem probEvent_stopInactive_eq {α State : Type}
     (event : α × State → Prop) (hgate : ∀ result, event result → active result.2 = true)
     (fallback : α) (computation : OracleComp (OracleWorld + SigningSpec) α) (budget : ℕ) (state : State)
     (hbound : computation.IsQueryBoundP IsCharged budget) :
-    Pr[event | (simulateQ impl (stopInactive activity budget (active state) fallback computation)).run state] =
-      Pr[event | (simulateQ impl computation).run state] := by
+    Pr{let x ← (simulateQ impl (stopInactive activity budget (active state) fallback computation)).run state}[event x] =
+      Pr{let x ← (simulateQ impl computation).run state}[event x] := by
   induction computation using OracleComp.inductionOn generalizing budget state with
   | pure value => rfl
   | query_bind input next ih =>
@@ -94,31 +93,29 @@ theorem probEvent_stopInactive_eq {α State : Type}
       split
       · rename_i hcut
         obtain ⟨rfl, hinactive, hinput, hactivity⟩ := hcut
-        have hzero : Pr[event | (simulateQ impl
-            (liftM ((OracleWorld + SigningSpec).query input) >>= next)).run state] = 0 := by
-          apply probEvent_eq_zero
-          intro result hresult hevent
+        have hzero : Pr{let x ← (simulateQ impl
+            (liftM ((OracleWorld + SigningSpec).query input) >>= next)).run state}[event x] = 0 := by
+          refine prEvent_eq_zero_of_forall_mem_support _ _ fun result hresult hevent => ?_
           rw [Direct.run_simulateQ_query_bind, mem_support_bind_iff] at hresult
           obtain ⟨head, hhead, htail⟩ := hresult
           have hfinal := zero_budget_preserves_activity impl activity hcharged active hstep (next head.1) head.2
-            (by simpa only [if_pos hinput, Nat.sub_self] using hbound.2 head.1) result htail
+            (by simpa only [ite_eq_left hinput, Nat.sub_self] using hbound.2 head.1) result htail
           rw [hstep input state head hhead, hinactive, hactivity] at hfinal
           have := hgate result hevent
           simp_all
         rw [hzero]
-        apply probEvent_eq_zero
-        intro result hresult hevent
+        refine prEvent_eq_zero_of_forall_mem_support _ _ fun result hresult hevent => ?_
         simp only [simulateQ_pure, StateT.run_pure, support_pure, Set.mem_singleton_iff] at hresult
         subst result
         have := hgate (fallback, state) hevent
         simp_all
       · rw [Direct.run_simulateQ_query_bind, Direct.run_simulateQ_query_bind,
-          probEvent_bind_eq_tsum, probEvent_bind_eq_tsum]
+          OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_bind_eq_tsum]
         apply tsum_congr
         intro head
         by_cases hhead : head ∈ support ((impl input).run state)
         · rw [← hstep input state head hhead, ih head.1 _ head.2 (hbound.2 head.1)]
-        · rw [probOutput_eq_zero_of_not_mem_support hhead, zero_mul, zero_mul]
+        · rw [prEvent_eq_zero_of_not_mem_support _ hhead, zero_mul, zero_mul]
 
 /-- info: 'Xmss.TargetSum.EUFCMA.Requests.probEvent_stopInactive_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in

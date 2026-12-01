@@ -19,11 +19,8 @@ theorem simulate_chainHash_run_of_fresh
         cache.cacheQuery
           (CacheView.chainInput parameter leafIndex chain step value)
           output)) <$> uniformHashOutput := by
-  let input := CacheView.chainInput parameter leafIndex chain step value
-  change (fun result : Digest × QueryCache HashSpec =>
-      (result.1, result.2)) <$> (randomOracle input).run cache = _
-  rw [randomOracle_run_none_eq_uniformHashOutput _ _ habsent]
-  simp [Functor.map_map]
+  rw [Hashing.chainHash, Hashing.tweakableHash, Hashing.oracleHash, simulateQ_HasQuery_query]
+  exact randomOracle_run_none_eq_uniformHashOutput _ _ habsent
 
 noncomputable def programmedChainExtension
     (parameter : PublicParameter) (leafIndex : LeafIndex) (chain : ChainIndex)
@@ -37,24 +34,24 @@ noncomputable def programmedChainExtension
       next)
 
 set_option maxRecDepth 100000 in
-theorem evalDist_chainExtension_eq_programmed
+theorem evalDistEq_chainExtension_programmed
     (parameter : PublicParameter) (leafIndex : LeafIndex) (chain : ChainIndex)
     (step : ChainStep) (values : Vector Digest (n + 1))
     (cache : QueryCache HashSpec)
     (habsent : cache
       (CacheView.chainInput parameter leafIndex chain step values.back) = none) :
-    evalDist ((simulateQ randomOracle ((do
+    (simulateQ randomOracle ((do
       let next ← Hashing.chainHash parameter leafIndex chain step values.back
       pure (values.push next)) :
         OracleComp HashSpec (Vector Digest ((n + 1) + 1)))).run
-        cache) =
-    evalDist (programmedChainExtension parameter leafIndex chain step values cache) := by
+        cache =ᵈ
+    programmedChainExtension parameter leafIndex chain step values cache := by
   rw [simulateQ_bind, StateT.run_bind,
     simulate_chainHash_run_of_fresh parameter leafIndex chain step values.back
       cache habsent]
   simp only [map_eq_bind_pure_comp, bind_assoc, pure_bind,
     Function.comp_apply, simulateQ_pure, StateT.run_pure]
-  rfl
+  exact EvalDistEq.rfl
 
 noncomputable def programmedChainTrajectory
     (parameter : PublicParameter) (leafIndex : LeafIndex) (chain : ChainIndex)
@@ -73,7 +70,7 @@ noncomputable def programmedChainTrajectory
 set_option maxHeartbeats 1600000 in
 set_option maxRecDepth 100000 in
 set_option linter.constructorNameAsVariable false in
-theorem evalDist_chainTrajectory_eq_programmed
+theorem evalDistEq_chainTrajectory_programmed
     (parameter : PublicParameter) (leafIndex : LeafIndex) (chain : ChainIndex)
     (position : Nat) : ∀ (steps : Nat) (value : Digest)
       (cache : QueryCache HashSpec),
@@ -81,16 +78,18 @@ theorem evalDist_chainTrajectory_eq_programmed
       (∀ step : ChainStep, ∀ input,
         AtHashAddress parameter (.chain leafIndex chain step) input →
           cache input = none) →
-      evalDist ((simulateQ randomOracle
+      (simulateQ randomOracle
         (Wots.chainTrajectory parameter leafIndex chain position steps value)).run
-          cache) =
-      evalDist (programmedChainTrajectory parameter leafIndex chain position steps
-        value cache) := by
+          cache =ᵈ
+      programmedChainTrajectory parameter leafIndex chain position steps
+        value cache := by
   intro steps
   induction steps with
   | zero =>
       intro value cache _hsteps _habsent
-      simp [Wots.chainTrajectory_zero, programmedChainTrajectory]
+      simp only [Wots.chainTrajectory_zero, programmedChainTrajectory, simulateQ_pure,
+        StateT.run_pure]
+      exact EvalDistEq.rfl
   | succ steps ih =>
       intro value cache hsteps habsent
       have hvalid : position + steps < chainLength - 1 := by
@@ -114,46 +113,40 @@ theorem evalDist_chainTrajectory_eq_programmed
           Vector Digest (steps + 1) × QueryCache HashSpec =>
         programmedChainExtension parameter leafIndex chain
           ⟨position + steps, hvalid⟩ prior.1 prior.2
-      change evalDist (actualPrior >>= actualExtension) =
-        evalDist (programmedPrior >>= programmedExtension)
-      calc
-        evalDist (actualPrior >>= actualExtension) =
-            evalDist (programmedPrior >>= actualExtension) := by
-          rw [evalDist_bind, ih value cache (by omega) habsent,
-            ← evalDist_bind]
-        _ = evalDist (programmedPrior >>= programmedExtension) := by
-          apply evalDist_bind_congr
-          intro prior hprior
-          have hpriorActual : prior ∈ support actualPrior :=
-            (mem_support_iff_of_evalDist_eq
-              (ih value cache (by omega) habsent) prior).mpr hprior
-          have hfresh : prior.2
-              (CacheView.chainInput parameter leafIndex chain
-                ⟨position + steps, hvalid⟩ prior.1.back) = none := by
-            apply CacheReplay.cache_none_of_zero_query_bound
-              (Wots.chainTrajectory parameter leafIndex chain position steps value)
-              (CacheView.chainInput parameter leafIndex chain
-                ⟨position + steps, hvalid⟩ prior.1.back)
-              cache prior.2 prior.1
-            · apply OracleComp.IsQueryBoundP.of_imp
-                (p' := AtHashAddress parameter
-                  (.chain leafIndex chain ⟨position + steps, hvalid⟩))
-              · intro input heq
-                subst input
-                exact (atHashAddress_tweakableHashInput_iff
-                  parameter _ _ _).2 rfl
-              · apply Wots.chainTrajectory_queryBound_zero_of_avoids
-                intro offset hoffset hoffsetValid heq
-                simp only [HashDomain.chain.injEq, Fin.mk.injEq] at heq
-                omega
-            · apply habsent ⟨position + steps, hvalid⟩
-              exact (atHashAddress_tweakableHashInput_iff
-                parameter _ _ _).2 rfl
-            · exact hpriorActual
-          simpa [actualExtension, programmedExtension, simulateQ_bind,
-            StateT.run_bind, simulateQ_pure, StateT.run_pure] using
-            (evalDist_chainExtension_eq_programmed parameter leafIndex chain
-              ⟨position + steps, hvalid⟩ prior.1 prior.2 hfresh)
+      change actualPrior >>= actualExtension =ᵈ programmedPrior >>= programmedExtension
+      have hprior : actualPrior =ᵈ programmedPrior := ih value cache (by omega) habsent
+      refine (hprior.bind_left actualExtension).trans
+        (EvalDistEq.bind_congr_of_support programmedPrior fun prior hprior' => ?_)
+      have hpriorActual : prior ∈ support actualPrior := by
+        rw [support_eq_of_evalDistEq hprior]
+        exact hprior'
+      have hfresh : prior.2
+          (CacheView.chainInput parameter leafIndex chain
+            ⟨position + steps, hvalid⟩ prior.1.back) = none := by
+        apply CacheReplay.cache_none_of_zero_query_bound
+          (Wots.chainTrajectory parameter leafIndex chain position steps value)
+          (CacheView.chainInput parameter leafIndex chain
+            ⟨position + steps, hvalid⟩ prior.1.back)
+          cache prior.2 prior.1
+        · apply OracleComp.IsQueryBoundP.of_imp
+            (p' := AtHashAddress parameter
+              (.chain leafIndex chain ⟨position + steps, hvalid⟩))
+          · intro input heq
+            subst input
+            exact (atHashAddress_tweakableHashInput_iff
+              parameter _ _ _).2 rfl
+          · apply Wots.chainTrajectory_queryBound_zero_of_avoids
+            intro offset hoffset hoffsetValid heq
+            simp only [HashDomain.chain.injEq, Fin.mk.injEq] at heq
+            omega
+        · apply habsent ⟨position + steps, hvalid⟩
+          exact (atHashAddress_tweakableHashInput_iff
+            parameter _ _ _).2 rfl
+        · exact hpriorActual
+      simpa [actualExtension, programmedExtension, simulateQ_bind,
+        StateT.run_bind, simulateQ_pure, StateT.run_pure] using
+        (evalDistEq_chainExtension_programmed parameter leafIndex chain
+          ⟨position + steps, hvalid⟩ prior.1 prior.2 hfresh)
 
 noncomputable def programmedFixedSeedChainTrajectoriesFromCache
     (parameter : PublicParameter) (secret : LeafIndex → ChainIndex → Digest)
@@ -183,7 +176,7 @@ theorem programmedFixedSeedChainTrajectoriesFromCache_cons
 set_option maxHeartbeats 2400000 in
 set_option maxRecDepth 100000 in
 set_option linter.constructorNameAsVariable false in
-theorem evalDist_fixedSeedChainTrajectories_eq_programmed
+theorem evalDistEq_fixedSeedChainTrajectories_programmed
     (parameter : PublicParameter) (secret : LeafIndex → ChainIndex → Digest)
     (chain : ChainIndex) (steps : Nat) (hsteps : steps ≤ chainLength - 1) :
     ∀ (leafIndices : List LeafIndex) (cache : QueryCache HashSpec),
@@ -191,15 +184,15 @@ theorem evalDist_fixedSeedChainTrajectories_eq_programmed
       (∀ leafIndex ∈ leafIndices, ∀ step : ChainStep, ∀ input,
         AtHashAddress parameter (.chain leafIndex chain step) input →
           cache input = none) →
-      evalDist (Wots.fixedSeedChainTrajectoriesFromCache parameter secret
-        chain steps cache leafIndices) =
-      evalDist (programmedFixedSeedChainTrajectoriesFromCache parameter secret
-        chain steps cache leafIndices) := by
+      Wots.fixedSeedChainTrajectoriesFromCache parameter secret
+        chain steps cache leafIndices =ᵈ
+      programmedFixedSeedChainTrajectoriesFromCache parameter secret
+        chain steps cache leafIndices := by
   intro leafIndices
   induction leafIndices with
   | nil =>
       intro cache _hnodup _habsent
-      rfl
+      exact EvalDistEq.rfl
   | cons leafIndex leafIndices ih =>
       intro cache hnodup habsent
       have hnotMem : leafIndex ∉ leafIndices := (List.nodup_cons.mp hnodup).1
@@ -221,44 +214,38 @@ theorem evalDist_fixedSeedChainTrajectories_eq_programmed
         programmedFixedSeedChainTrajectoriesFromCache parameter secret chain
           steps first.2 leafIndices >>= fun rest =>
         pure (first.1 :: rest.1, rest.2)
-      change evalDist (actualFirst >>= actualRest) =
-        evalDist (programmedFirst >>= programmedRest)
-      have hfirst : evalDist actualFirst = evalDist programmedFirst := by
-        apply evalDist_chainTrajectory_eq_programmed parameter leafIndex chain 0
+      change actualFirst >>= actualRest =ᵈ programmedFirst >>= programmedRest
+      have hfirst : actualFirst =ᵈ programmedFirst := by
+        apply evalDistEq_chainTrajectory_programmed parameter leafIndex chain 0
           steps (secret leafIndex chain) cache
         · simpa using hsteps
         · intro step input haddress
           exact habsent leafIndex (by simp) step input haddress
-      calc
-        evalDist (actualFirst >>= actualRest) =
-            evalDist (programmedFirst >>= actualRest) := by
-          rw [evalDist_bind, hfirst, ← evalDist_bind]
-        _ = evalDist (programmedFirst >>= programmedRest) := by
-          apply evalDist_bind_congr
-          intro first hfirstProgrammed
-          have hfirstActual : first ∈ support actualFirst :=
-            (mem_support_iff_of_evalDist_eq hfirst first).mpr hfirstProgrammed
-          have htailAbsent : ∀ later ∈ leafIndices, ∀ step : ChainStep, ∀ input,
-              AtHashAddress parameter (.chain later chain step) input →
-                first.2 input = none := by
-            intro later hlater step input haddress
-            apply CacheReplay.cache_none_of_zero_query_bound
-              (Wots.chainTrajectory parameter leafIndex chain 0 steps
-                (secret leafIndex chain)) input cache first.2 first.1
-            · apply OracleComp.IsQueryBoundP.of_imp
-                (p' := AtHashAddress parameter (.chain later chain step))
-              · intro candidate heq
-                subst candidate
-                exact haddress
-              · apply Wots.chainTrajectory_queryBound_zero_of_avoids
-                intro offset hoffset hoffsetValid heq
-                simp only [HashDomain.chain.injEq] at heq
-                exact hnotMem (heq.1 ▸ hlater)
-            · exact habsent later (by simp [hlater]) step input haddress
-            · exact hfirstActual
-          have hrest := ih first.2 htailNodup htailAbsent
-          simp only [actualRest, programmedRest]
-          rw [evalDist_bind, hrest, ← evalDist_bind]
+      refine (hfirst.bind_left actualRest).trans
+        (EvalDistEq.bind_congr_of_support programmedFirst fun first hfirstProgrammed => ?_)
+      have hfirstActual : first ∈ support actualFirst := by
+        rw [support_eq_of_evalDistEq hfirst]
+        exact hfirstProgrammed
+      have htailAbsent : ∀ later ∈ leafIndices, ∀ step : ChainStep, ∀ input,
+          AtHashAddress parameter (.chain later chain step) input →
+            first.2 input = none := by
+        intro later hlater step input haddress
+        apply CacheReplay.cache_none_of_zero_query_bound
+          (Wots.chainTrajectory parameter leafIndex chain 0 steps
+            (secret leafIndex chain)) input cache first.2 first.1
+        · apply OracleComp.IsQueryBoundP.of_imp
+            (p' := AtHashAddress parameter (.chain later chain step))
+          · intro candidate heq
+            subst candidate
+            exact haddress
+          · apply Wots.chainTrajectory_queryBound_zero_of_avoids
+            intro offset hoffset hoffsetValid heq
+            simp only [HashDomain.chain.injEq] at heq
+            exact hnotMem (heq.1 ▸ hlater)
+        · exact habsent later (by simp [hlater]) step input haddress
+        · exact hfirstActual
+      have hrest := ih first.2 htailNodup htailAbsent
+      exact hrest.bind_left _
 
 noncomputable def programmedWarmedFixedChainKeygenReplayTable
     (chain : ChainIndex) : ProbComp ProgrammedFixedChainKeygenView := do
@@ -279,16 +266,14 @@ noncomputable def programmedWarmedFixedChainKeygenReplayTable
 
 set_option maxHeartbeats 2400000 in
 set_option maxRecDepth 100000 in
-theorem evalDist_chronologicallyWarmedFixedChainKeygen_eq_programmedReplay
+theorem evalDistEq_chronologicallyWarmedFixedChainKeygen_programmedReplay
     (chain : ChainIndex) :
-    evalDist (chronologicallyWarmedExtractedFixedChainKeygen chain) =
-      evalDist (programmedWarmedFixedChainKeygenReplayTable chain) := by
+    chronologicallyWarmedExtractedFixedChainKeygen chain =ᵈ
+      programmedWarmedFixedChainKeygenReplayTable chain := by
   unfold chronologicallyWarmedExtractedFixedChainKeygen
     programmedWarmedFixedChainKeygenReplayTable
-  apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-  intro parameter
-  apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-  intro secretView
+  refine EvalDistEq.bind_right _ fun parameter => ?_
+  refine EvalDistEq.bind_right _ fun secretView => ?_
   let secret := unflattenSecret secretView.2
   let finish := fun trajectoryResult :
       List FullChainTrajectory × QueryCache HashSpec => do
@@ -304,16 +289,12 @@ theorem evalDist_chronologicallyWarmedFixedChainKeygen_eq_programmedReplay
     } : ProgrammedFixedChainKeygenView)
   dsimp only
   simp only [bind_assoc]
-  change evalDist
-      (Wots.fixedSeedChainTrajectoriesFromCache parameter secret chain
-        (chainLength - 1) ∅ allLeafIndices >>= finish) =
-    evalDist
-      (programmedFixedSeedChainTrajectoriesFromCache parameter secret chain
-        (chainLength - 1) ∅ allLeafIndices >>= finish)
-  rw [evalDist_bind,
-    evalDist_fixedSeedChainTrajectories_eq_programmed parameter secret chain
-      (chainLength - 1) le_rfl allLeafIndices ∅ allLeafIndices_nodup (by simp),
-    ← evalDist_bind]
+  change Wots.fixedSeedChainTrajectoriesFromCache parameter secret chain
+        (chainLength - 1) ∅ allLeafIndices >>= finish =ᵈ
+      programmedFixedSeedChainTrajectoriesFromCache parameter secret chain
+        (chainLength - 1) ∅ allLeafIndices >>= finish
+  exact (evalDistEq_fixedSeedChainTrajectories_programmed parameter secret chain
+    (chainLength - 1) le_rfl allLeafIndices ∅ allLeafIndices_nodup (by simp)).bind_left finish
 
 noncomputable def programmedWarmedFixedChainKeygen
     (chain : ChainIndex) : ProbComp ProgrammedFixedChainKeygenView := do
@@ -334,34 +315,29 @@ noncomputable def programmedWarmedFixedChainKeygen
 
 set_option maxHeartbeats 2400000 in
 set_option maxRecDepth 100000 in
-theorem evalDist_programmedWarmedFixedChainKeygenReplayTable_eq_explicit
+theorem evalDistEq_programmedWarmedFixedChainKeygenReplayTable_explicit
     (chain : ChainIndex) :
-    evalDist (programmedWarmedFixedChainKeygenReplayTable chain) =
-      evalDist (programmedWarmedFixedChainKeygen chain) := by
+    programmedWarmedFixedChainKeygenReplayTable chain =ᵈ
+      programmedWarmedFixedChainKeygen chain := by
   unfold programmedWarmedFixedChainKeygenReplayTable
     programmedWarmedFixedChainKeygen
-  apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-  intro parameter
-  apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-  intro secretView
+  refine EvalDistEq.bind_right _ fun parameter => ?_
+  refine EvalDistEq.bind_right _ fun secretView => ?_
   let secret := unflattenSecret secretView.2
-  apply evalDist_bind_congr
-  intro trajectoryResult hprogrammed
-  have htrajectories : evalDist
-      (Wots.fixedSeedChainTrajectoriesFromCache parameter secret chain
-        (chainLength - 1) ∅ allLeafIndices) =
-      evalDist
-      (programmedFixedSeedChainTrajectoriesFromCache parameter secret chain
-        (chainLength - 1) ∅ allLeafIndices) :=
-    evalDist_fixedSeedChainTrajectories_eq_programmed parameter secret chain
+  refine EvalDistEq.bind_congr_of_support _ fun trajectoryResult hprogrammed => ?_
+  have htrajectories :
+      Wots.fixedSeedChainTrajectoriesFromCache parameter secret chain
+        (chainLength - 1) ∅ allLeafIndices =ᵈ
+      programmedFixedSeedChainTrajectoriesFromCache parameter secret chain
+        (chainLength - 1) ∅ allLeafIndices :=
+    evalDistEq_fixedSeedChainTrajectories_programmed parameter secret chain
       (chainLength - 1) le_rfl allLeafIndices ∅ allLeafIndices_nodup (by simp)
   have hactual : trajectoryResult ∈ support
       (Wots.fixedSeedChainTrajectoriesFromCache parameter secret chain
-        (chainLength - 1) ∅ allLeafIndices) :=
-    (mem_support_iff_of_evalDist_eq htrajectories trajectoryResult).mpr
-      hprogrammed
-  apply evalDist_bind_congr
-  intro rootResult hroot
+        (chainLength - 1) ∅ allLeafIndices) := by
+    rw [support_eq_of_evalDistEq htrajectories]
+    exact hprogrammed
+  refine EvalDistEq.bind_congr_of_support _ fun rootResult hroot => ?_
   have hcacheLe : trajectoryResult.2 ≤ rootResult.2 :=
     CacheReplay.randomOracle_cache_le
       (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
@@ -372,18 +348,17 @@ theorem evalDist_programmedWarmedFixedChainKeygenReplayTable_eq_explicit
       parameter secret chain trajectoryResult rootResult.2 hactual hcacheLe
   rw [htable]
 
-theorem evalDist_chronologicallyWarmedFixedChainKeygen_eq_programmed
+theorem evalDistEq_chronologicallyWarmedFixedChainKeygen_programmed
     (chain : ChainIndex) :
-    evalDist (chronologicallyWarmedExtractedFixedChainKeygen chain) =
-      evalDist (programmedWarmedFixedChainKeygen chain) :=
-  (evalDist_chronologicallyWarmedFixedChainKeygen_eq_programmedReplay chain).trans
-    (evalDist_programmedWarmedFixedChainKeygenReplayTable_eq_explicit chain)
+    chronologicallyWarmedExtractedFixedChainKeygen chain =ᵈ
+      programmedWarmedFixedChainKeygen chain :=
+  (evalDistEq_chronologicallyWarmedFixedChainKeygen_programmedReplay chain).trans
+    (evalDistEq_programmedWarmedFixedChainKeygenReplayTable_explicit chain)
 
-theorem evalDist_actualFixedChainKeygen_eq_programmedWarmed
+theorem evalDistEq_actualFixedChainKeygen_programmedWarmed
     (chain : ChainIndex) :
-    evalDist (actualFixedChainKeygen chain) =
-      evalDist (programmedWarmedFixedChainKeygen chain) :=
-  (evalDist_actualFixedChainKeygen_eq_chronologicallyWarmed chain).trans
-    (evalDist_chronologicallyWarmedFixedChainKeygen_eq_programmed chain)
+    actualFixedChainKeygen chain =ᵈ programmedWarmedFixedChainKeygen chain :=
+  (evalDistEq_actualFixedChainKeygen_chronologicallyWarmed chain).trans
+    (evalDistEq_chronologicallyWarmedFixedChainKeygen_programmed chain)
 
 end Xmss.Generic

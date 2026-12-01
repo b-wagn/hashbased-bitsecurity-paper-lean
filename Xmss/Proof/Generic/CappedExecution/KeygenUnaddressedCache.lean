@@ -23,8 +23,8 @@ theorem Hashing.tweakableHash_queryBound_zero_unaddressed
     (Hashing.tweakableHash parameter domain payload :
       OracleComp HashSpec Digest).IsQueryBoundP
         (fun input => ¬ KeygenAddressedHashInput parameter input) 0 := by
-  simp [Hashing.tweakableHash, Hashing.oracleHash,
-    KeygenAddressedHashInput]
+  simp [Hashing.tweakableHash, Hashing.oracleHash]
+  exact ⟨domain, by simp⟩
 
 theorem Wots.chainWalk_queryBound_zero_unaddressed
     (parameter : PublicParameter) (leafIndex : LeafIndex) (chain : ChainIndex)

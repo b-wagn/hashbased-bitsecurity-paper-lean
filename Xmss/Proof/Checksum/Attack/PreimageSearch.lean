@@ -82,20 +82,19 @@ theorem findDigestPreimage_failure (input : Digest → HashInput) (hinj : Functi
     (hhit : ∃ output, cache (input genuine) = some output ∧ output = target)
     (hfresh : ∀ value, value ≠ genuine → cache (input value) = none)
     (block : PreimagePrefix) :
-    Pr[fun result => result.1 = none |
-      (simulateQ randomOracle (findDigestPreimage input target block)).run cache] =
+    Pr{let result ← (simulateQ randomOracle (findDigestPreimage input target block)).run cache}[result.1 = none] =
       if block = preimagePrefix genuine then 0
       else (1 - ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹) ^ preimageSearchSteps := by
   classical
   unfold findDigestPreimage
   by_cases hprefix : block = preimagePrefix genuine
-  · rw [if_pos hprefix]
+  · rw [ite_eq_left hprefix]
     obtain ⟨output, hcached, htarget⟩ := hhit
     apply Attack.findHash_failure_zero_of_cached_hit _ _ _ _ _ (preimagePosition genuine)
       (Nat.zero_le _) (preimagePosition_lt genuine) output _ htarget
     rw [hprefix, preimageCandidate_reconstruct]
     exact hcached
-  · rw [if_neg hprefix, Attack.findHash_failure_fresh]
+  · rw [ite_eq_right hprefix, Attack.findHash_failure_fresh]
     · rw [RandomOracle.uniform_ne_probability]
     · intro i _ hi j _ hj hne heq
       exact preimageCandidate_separate block i j (by omega) (by omega) hne (hinj heq)
@@ -111,9 +110,9 @@ noncomputable def randomDigestPreimage (input : Digest → HashInput) (target : 
   return (block, result)
 
 theorem uniform_preimagePrefix_ne_probability (block : PreimagePrefix) :
-    Pr[fun other => other ≠ block | $ᵗ PreimagePrefix] = 3 / 4 := by
+    Pr{let other ← $ᵗ PreimagePrefix}[other ≠ block] = 3 / 4 := by
   classical
-  rw [probEvent_uniformSample]
+  rw [SampleableType.prEvent_uniformSample]
   simp only [ne_eq, Finset.filter_ne', Finset.card_erase_of_mem (Finset.mem_univ block),
     Finset.card_univ]
   norm_num [PreimagePrefix]
@@ -122,17 +121,17 @@ theorem randomDigestPreimage_failure (input : Digest → HashInput) (hinj : Func
     (target genuine : Digest) (cache : QueryCache HashSpec)
     (hhit : ∃ output, cache (input genuine) = some output ∧ output = target)
     (hfresh : ∀ value, value ≠ genuine → cache (input value) = none) :
-    Pr[fun result => result.2.1 = none | randomDigestPreimage input target cache] =
+    Pr{let result ← randomDigestPreimage input target cache}[result.2.1 = none] =
       (3 / 4) * (1 - ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹) ^ preimageSearchSteps := by
   classical
   unfold randomDigestPreimage
-  rw [probEvent_bind_eq_tsum]
-  simp only [bind_pure_comp, probEvent_map, Function.comp_def,
+  rw [OracleComp.prEvent_bind_eq_tsum]
+  simp only [bind_pure_comp, prEvent_map,
     findDigestPreimage_failure input hinj target genuine cache hhit hfresh]
   calc
-    _ = Pr[fun block => block ≠ preimagePrefix genuine | $ᵗ PreimagePrefix] *
+    _ = Pr{let block ← $ᵗ PreimagePrefix}[block ≠ preimagePrefix genuine] *
         (1 - ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹) ^ preimageSearchSteps := by
-      rw [probEvent_eq_tsum_ite, ← ENNReal.tsum_mul_right]
+      rw [OracleComp.prEvent_eq_tsum_ite, ← ENNReal.tsum_mul_right]
       apply tsum_congr
       intro block
       by_cases hprefix : block = preimagePrefix genuine <;> simp [hprefix]
@@ -152,22 +151,19 @@ theorem randomDigestPreimage_success (input : Digest → HashInput) (hinj : Func
     (target genuine : Digest) (cache : QueryCache HashSpec)
     (hhit : ∃ output, cache (input genuine) = some output ∧ output = target)
     (hfresh : ∀ value, value ≠ genuine → cache (input value) = none) :
-    2 / 5 ≤ Pr[fun result => result.2.1 ≠ none | randomDigestPreimage input target cache] := by
-  have hfailure : Pr[fun result => result.2.1 = none | randomDigestPreimage input target cache] ≤ 3 / 5 := by
+    2 / 5 ≤ Pr{let result ← randomDigestPreimage input target cache}[result.2.1 ≠ none] := by
+  have hfailure : Pr{let result ← randomDigestPreimage input target cache}[result.2.1 = none] ≤ 3 / 5 := by
     rw [randomDigestPreimage_failure input hinj target genuine cache hhit hfresh]
     calc
       _ ≤ (3 / 4) * (4 / 5) := mul_le_mul_right preimage_rejection_power_le _
       _ = 3 / 5 := by
         apply (ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness)).mp
         norm_num [ENNReal.toReal_mul, ENNReal.toReal_div]
-  have hsum := probEvent_compl (randomDigestPreimage input target cache) (fun result => result.2.1 = none)
-  rw [probFailure_of_liftM_PMF, tsub_zero] at hsum
-  have hr := congrArg ENNReal.toReal hsum
-  rw [ENNReal.toReal_add probEvent_ne_top probEvent_ne_top, ENNReal.toReal_one] at hr
-  have hf := (ENNReal.toReal_le_toReal probEvent_ne_top (by finiteness)).mpr hfailure
-  apply (ENNReal.toReal_le_toReal (by finiteness) probEvent_ne_top).mp
-  norm_num [ENNReal.toReal_div] at hf ⊢
-  linarith
+  rw [OracleComp.prEvent_not_eq_one_sub (randomDigestPreimage input target cache)
+    (fun result => result.2.1 = none)]
+  refine ENNReal.le_sub_of_add_le_left (prEvent_ne_top _) ((add_le_add_left hfailure _).trans ?_)
+  rw [ENNReal.div_add_div_same]
+  exact ENNReal.div_le_of_le_mul (by norm_num)
 
 /-- info: 'Xmss.Checksum.Attack.randomDigestPreimage_failure' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in

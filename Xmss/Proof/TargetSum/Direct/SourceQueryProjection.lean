@@ -34,8 +34,8 @@ theorem reference_expectedClassBudget {α : Type} (publicKey : PublicKey) (secre
         (Direct.IsDirectStructuralQuery secretKey targetCache) computation initialCache +
       expectedSimulatedQueryCount (cappedUnloggedMappedAdversaryImpl publicKey secretKey)
         Direct.IsDirectSeedQuery computation initialCache +
-      2 * (∑' result, Pr[= result | (simulateQ (countedSourceImpl secretKey) computation).run
-        (CountedSourceState.initial initialCache)] * (result.2.counts.signing : ℝ≥0∞)) ≤ limit := by
+      2 * (∑' result, Pr{let x ← ((simulateQ (countedSourceImpl secretKey) computation).run
+        (CountedSourceState.initial initialCache))}[x = result] * (result.2.counts.signing : ℝ≥0∞)) ≤ limit := by
   have h := countedSource_expectedClassBudget secretKey targetCache limit computation
     (CountedSourceState.initial initialCache) rfl hbudget
   simpa only [countedSource_expectedQuery_eq publicKey, CountedSourceState.initial] using h
@@ -49,9 +49,9 @@ end Xmss.TargetSum.CappedExecution
 namespace Xmss.TargetSum.Direct
 
 noncomputable def expectedSourceSignerHashes (adversary : Adversary) : ℝ≥0∞ :=
-  ∑' keyResult, Pr[= keyResult | (simulateQ romImpl precomputedScheme.keygen).run ∅] *
-    ∑' result, Pr[= result | (simulateQ (CappedExecution.countedSourceImpl keyResult.1.2)
-      (adversary.main keyResult.1.1)).run (CappedExecution.CountedSourceState.initial keyResult.2)] *
+  ∑' keyResult, Pr{let x ← (simulateQ romImpl precomputedScheme.keygen).run ∅}[x = keyResult] *
+    ∑' result, Pr{let x ← (simulateQ (CappedExecution.countedSourceImpl keyResult.1.2)
+      (adversary.main keyResult.1.1)).run (CappedExecution.CountedSourceState.initial keyResult.2)}[x = result] *
         (result.2.counts.signing : ℝ≥0∞)
 
 end Xmss.TargetSum.Direct

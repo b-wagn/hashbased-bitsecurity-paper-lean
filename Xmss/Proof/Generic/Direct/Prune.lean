@@ -109,7 +109,7 @@ theorem simulateQ_pruneDirect_eq_logged {α : Type}
             have := hcont p hp result hresult
             simp at this
             omega
-          rw [pruneDirect_hash_bind, if_neg hpos, run_logged_query_bind, run_logged_query_bind]
+          rw [pruneDirect_hash_bind, ite_eq_right hpos, run_logged_query_bind, run_logged_query_bind]
           refine bind_congr_of_forall_mem_support _ fun p hp => ?_
           rw [ih p.1.1 (budget - 1) p.2 fun result hresult => by
             have := hcont p hp result hresult

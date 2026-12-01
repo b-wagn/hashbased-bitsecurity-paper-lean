@@ -64,20 +64,18 @@ theorem run_deriveChainSecrets (seed : MasterSeed) (parameterOutput : Digest) :
       (fun leafIndex chain leafIndex' chain' => chainInputs_injective _ seed leafIndex leafIndex' chain chain')
       _ (parameterCache_chain_fresh seed parameterOutput _)]
   simp only [bind_pure_comp, drawChainSecrets, derivationCache]
-  try rfl
 
-theorem evalDist_drawChainSecrets : 𝒟[drawChainSecrets] = 𝒟[$ᵗ ChainSecrets] := by
-  calc
-    _ = 𝒟[sequenceFin fun _ : LeafIndex => ($ᵗ (ChainIndex → Digest))] :=
-      evalDist_sequenceFin_congr _ _ (fun _ => evalDist_sequenceFin_uniform _)
-    _ = _ := evalDist_sequenceFin_uniform _
+theorem evalDistEq_drawChainSecrets : drawChainSecrets =ᵈ ($ᵗ ChainSecrets) :=
+  (evalDistEq_sequenceFin_congr _ _ fun _ => evalDistEq_sequenceFin_uniform _).trans
+    (evalDistEq_sequenceFin_uniform _)
 
-theorem evalDist_deriveChainSecrets (seed : MasterSeed) (parameterOutput : Digest) :
-    𝒟[(simulateQ randomOracle (deriveChainSecrets (parameterOutput) seed)).run
-      (parameterCache seed parameterOutput)] =
-        𝒟[(fun outputs => (outputs, derivationCache seed parameterOutput outputs)) <$>
-          ($ᵗ ChainSecrets)] := by
-  rw [run_deriveChainSecrets, evalDist_map, evalDist_map, evalDist_drawChainSecrets]
+theorem evalDistEq_deriveChainSecrets (seed : MasterSeed) (parameterOutput : Digest) :
+    (simulateQ randomOracle (deriveChainSecrets (parameterOutput) seed)).run
+      (parameterCache seed parameterOutput) =ᵈ
+        (fun outputs => (outputs, derivationCache seed parameterOutput outputs)) <$>
+          ($ᵗ ChainSecrets) := by
+  rw [run_deriveChainSecrets]
+  exact evalDistEq_drawChainSecrets.map _
 
 def deriveParametersAndSecrets (seed : MasterSeed) :
     OracleComp HashSpec (PublicParameter × (LeafIndex → ChainIndex → Digest)) := do
@@ -95,24 +93,23 @@ theorem run_deriveParameter (seed : MasterSeed) :
   rfl
 
 /-- Exact joint distribution of the derived values and every full answer retained by the oracle. -/
-theorem evalDist_deriveParametersAndSecrets (seed : MasterSeed) :
-    𝒟[(simulateQ randomOracle (deriveParametersAndSecrets seed)).run ∅] =
-      𝒟[do
+theorem evalDistEq_deriveParametersAndSecrets (seed : MasterSeed) :
+    (simulateQ randomOracle (deriveParametersAndSecrets seed)).run ∅ =ᵈ
+      (do
         let parameterOutput ← $ᵗ Digest
         let outputs ← $ᵗ ChainSecrets
         pure ((parameterOutput, outputs),
-          derivationCache seed parameterOutput outputs)] := by
+          derivationCache seed parameterOutput outputs) : ProbComp _) := by
   simp only [deriveParametersAndSecrets, simulateQ_bind, simulateQ_pure,
     StateT.run_bind, StateT.run_pure]
   rw [run_deriveParameter]
   simp only [bind_map_left, bind_pure_comp]
-  change 𝒟[($ᵗ Digest) >>= _] = 𝒟[($ᵗ Digest) >>= _]
-  apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-  intro parameterOutput
-  change 𝒟[(fun result => ((parameterOutput, result.1), result.2)) <$>
+  refine EvalDistEq.bind_right _ fun parameterOutput => ?_
+  change (fun result => ((parameterOutput, result.1), result.2)) <$>
     (simulateQ randomOracle (deriveChainSecrets (parameterOutput) seed)).run
-      (parameterCache seed parameterOutput)] = _
-  rw [evalDist_map, evalDist_deriveChainSecrets, ← evalDist_map]
+      (parameterCache seed parameterOutput) =ᵈ _
+  refine ((evalDistEq_deriveChainSecrets seed parameterOutput).map _).trans ?_
   simp only [Functor.map_map]
+  exact EvalDistEq.rfl
 
 end Xmss.Generic.Seeded

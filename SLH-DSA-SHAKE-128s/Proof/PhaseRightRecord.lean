@@ -268,7 +268,7 @@ theorem right_record_phase (leftKeep rightKeep : Bytes → QueryCache HashSpec �
         rw [simulateQ_bind, StateT.run_bind] at houter'
         obtain ⟨signed, hsigned, hpure⟩ := support_bind_exists houter'
         have hsignedState : outer.2 = signed.2 := by
-          simp only [simulateQ_pure, StateT.run_pure] at hpure
+          simp only [simulateQ_pure, StateT.run_pure, mem_support_pure_iff] at hpure
           exact congrArg Prod.snd hpure
         rw [hsignedState] at houterMem
         cases hframe : request.frame with

@@ -9,8 +9,6 @@ reference execution, including its final cache. -/
 
 open OracleComp OracleSpec
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.TargetSum.Seeded
@@ -25,19 +23,20 @@ def PhaseCounts.weighted (weight : Nat) (state : PhaseCounts) : Seeded.CostState
 
 noncomputable def phaseCountsImpl
     (signing : SignRequest → OracleComp OracleWorld (Option Generic.Signature)) :
-    QueryImpl (OracleWorld + SigningSpec) (StateT PhaseCounts ProbComp) := fun input state =>
+    QueryImpl (OracleWorld + SigningSpec) (StateT PhaseCounts ProbComp) := ⟨fun input state =>
   match input with
   | .inl worldInput =>
       (fun result => (result.1, ⟨result.2, state.direct + Seeded.queryCost worldInput, state.signing⟩)) <$>
         (romImpl worldInput).run state.cache
   | .inr request =>
       (fun result => (result.1.1, ⟨result.2, state.direct, state.signing + result.1.2⟩)) <$>
-        (simulateQ romImpl (countHashQueries (signing request))).run state.cache
+        (simulateQ romImpl (countHashQueries (signing request))).run state.cache⟩
 
 noncomputable def weightedPhaseCostImpl (weight : Nat)
     (signing : SignRequest → OracleComp OracleWorld (Option Generic.Signature)) :
     QueryImpl (OracleWorld + SigningSpec) (StateT Seeded.CostState ProbComp) :=
-  Seeded.worldHandler Seeded.costHash + fun request => chargedSigning weight (signing request)
+  Seeded.worldHandler Seeded.costHash + (⟨fun (request : SignRequest) =>
+    chargedSigning weight (signing request)⟩ : QueryImpl SigningSpec (StateT Seeded.CostState ProbComp))
 
 theorem phaseCountsImpl_weighted_projection
     (signing : SignRequest → OracleComp OracleWorld (Option Generic.Signature)) (weight : Nat)
@@ -47,24 +46,15 @@ theorem phaseCountsImpl_weighted_projection
         (weightedPhaseCostImpl weight signing input).run (state.weighted weight) := by
   cases input with
   | inl input =>
-      simp only [phaseCountsImpl, StateT.run, Functor.map_map]
-      change (fun result => (result.1,
-        (result.2, (state.direct + Seeded.queryCost input) + weight * state.signing))) <$>
-          (romImpl input).run state.cache =
-        ((Seeded.worldHandler Seeded.costHash) input).run (state.cache, state.direct + weight * state.signing)
-      rw [Seeded.run_costQuery]
+      rw [weightedPhaseCostImpl, QueryImpl.add_apply_inl, PhaseCounts.weighted, Seeded.run_costQuery]
+      simp only [phaseCountsImpl, QueryImpl.mk_apply, StateT.run, Functor.map_map]
       congr 1
       funext result
-      exact Prod.ext rfl (Prod.ext rfl (by dsimp only; omega))
+      exact Prod.ext rfl (Prod.ext rfl (by simp only [Prod.map, id, PhaseCounts.weighted]; omega))
   | inr request =>
-      simp only [phaseCountsImpl, StateT.run, Functor.map_map]
-      change (fun result => (result.1.1,
-        (result.2, state.direct + weight * (state.signing + result.1.2)))) <$>
-          (simulateQ romImpl (countHashQueries (signing request))).run state.cache =
-        (fun result => (result.1.1,
-          (result.2, (state.direct + weight * state.signing) + weight * result.1.2))) <$>
-            (simulateQ romImpl (countHashQueries (signing request))).run state.cache
-      simp only [Nat.mul_add, Nat.add_assoc]
+      rw [weightedPhaseCostImpl, QueryImpl.add_apply_inr]
+      simp only [phaseCountsImpl, QueryImpl.mk_apply, chargedSigning, PhaseCounts.weighted, StateT.run,
+        Functor.map_map, Prod.map, id, Nat.mul_add, Nat.add_assoc]
 
 theorem phaseCounts_weighted_projection {α : Type}
     (signing : SignRequest → OracleComp OracleWorld (Option Generic.Signature)) (weight : Nat)

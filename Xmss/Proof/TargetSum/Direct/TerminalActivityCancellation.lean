@@ -71,7 +71,7 @@ theorem terminalPrefix_activity_cancellation_coupling_afterKeygen (adversary : A
         exact hevent.2
       have hcovered := terminalPrunedFirstLanePrefix_returnedCovered right.2 limit right.1
         (adversary.main right.1.publicKey) ⟨0, 0, 0⟩ target (source.1, state) hresult.2.2 hvalue
-      simp only [appendLimitedAcceptedPrefixProbe, hvalue, if_pos haccepted]
+      simp only [appendLimitedAcceptedPrefixProbe, hvalue, ite_eq_left haccepted]
       exact Deciding.prefixFirstLaneEvent_good_implies_hit left right hrel hleft hright
         (source.1, source.2.toSource) ((source.1, state), target.2) rfl hgood hcovered hevent.1
     · rintro (hfull | ⟨completed, hcompleted, haccepted⟩)

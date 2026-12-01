@@ -34,7 +34,7 @@ theorem secure_127 : (EUFCMA.notion mode).HasClassicalSecurityBits Generic.xmss 
   intro adversary q hq hbound
   by_cases hlarge : 2 ^ 127 ≤ q
   · calc
-      _ ≤ 1 := probOutput_le_one
+      _ ≤ 1 := prEvent_le_one _
       _ = ((2 ^ 127 : ℕ) : ℝ≥0∞) / ((2 ^ 127 : ℕ) : ℝ≥0∞) :=
         (ENNReal.div_self (by norm_num) (ENNReal.natCast_ne_top _)).symm
       _ ≤ _ := ENNReal.div_le_div (by exact_mod_cast hlarge) le_rfl

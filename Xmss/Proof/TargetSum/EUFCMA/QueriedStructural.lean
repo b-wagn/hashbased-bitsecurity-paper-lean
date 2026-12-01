@@ -13,7 +13,7 @@ open Xmss.Generic
 namespace Xmss.TargetSum.EUFCMA
 open Xmss.EUFCMA
 
-open Hashing Wots Merkle Verify Keygen Signing Deciding Direct
+open Hashing Wots Merkle Verify Xmss.TargetSum.Keygen Xmss.Generic.Keygen Signing Deciding Direct
 
 theorem expectedDirectStructuralQueries_withForgedEncodingQuery (adversary : Adversary) :
     Direct.expectedDirectStructuralQueries (Direct.withForgedEncodingQuery adversary) =
@@ -25,14 +25,13 @@ theorem expectedDirectStructuralQueries_withForgedEncodingQuery (adversary : Adv
   · rw [← Direct.expectedStructuralQueries_adversaryPhase_eq, ← Direct.expectedStructuralQueries_adversaryPhase_eq,
       expectedStructuralQueries_withForgedEncodingQuery_eq adversary key.1.1 key.1.2
         (Deciding.keygen_publicKey_parameter_eq key hkey)]
-  · rw [probOutput_eq_zero_of_not_mem_support hkey, zero_mul, zero_mul]
+  · rw [prEvent_eq_zero_of_not_mem_support _ hkey, zero_mul, zero_mul]
 
 theorem secondLane_withForgedEncodingQuery_le (adversary : Adversary) (D : ℕ)
     (hD : Direct.IsDirectQueryBound adversary D) :
-    Pr[fun execution : GameOutcome × QueryCache HashSpec => standardWon execution.1 = true ∧
+    Pr{let execution ← detailedGameWithCache precomputedScheme (Direct.withForgedEncodingQuery adversary)}[standardWon execution.1 = true ∧
         ¬ OutcomeBadEventOccurs execution.2 execution.1 .encoding ∧
-        ¬ Deciding.DecidingChainValueRevealed execution.2 execution.1 |
-      detailedGameWithCache precomputedScheme (Direct.withForgedEncodingQuery adversary)] ≤
+        ¬ Deciding.DecidingChainValueRevealed execution.2 execution.1] ≤
       (D : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞) + ((D + 1 : ℕ) : ℝ≥0∞) *
         (TargetSum.acceptanceProbability * ((48 : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞))) := by
   have hqueried := Direct.withForgedEncodingQuery_isDirectQueryBound adversary D hD

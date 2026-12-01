@@ -18,8 +18,6 @@ signer-counted budget is available.
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.TargetSum.Direct
@@ -34,7 +32,8 @@ theorem collisionRate_le (q : ℕ) (hq : q + 1 ≤ 2 ^ 127) :
     refine hrate.trans ?_
     unfold realN realD
     rw [div_le_div_iff₀ (by norm_num) (by norm_num)]
-    nlinarith
+    have hq0 : (0 : ℝ) ≤ q := Nat.cast_nonneg q
+    linarith
   unfold collisionRate
   rw [ENNReal.ofReal_le_iff_le_toReal (by finiteness)]
   refine hreal.trans_eq ?_
@@ -57,7 +56,7 @@ theorem prehitRate_le_digest_inverse : prehitRate ≤ ((2 ^ digestBits : ℕ) : 
 
 theorem winningEncodingPrehit_probability_le_prehitRate (adversary : Adversary) (q : ℕ)
     (hq : q + 1 ≤ 2 ^ 127) (hbound : Direct.IsEncodingQueryBound adversary q) :
-    Pr[WinningEncodingPrehitOccurs | cappedDetailedGameWithEncodingTrace adversary] ≤
+    Pr{let x ← cappedDetailedGameWithEncodingTrace adversary}[WinningEncodingPrehitOccurs x] ≤
       prehitRate * Direct.expectedDirectEncodingQueries adversary :=
   (winningEncodingPrehit_probability_le_collision adversary q hq hbound).trans
     (mul_le_mul' (collisionRate_le_prehitRate q hq) le_rfl)
@@ -69,7 +68,7 @@ theorem isEncodingQueryBound_of_direct {adversary : Adversary} {D : ℕ}
 /-- The prehit loss of an adversary with at most `D < 2^127` direct hash queries. -/
 theorem winningEncodingPrehit_probability_le_direct_collision (adversary : Adversary) (D : ℕ)
     (hD : Direct.IsDirectQueryBound adversary D) (hsmall : D + 1 ≤ 2 ^ 127) :
-    Pr[WinningEncodingPrehitOccurs | cappedDetailedGameWithEncodingTrace adversary] ≤
+    Pr{let x ← cappedDetailedGameWithEncodingTrace adversary}[WinningEncodingPrehitOccurs x] ≤
       ((D + 2 ^ 86 : ℕ) : ℝ≥0∞) * D / ((2 ^ 256 : ℕ) : ℝ≥0∞) := by
   have hexpected : Direct.expectedDirectEncodingQueries adversary ≤ D :=
     le_trans le_self_add (Direct.expectedDirectEncodingQueries_add_structural_le adversary D hD)
@@ -190,7 +189,7 @@ theorem phaseBudget_step (publicKey : PublicKey) (secretKey : Generic.SecretKey)
   · obtain ⟨mid, hmid⟩ := probComp_support_nonempty
       ((cappedCacheTracedMappedAdversaryImpl publicKey secretKey input).run state)
     obtain ⟨counts, -, hdirect, hle, -⟩ := hafter mid hmid
-    rw [if_pos hP] at hdirect
+    rw [ite_eq_left hP] at hdirect
     omega
   · obtain ⟨counts, hcache, hdirect, hle, hcont⟩ := hafter mid hmid
     refine ⟨remaining - (counts.direct - direct), ?_, counts.direct, counts.signing, ?_⟩
@@ -209,7 +208,7 @@ theorem winningEncodingPrehit_probability_le_prehitRate_of_phaseBudget (adversar
     (hbound : ∀ keyResult ∈ support ((simulateQ romImpl precomputedScheme.keygen).run ∅),
       ∀ result ∈ support ((simulateQ (Seeded.referencePhaseCountsImpl keyResult.1.2)
         (adversary.main keyResult.1.1)).run ⟨keyResult.2, 0, 0⟩), result.2.direct ≤ q) :
-    Pr[WinningEncodingPrehitOccurs | cappedDetailedGameWithEncodingTrace adversary] ≤
+    Pr{let x ← cappedDetailedGameWithEncodingTrace adversary}[WinningEncodingPrehitOccurs x] ≤
       prehitRate * Direct.expectedDirectEncodingQueries adversary :=
   (winningEncodingPrehit_probability_le_collision_of_budget adversary q hq
     (fun _ secretKey computation remaining state =>

@@ -11,7 +11,7 @@ namespace Xmss.Generic.Deciding
 
 variable [Code]
 
-open Hashing Wots Merkle Verify Keygen Signing CappedExecution FirstLaneOracleSimulation
+open Xmss.Generic.Hashing Xmss.Generic.Wots Xmss.Generic.Merkle Xmss.Generic.Verify Xmss.Generic.Keygen Xmss.Generic.Signing CappedExecution FirstLaneOracleSimulation
 
 noncomputable def prefixProbeEncoding (cache : QueryCache HashSpec)
     (parameter : PublicParameter) (forgery : Forgery) : Encoding :=

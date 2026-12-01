@@ -98,7 +98,7 @@ theorem gameCounted_keygen_eq
       (fun result => (result.1, K + result.2)) <$>
         SUFCMA.gameCountedDirect cost scheme adversary := by
   unfold SUFCMA.gameCounted SUFCMA.gameCountedDirect
-  simp only [Unforgeability.costIf, Bool.false_eq_true, if_true, if_false, hkeygen, charge_zero, impl_direct_eq,
+  simp only [Unforgeability.costIf, Bool.false_eq_true, ite_true, ite_false, hkeygen, charge_zero, impl_direct_eq,
     bind_map_left, map_bind, map_pure, add_zero]
   rfl
 
@@ -155,7 +155,7 @@ theorem sufCmaKeygen_127 :
   intro q _hq adversary hbound
   by_cases hlarge : 2 ^ 127 ≤ q
   · calc
-      _ ≤ 1 := probEvent_le_one
+      _ ≤ 1 := prEvent_le_one _
       _ = ((2 ^ 127 : ℕ) : ℝ≥0∞) / ((2 ^ 127 : ℕ) : ℝ≥0∞) :=
         (ENNReal.div_self (by norm_num) (ENNReal.natCast_ne_top _)).symm
       _ ≤ _ := by gcongr

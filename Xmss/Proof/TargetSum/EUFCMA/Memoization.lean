@@ -15,8 +15,6 @@ open Xmss.EUFCMA
 
 open Xmss.Generic.Seeded DeterministicSigning
 
-set_option backward.isDefEq.respectTransparency false
-
 def transcriptWin (forgery : Forgery) (log : QueryLog SigningSpec) (verified : Bool) : Bool :=
   decide (Unforgeability.SigningTranscript.Valid log ∧ ¬Unforgeability.SigningTranscript.ContainsRequest log forgery) && verified
 
@@ -51,7 +49,8 @@ theorem runSigning_sourceGame (randomizers : Seeded.RandomizerOutputs) (secretKe
       EUFCMA.gameRest (Seeded.tableScheme randomizers) adversary publicKey secretKey := by
   simp only [sourceGame, Seeded.runSigning, simulateQ_bind, DeterministicSigning.simulateQ_baseLift, simulateQ_ofLift_eq_self]
   rw [show simulateQ (QueryImpl.ofLift OracleWorld (OracleComp OracleWorld) +
-      fun (request : SignRequest) => liftM (Seeded.tableSign randomizers secretKey request.epoch request.message : OracleComp HashSpec (Option Generic.Signature)))
+      (⟨fun (request : SignRequest) => liftM (Seeded.tableSign randomizers secretKey request.epoch request.message : OracleComp HashSpec (Option Generic.Signature))⟩ :
+        QueryImpl SigningSpec (OracleComp OracleWorld)))
       (DeterministicSigning.withRequestLog (adversary.main publicKey)) =
         Seeded.loggedRun (fun (request : SignRequest) => liftM (Seeded.tableSign randomizers secretKey request.epoch request.message : OracleComp HashSpec (Option Generic.Signature)))
           (adversary.main publicKey) from Seeded.runSigning_withRequestLog _ _]
@@ -80,40 +79,39 @@ theorem transcriptReduction_win (publicKey : PublicKey) (adversary : Adversary)
 
 theorem prob_sourceGame_le_memo (sign : SignRequest → OracleComp HashSpec (Option Generic.Signature))
     (publicKey : PublicKey) (adversary : Adversary) (cache : QueryCache HashSpec) :
-    Pr[= true | Seeded.evaluateSource sign (sourceGame publicKey adversary) cache] ≤
-      Pr[= true | Seeded.evaluateSource sign (sourceGame publicKey (Seeded.memoAdversary adversary)) cache] := by
+    Pr{let x ← Seeded.evaluateSource sign (sourceGame publicKey adversary) cache}[x = true] ≤
+      Pr{let x ← Seeded.evaluateSource sign (sourceGame publicKey (Seeded.memoAdversary adversary)) cache}[x = true] := by
   unfold Seeded.evaluateSource
-  rw [probOutput_congr rfl (Seeded.evalDist_runSigning_memoize sign (sourceGame publicKey adversary) cache)]
-  change Pr[= true | Seeded.evaluateSource sign (DeterministicSigning.memoize (sourceGame publicKey adversary) ∅) cache] ≤
-    Pr[= true | Seeded.evaluateSource sign (sourceGame publicKey (Seeded.memoAdversary adversary)) cache]
+  rw [(Seeded.evalDistEq_runSigning_memoize sign (sourceGame publicKey adversary) cache).prEvent_eq
+    (· = true)]
+  change Pr{let x ← Seeded.evaluateSource sign (DeterministicSigning.memoize (sourceGame publicKey adversary) ∅) cache}[x = true] ≤
+    Pr{let x ← Seeded.evaluateSource sign (sourceGame publicKey (Seeded.memoAdversary adversary)) cache}[x = true]
   rw [← fst_transcriptReduction, ← snd_transcriptReduction, Seeded.evaluateSource_map, Seeded.evaluateSource_map]
-  simp only [← probEvent_eq_eq_probOutput, probEvent_map]
-  apply probEvent_mono
+  simp only [prEvent_map]
+  refine prEvent_mono_of_support _ _ _ ?_
   intro result hresult hwin
   exact transcriptReduction_win publicKey adversary result (Seeded.evaluateSource_support sign _ cache hresult) hwin
 
 theorem prob_tableGameAfterSecrets_le_memo (adversary : Adversary) (parameter : PublicParameter)
     (outputs : Seeded.ChainSecrets) (randomizers : Seeded.RandomizerOutputs) (cache : QueryCache HashSpec) :
-    Pr[= true | (simulateQ romImpl (tableGameAfterSecrets adversary parameter outputs randomizers)).run' cache] ≤
-      Pr[= true | (simulateQ romImpl (tableGameAfterSecrets (Seeded.memoAdversary adversary) parameter outputs randomizers)).run' cache] := by
+    Pr{let x ← (simulateQ romImpl (tableGameAfterSecrets adversary parameter outputs randomizers)).run' cache}[x = true] ≤
+      Pr{let x ← (simulateQ romImpl (tableGameAfterSecrets (Seeded.memoAdversary adversary) parameter outputs randomizers)).run' cache}[x = true] := by
   unfold tableGameAfterSecrets
   rw [Seeded.run'_lift_hash_bind, Seeded.run'_lift_hash_bind]
-  apply probOutput_bind_mono
-  intro result _
+  refine prEvent_bind_mono_of_forall_le _ _ _ _ _ fun result => ?_
   rw [← runSigning_sourceGame, ← runSigning_sourceGame]
   exact prob_sourceGame_le_memo _ _ _ _
 
 theorem prob_independentTableGame_le_memo (adversary : Adversary) :
-    Pr[= true | independentTableGame adversary] ≤ Pr[= true | independentTableGame (Seeded.memoAdversary adversary)] := by
+    Pr{let x ← independentTableGame adversary}[x = true] ≤ Pr{let x ← independentTableGame (Seeded.memoAdversary adversary)}[x = true] := by
   unfold independentTableGame
-  apply probOutput_bind_mono
-  intro material _
+  refine prEvent_bind_mono_of_forall_le _ _ _ _ _ fun material => ?_
   exact prob_tableGameAfterSecrets_le_memo _ _ _ _ ∅
 
 theorem freshRequests_sourceGame_memo (publicKey : PublicKey) (adversary : Adversary) :
     DeterministicSigning.FreshRequests ∅ (sourceGame publicKey (Seeded.memoAdversary adversary)) := by
   have h : DeterministicSigning.FreshRequests ∅ (DeterministicSigning.memoize (adversary.main publicKey) ∅) := by
-    simpa only [QueryCache.empty_apply, ne_eq, not_true_eq_false, Set.setOf_false] using
+    simpa only [QueryCache.empty_apply, ne_eq, not_true_eq_false, Set.ofPred_false] using
       DeterministicSigning.freshRequests_memoize (adversary.main publicKey) ∅
   unfold sourceGame Seeded.memoAdversary
   apply h.withRequestLog.bind

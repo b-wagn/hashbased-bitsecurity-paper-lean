@@ -61,14 +61,14 @@ open scoped Classical in
 /-- The shared random oracle, keeping two recordings. -/
 noncomputable def recorder (leftKeep rightKeep : Bytes → QueryCache HashSpec → Prop) :
     QueryImpl OracleWorld (StateT SplitState ProbComp) :=
-  fun queried state =>
+  ⟨fun queried state =>
     match queried with
     | Sum.inl coin => do
         let value ← ($ᵗ (OracleWorld.Range (Sum.inl coin)) : ProbComp _)
         pure (value, state)
     | Sum.inr input => do
         let step ← (randomOracle input).run state.1
-        pure (step.1, (step.2, appended leftKeep rightKeep input state step.1))
+        pure (step.1, (step.2, appended leftKeep rightKeep input state step.1))⟩
 
 open scoped Classical in
 theorem recorder_run_inl (leftKeep rightKeep : Bytes → QueryCache HashSpec → Prop)
@@ -92,7 +92,7 @@ theorem appended_of_cached (leftKeep rightKeep : Bytes → QueryCache HashSpec �
     (hcached : state.1 input = some cached) :
     appended leftKeep rightKeep input state answer = state.2 := by
   classical
-  rw [appended, if_neg (by rw [hcached]; simp), if_neg (by rw [hcached]; simp)]
+  rw [appended, ite_eq_right (by rw [hcached]; simp), ite_eq_right (by rw [hcached]; simp)]
 
 theorem appended_of_left (leftKeep rightKeep : Bytes → QueryCache HashSpec → Prop)
     (input : Bytes) (state : SplitState) (answer : HashOutput)
@@ -100,7 +100,7 @@ theorem appended_of_left (leftKeep rightKeep : Bytes → QueryCache HashSpec →
     appended leftKeep rightKeep input state answer =
       (state.2.1 ++ [(input, answer)], state.2.2) := by
   classical
-  rw [appended, if_pos ⟨hfresh, hleft⟩]
+  rw [appended, ite_eq_left ⟨hfresh, hleft⟩]
 
 theorem appended_of_right (leftKeep rightKeep : Bytes → QueryCache HashSpec → Prop)
     (input : Bytes) (state : SplitState) (answer : HashOutput)
@@ -109,14 +109,15 @@ theorem appended_of_right (leftKeep rightKeep : Bytes → QueryCache HashSpec �
     appended leftKeep rightKeep input state answer =
       (state.2.1, state.2.2 ++ [(input, answer)]) := by
   classical
-  rw [appended, if_neg (fun hboth => hleft hboth.2), if_pos ⟨hfresh, hright⟩]
+  rw [appended, ite_eq_right (fun hboth => hleft hboth.2), ite_eq_left ⟨hfresh, hright⟩]
 
 theorem appended_of_neither (leftKeep rightKeep : Bytes → QueryCache HashSpec → Prop)
     (input : Bytes) (state : SplitState) (answer : HashOutput)
     (hleft : ¬ leftKeep input state.1) (hright : ¬ rightKeep input state.1) :
     appended leftKeep rightKeep input state answer = state.2 := by
   classical
-  rw [appended, if_neg (fun hboth => hleft hboth.2), if_neg (fun hboth => hright hboth.2)]
+  rw [appended, ite_eq_right (fun hboth => hleft hboth.2),
+    ite_eq_right (fun hboth => hright hboth.2)]
 
 /-! ## The instrumentation is invisible
 

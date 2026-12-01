@@ -1,6 +1,6 @@
 import «SLH-DSA-SHAKE-128s».Statement.Scheme
 import Xmss.Statement.UnforgeabilityGame
-import VCVio.OracleComp.QueryTracking.LoggingOracle
+import VCVio.OracleComp.QueryTracking.LoggingOracle.Core
 import VCVio.OracleComp.QueryTracking.CostModel
 
 /-!
@@ -32,7 +32,11 @@ structure Adversary where
 /-- What the adversary's phase counts: its signing requests, its hash calls and verification's. -/
 inductive QueryKind where
   | signing | hash | verification
-deriving DecidableEq, Fintype
+deriving DecidableEq
+
+instance : Fintype QueryKind where
+  elems := {.signing, .hash, .verification}
+  complete kind := by cases kind <;> simp
 
 abbrev Counts := QueryKind → Nat
 
@@ -55,12 +59,12 @@ def countAllHashes {α : Type} (computation : OracleComp OracleWorld α) :
     (simulateQ (addCostOracle hashCost) computation).run
 
 /-- Signs with the real key, counts each request and logs each answer. -/
-def signingOracle (sk : SecretKey) : QueryImpl SigningSpec CountedRun := fun request => do
+def signingOracle (sk : SecretKey) : QueryImpl SigningSpec CountedRun := ⟨fun request => do
   AddWriterT.addTell (Counts.single .signing 1)
   let answer ← liftM (Scheme.sign sk request : OracleComp OracleWorld (Option Bytes))
   liftM (modify (fun signed => signed ++ [⟨request, answer⟩]) :
     StateT SigningLog (OracleComp OracleWorld) Unit)
-  return answer
+  return answer⟩
 
 structure Outcome where
   forgery : Forgery
@@ -130,7 +134,7 @@ noncomputable def securityGame : Xmss.SecurityGame Unit Xmss.Unforgeability.Quer
 
 /-- At most `2 ^ 64` signing requests, with probability one. -/
 def WithinSigningLimit (adversary : Adversary) : Prop :=
-  Pr[fun result => result.2 .sign ≤ signingLimit | securityGame.experiment () adversary] = 1
+  Pr{let result ← securityGame.experiment () adversary}[result.2 .sign ≤ signingLimit] = 1
 
 /-- `bits` bits of security in counting mode `Z`, for adversaries within the signing limit. -/
 def HasSecurityBits (Z : Finset Xmss.Unforgeability.QueryKind) (bits : Nat) : Prop :=

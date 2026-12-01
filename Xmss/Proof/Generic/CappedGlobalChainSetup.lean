@@ -24,7 +24,7 @@ theorem relTriple_programmedGlobalChainTrajectoryMaterial_withBase
     (programmedGlobalChainTrajectoryMaterial parameter)
     (programmedGlobalChainTrajectoryMaterialWithBase parameter)
     globalChainTrajectoryMaterialTable globalChainTrajectoryMaterialBase
-    (evalDist_programmedGlobalChainTrajectoryMaterial_table_eq_base parameter)
+    (evalDistEq_programmedGlobalChainTrajectoryMaterial_table_base parameter)
 
 noncomputable def coupledGlobalChainKeygenWithBase
     (parameter : PublicParameter) :
@@ -204,8 +204,9 @@ theorem coupledGlobalChainKeygenWithBaseFull_support_keyView
   have hkeyView : result.1 = expectedCoupled.toProgrammedView parameter := by
     rw [hpureView, hpureTree]
   rw [hkeyView]
-  exact (mem_support_iff_of_evalDist_eq
-    evalDist_coupledGlobalChainKeygen_eq_trajectoryProgrammed _).mp hcoupled
+  rw [← OracleComp.support_eq_of_evalDistEq
+    evalDistEq_coupledGlobalChainKeygen_trajectoryProgrammed]
+  exact hcoupled
 
 def ProgrammedGlobalChainKeygenBaseStableRelation
     (left : ProgrammedGlobalChainKeygenView)
@@ -225,8 +226,8 @@ theorem relTriple_coupledGlobalChainKeygen_withBase_fullCacheStable :
   obtain ⟨hbase, hleftCoupledSupport, hrightSupport⟩ := hrel
   have hleftSupport : left ∈ support
       trajectoryProgrammedGlobalChainKeygen :=
-    (mem_support_iff_of_evalDist_eq
-      evalDist_coupledGlobalChainKeygen_eq_trajectoryProgrammed left).mp
+    OracleComp.support_eq_of_evalDistEq
+      evalDistEq_coupledGlobalChainKeygen_trajectoryProgrammed ▸
         hleftCoupledSupport
   have hrightViewSupport : right.1 ∈ support
       trajectoryProgrammedGlobalChainKeygen :=
@@ -261,8 +262,8 @@ theorem relTriple_trajectoryProgrammedGlobalChainKeygen_withBase_stable :
     RelTriple trajectoryProgrammedGlobalChainKeygen
       coupledGlobalChainKeygenWithBaseFull
       ProgrammedGlobalChainKeygenBaseStableRelation := by
-  exact relTriple_of_evalDist_eq_left
-    evalDist_coupledGlobalChainKeygen_eq_trajectoryProgrammed.symm
+  exact relTriple_of_evalDistEq_left
+    evalDistEq_coupledGlobalChainKeygen_trajectoryProgrammed.symm
     relTriple_coupledGlobalChainKeygen_withBase_fullCacheStable
 
 
@@ -274,9 +275,9 @@ noncomputable def globalFilteredCausalKeygenState
     (view : ProgrammedGlobalChainKeygenView) : GlobalCausalHashState := by
   classical
   exact {
-    cache := fun input =>
+    cache := ⟨fun input =>
       if MerkleHashInput view.secretKey.parameter input then view.cache input
-      else none
+      else none⟩
     keygenCache := view.cache
     revealed := fun _ => none
     probes := []
@@ -660,13 +661,10 @@ theorem relTriple_globalEncodingHash_run_filtered
       (GlobalFilteredResultRelation Digest parameter leftBase left right) := by
   let input := CacheView.encodingInput parameter leafIndex
     (message, randomness)
-  change RelTriple
-    ((fun result : Digest × QueryCache HashSpec =>
-      (result.1, result.2)) <$> (randomOracle input).run left)
-    ((fun result : Digest × QueryCache HashSpec =>
-      (result.1, result.2)) <$> (randomOracle input).run right)
+  rw [Hashing.encodingHash, Hashing.tweakableHash, Hashing.oracleHash,
+    simulateQ_HasQuery_query]
+  change RelTriple ((randomOracle input).run left) ((randomOracle input).run right)
     (GlobalFilteredResultRelation Digest parameter leftBase left right)
-  apply relTriple_map
   apply relTriple_post_mono
     (relTriple_globalRawHash_run_filtered parameter leftBase left right hagrees
       hfiltered input ⟨leafIndex, message, randomness, rfl⟩)
@@ -1116,8 +1114,8 @@ theorem relTriple_programmed_globalFilteredCausalSigningQuery
   simp only [precomputedScheme, globalFilteredCausalSigningQuery]
   have hleftKey := trajectoryProgrammedGlobalChainKeygen_support_keyResult
     left hleftSupport
-  apply relTriple_of_evalDist_eq_left
-    (Signing.evalDist_precomputedCappedSign_materialized_eq_cappedSign
+  apply relTriple_of_evalDistEq_left
+    (Signing.evalDistEq_precomputedCappedSign_materialized_cappedSign
       left.keyResult hleftKey hrel.1.2.1 leftCache hstate.2.2.1
         request.epoch request.message)
   rw [Signing.cappedSign_eq]

@@ -17,7 +17,7 @@ attribute [local irreducible] Xmss.TargetSum.decodeDigest
 
 namespace Xmss.TargetSum.Deciding
 
-open Hashing Wots Merkle Verify Keygen Signing Direct
+open Hashing Wots Merkle Verify Xmss.TargetSum.Keygen Xmss.Generic.Keygen Signing Direct
 
 theorem winning_encoding_event_signed_target (cache : QueryCache HashSpec) (outcome : GameOutcome)
     (hevent : WinningOutcomeBadEventOccurs cache outcome .encoding) :
@@ -61,14 +61,13 @@ theorem verificationPhase_fresh_encoding_probability_le (publicKey : PublicKey) 
     (hparameter : publicKey.parameter = secretKey.parameter)
     (hlog : SigningLogConsistent cache secretKey prefixResult.2)
     (hfresh : cache (Direct.forgeryEncodingInput publicKey prefixResult.1) = none) :
-    Pr[fun result => WinningOutcomeBadEventOccurs result.2 result.1 .encoding |
-      (simulateQ romImpl (Deciding.verificationPhase publicKey secretKey prefixResult)).run cache] ≤
+    Pr{let result ← (simulateQ romImpl (Deciding.verificationPhase publicKey secretKey prefixResult)).run cache}[WinningOutcomeBadEventOccurs result.2 result.1 .encoding] ≤
         if HasAcceptedEncoding secretKey.parameter cache
           then ((2 ^ digestBits : Nat) : ℝ≥0∞)⁻¹ else 0 := by
   cases hreturned : Deciding.returnedAt prefixResult.2 prefixResult.1.epoch with
   | none =>
       apply le_of_eq_of_le _ zero_le
-      apply probEvent_eq_zero
+      refine prEvent_eq_zero_of_forall_mem_support _ _ ?_
       intro result hresult hevent
       obtain ⟨_hpk, _hsk, hforgery, hsigningLog, _⟩ := Deciding.verificationPhase_support _ _ _ _ _ hresult
       obtain ⟨request, signature, htarget, _⟩ := winning_encoding_event_signed_target _ _ hevent
@@ -78,15 +77,15 @@ theorem verificationPhase_fresh_encoding_probability_le (publicKey : PublicKey) 
       obtain ⟨hentry, _hepoch⟩ := Deciding.returned_of_returnedAt _ _ pair.1 pair.2 hreturned
       obtain ⟨encoding, hdecode, _hsignature⟩ := hlog pair.1 pair.2 hentry
       have haccepted := hasAcceptedEncoding_of_decode _ _ _ _ _ _ hdecode
-      rw [if_pos haccepted, verificationPhase_run_fresh _ _ _ _ hfresh]
+      rw [ite_eq_left haccepted, verificationPhase_run_fresh _ _ _ _ hfresh]
       let target := CacheView.encodingHash cache secretKey.parameter pair.1.epoch
         (pair.1.message, pair.2.randomness)
       calc
-        _ ≤ Pr[fun output : Digest => output = target | $ᵗ Digest] := by
-          apply probEvent_bind_le_probEvent
+        _ ≤ Pr{let output ← $ᵗ Digest}[output = target] := by
+          refine prEvent_bind_le_prEvent_of_support _ _ (fun output => output = target) _ ?_
           intro output _houtput hmiss
-          simp only [bind_pure_comp, probEvent_map]
-          apply probEvent_eq_zero
+          simp only [bind_pure_comp, prEvent_map]
+          refine prEvent_eq_zero_of_forall_mem_support _ _ ?_
           intro result hresult hevent
           have hcacheLe := CacheReplay.randomOracle_cache_le _ _ result hresult
           have hinitialLe : cache ≤ result.2 := (QueryCache.le_cacheQuery cache hfresh).trans hcacheLe

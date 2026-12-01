@@ -431,16 +431,16 @@ def signLayers (secretSeed publicSeed : Digest) :
     (remaining : Nat) → Nat → Nat → LeafIndex → Digest →
       m (Fin remaining → XmssSignature)
   | 0, _, _, _, _ => pure Fin.elim0
-  | remaining + 1, layer, tree, leaf, message => do
+  | 1, layer, tree, leaf, message => do
     let signature ← Merkle.sign message secretSeed publicSeed (address layer tree) leaf
-    match remaining with
-    | 0 => return Fin.cases signature Fin.elim0
-    | remaining + 1 =>
-      let root ← Merkle.publicKeyFromSignature leaf signature message publicSeed
-        (address layer tree)
-      let rest ← signLayers secretSeed publicSeed (remaining + 1) (layer + 1)
-        (tree / 2 ^ subtreeHeight) (nextLeaf tree) root
-      return Fin.cases signature rest
+    return Fin.cases signature Fin.elim0
+  | remaining + 2, layer, tree, leaf, message => do
+    let signature ← Merkle.sign message secretSeed publicSeed (address layer tree) leaf
+    let root ← Merkle.publicKeyFromSignature leaf signature message publicSeed
+      (address layer tree)
+    let rest ← signLayers secretSeed publicSeed (remaining + 1) (layer + 1)
+      (tree / 2 ^ subtreeHeight) (nextLeaf tree) root
+    return Fin.cases signature rest
 
 def sign (message secretSeed publicSeed : Digest) (tree : TreeIndex) (leaf : LeafIndex) :
     m HypertreeSignature :=
@@ -478,9 +478,9 @@ def keygenInternal (secretSeed prfSeed publicSeed : Digest) : m (SecretKey × Pu
 
 /-- Algorithm 21: three uniform seeds. -/
 noncomputable def keygen [HasQuery unifSpec m] : m (SecretKey × PublicKey) := do
-  let secretSeed ← simulateQ (fun i => query (spec := unifSpec) i) ($ᵗ Digest)
-  let prfSeed ← simulateQ (fun i => query (spec := unifSpec) i) ($ᵗ Digest)
-  let publicSeed ← simulateQ (fun i => query (spec := unifSpec) i) ($ᵗ Digest)
+  let secretSeed ← simulateQ ⟨fun i => query (spec := unifSpec) i⟩ ($ᵗ Digest)
+  let prfSeed ← simulateQ ⟨fun i => query (spec := unifSpec) i⟩ ($ᵗ Digest)
+  let publicSeed ← simulateQ ⟨fun i => query (spec := unifSpec) i⟩ ($ᵗ Digest)
   keygenInternal secretSeed prfSeed publicSeed
 
 def forsAddress (digest : HashOutput) : Address :=

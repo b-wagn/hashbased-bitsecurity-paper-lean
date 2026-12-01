@@ -51,8 +51,8 @@ theorem expectedSimulatedQueryCount_verify_remaining_le (secretKey : SecretKey)
     (liftM (OracleWorld.query (.inr input)) >>= fun output =>
       liftComp (verifyAfterDigest publicKey leafIndex signature output) OracleWorld)
         initialCache ≤ _
-  rw [expectedSimulatedQueryCount_query_bind, if_neg hnot, zero_add, hquery,
-    tsum_probOutput_pure_mul]
+  rw [expectedSimulatedQueryCount_query_bind, ite_eq_right hnot, zero_add, hquery,
+    OracleComp.tsum_prEvent_pure_mul]
   unfold verifyAfterDigest
   rw [hdigest]
   apply expectedSimulatedQueryCount_le_of_isQueryBoundP

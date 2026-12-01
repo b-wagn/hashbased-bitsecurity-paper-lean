@@ -7,18 +7,17 @@ coupling. Forgetting the counters gives exactly the existing traced source exper
 
 open OracleComp OracleSpec
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.TargetSum.CappedExecution
 
-open Seeded
+open Xmss.TargetSum.Seeded Xmss.Generic.Seeded
 
 noncomputable def unloggedPhaseImpl
     (signing : SignRequest → OracleComp OracleWorld (Option Generic.Signature)) :
     QueryImpl (OracleWorld + SigningSpec) (StateT (QueryCache HashSpec) ProbComp) :=
-  romImpl + fun request => simulateQ romImpl (signing request)
+  Generic.romImpl + (⟨fun request => simulateQ Generic.romImpl (signing request)⟩ :
+    QueryImpl SigningSpec (StateT (QueryCache HashSpec) ProbComp))
 
 theorem phaseCountsImpl_cache_query_projection
     (signing : SignRequest → OracleComp OracleWorld (Option Generic.Signature))
@@ -28,13 +27,12 @@ theorem phaseCountsImpl_cache_query_projection
         (unloggedPhaseImpl signing input).run state.cache := by
   cases input with
   | inl input =>
+      rw [unloggedPhaseImpl, QueryImpl.add_apply_inl]
       simp only [phaseCountsImpl, StateT.run, Functor.map_map]
       exact id_map _
   | inr request =>
+      rw [unloggedPhaseImpl, QueryImpl.add_apply_inr, QueryImpl.mk_apply]
       simp only [phaseCountsImpl, StateT.run, Functor.map_map]
-      change (fun result => (result.1.1, result.2)) <$>
-        (simulateQ romImpl (countHashQueries (signing request))).run state.cache =
-          (simulateQ romImpl (signing request)).run state.cache
       exact countHashQueries_run_forget (signing request) state.cache
 
 structure CountedSourceState where
@@ -60,9 +58,9 @@ noncomputable def countedSourceUpdate (secretKey : Generic.SecretKey)
     initial.attackerTrace ++ CappedExecution.attackerActionFragment input answer⟩
 
 noncomputable def countedSourceImpl (secretKey : Generic.SecretKey) :
-    QueryImpl (OracleWorld + SigningSpec) (StateT CountedSourceState ProbComp) := fun input state =>
+    QueryImpl (OracleWorld + SigningSpec) (StateT CountedSourceState ProbComp) := ⟨fun input state =>
   (fun result => (result.1, countedSourceUpdate secretKey input state result.1 result.2)) <$>
-    (referencePhaseCountsImpl secretKey input).run state.counts
+    (referencePhaseCountsImpl secretKey input).run state.counts⟩
 
 theorem countedSourceImpl_counts_projection (secretKey : Generic.SecretKey)
     (input : (OracleWorld + SigningSpec).Domain) (state : CountedSourceState) :

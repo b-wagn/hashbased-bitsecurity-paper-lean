@@ -9,8 +9,6 @@ its signing log and freshness condition. -/
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.TargetSum.EUFCMA.Requests
@@ -39,12 +37,12 @@ theorem impl_requests_eq (secretKey : Generic.Seeded.SecretKey) :
         (RandomOracleModel.hashCost HashInput Digest) +
       Unforgeability.signingOracleCounted (fun _ => 0) 1 Generic.xmss secretKey =
     (AdversaryBridge.adversaryImpl secretKey).withAddCost (fun input => if IsCharged input then 1 else 0) := by
-  funext input
+  ext input : 1
   rcases input with (sample | hashInput) | request
   · rfl
   · rfl
   · simpa only [QueryImpl.add_apply_inr, QueryImpl.withAddCost_apply,
-      AdversaryBridge.adversaryImpl, charged_sign, if_true] using signingOracleCounted_request secretKey request
+      AdversaryBridge.adversaryImpl, charged_sign, ite_true] using signingOracleCounted_request secretKey request
 
 theorem gameCounted_eq (adversary : AdversaryBridge.StatementAdversary) :
     gameCounted mode (RandomOracleModel.hashCost HashInput Digest) Generic.xmss adversary = (do
@@ -55,7 +53,7 @@ theorem gameCounted_eq (adversary : AdversaryBridge.StatementAdversary) :
       pure (decide (Unforgeability.SigningTranscript.Valid log ∧
         ¬Unforgeability.SigningTranscript.ContainsRequest log forgery) && verified, charged)) := by
   unfold gameCounted
-  simp only [Unforgeability.costIf, Bool.false_eq_true, if_false, if_true,
+  simp only [Unforgeability.costIf, Bool.false_eq_true, ite_false, ite_true,
     Modes.charge_zero, impl_requests_eq, bind_map_left]
   apply bind_congr
   rintro ⟨publicKey, secretKey⟩
@@ -95,7 +93,7 @@ theorem forgeAdvantage_prune_eq (adversary : AdversaryBridge.StatementAdversary)
     forgeAdvantage Seeded.scheme (AdversaryBridge.embed adversary) =
       forgeAdvantage Seeded.scheme (pruneAdversary q (AdversaryBridge.embed adversary)) := by
   unfold forgeAdvantage
-  refine congrArg (fun computation => Pr[= true | computation]) ?_
+  refine congrArg (fun computation : ProbComp Bool => Pr{let x ← computation}[x = true]) ?_
   unfold gameCore
   simp only [simulateQ_bind, StateT.run'_bind']
   refine bind_congr_of_forall_mem_support _ fun keys hkeys => ?_
@@ -115,7 +113,7 @@ theorem security_of_isQueryBound (bits : ℕ)
     (h : ∀ (adversary : Adversary) (q : ℕ), 1 ≤ q → IsQueryBound adversary q →
       forgeAdvantage Seeded.scheme adversary ≤ q / ((2 ^ bits : ℕ) : ℝ≥0∞)) :
     (notion mode).HasClassicalSecurityBits Generic.xmss bits := by
-  intro q hq adversary hbound
+  intro q hq (adversary : AdversaryBridge.StatementAdversary) hbound
   rw [notion_advantage_eq, forgeAdvantage_prune_eq adversary q hbound]
   exact h _ q hq (pruneAdversary_isQueryBound q (AdversaryBridge.embed adversary))
 

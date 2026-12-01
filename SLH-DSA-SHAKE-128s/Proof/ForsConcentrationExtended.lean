@@ -52,7 +52,7 @@ theorem poisson_count_tail_extended_half :
         1 - (poissonMeasure (rate : ℝ≥0)).real {n | n < 5 * 2 ^ 62} := by
       linarith only [hsmall]
     rw [← hrest] at hle
-    simpa only [Set.compl_setOf, Nat.not_lt] using hle
+    simpa only [Set.compl_ofPred, Nat.not_lt] using hle
   apply (ENNReal.toReal_le_toReal (by finiteness) (by finiteness)).mp
   simpa only [measureReal_def, ENNReal.toReal_div, ENNReal.toReal_one,
     ENNReal.toReal_ofNat] using htail

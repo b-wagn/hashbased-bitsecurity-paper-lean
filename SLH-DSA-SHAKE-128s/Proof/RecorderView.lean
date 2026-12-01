@@ -127,7 +127,7 @@ theorem appendedOf_of_cached (leftKeep rightKeep : Bytes → σ → Prop) (input
     (hcached : CacheView.cacheOf state.1 input = some cached) :
     appendedOf leftKeep rightKeep input state answer = state.2 := by
   classical
-  rw [appendedOf, if_neg (by rw [hcached]; simp), if_neg (by rw [hcached]; simp)]
+  rw [appendedOf, ite_eq_right (by rw [hcached]; simp), ite_eq_right (by rw [hcached]; simp)]
 
 open scoped Classical in
 theorem appendedOf_of_left (leftKeep rightKeep : Bytes → σ → Prop) (input : Bytes)
@@ -136,7 +136,7 @@ theorem appendedOf_of_left (leftKeep rightKeep : Bytes → σ → Prop) (input :
     appendedOf leftKeep rightKeep input state answer =
       (state.2.1 ++ [(input, answer)], state.2.2) := by
   classical
-  rw [appendedOf, if_pos ⟨hfresh, hleft⟩]
+  rw [appendedOf, ite_eq_left ⟨hfresh, hleft⟩]
 
 open scoped Classical in
 theorem appendedOf_of_right (leftKeep rightKeep : Bytes → σ → Prop) (input : Bytes)
@@ -146,7 +146,7 @@ theorem appendedOf_of_right (leftKeep rightKeep : Bytes → σ → Prop) (input 
     appendedOf leftKeep rightKeep input state answer =
       (state.2.1, state.2.2 ++ [(input, answer)]) := by
   classical
-  rw [appendedOf, if_neg (fun hboth => hleft hboth.2), if_pos ⟨hfresh, hright⟩]
+  rw [appendedOf, ite_eq_right (fun hboth => hleft hboth.2), ite_eq_left ⟨hfresh, hright⟩]
 
 open scoped Classical in
 theorem appendedOf_of_neither (leftKeep rightKeep : Bytes → σ → Prop) (input : Bytes)
@@ -154,7 +154,8 @@ theorem appendedOf_of_neither (leftKeep rightKeep : Bytes → σ → Prop) (inpu
     (hright : ¬ rightKeep input state.1) :
     appendedOf leftKeep rightKeep input state answer = state.2 := by
   classical
-  rw [appendedOf, if_neg (fun hboth => hleft hboth.2), if_neg (fun hboth => hright hboth.2)]
+  rw [appendedOf, ite_eq_right (fun hboth => hleft hboth.2),
+    ite_eq_right (fun hboth => hright hboth.2)]
 
 open scoped Classical in
 /-- **The target recording after a step, as a list**: unchanged, or this query's own entry
@@ -230,7 +231,7 @@ returns the cached answer and leaves the state, a miss draws and installs — so
 is `SplitPrefix.recorder` and not merely something with its law. -/
 noncomputable def recorderOf (leftKeep rightKeep : Bytes → σ → Prop) :
     QueryImpl OracleWorld (StateT (StateOf σ) ProbComp) :=
-  fun queried state =>
+  ⟨fun queried state =>
     match queried with
     | Sum.inl coin => do
         let value ← ($ᵗ (OracleWorld.Range (Sum.inl coin)) : ProbComp _)
@@ -244,7 +245,7 @@ noncomputable def recorderOf (leftKeep rightKeep : Bytes → σ → Prop) :
             (fun answer => (answer,
               (CacheView.update state.1 input answer,
                 appendedOf leftKeep rightKeep input state answer))) <$>
-              ($ᵗ HashOutput : ProbComp _)
+              ($ᵗ HashOutput : ProbComp _)⟩
 
 open scoped Classical in
 theorem recorderOf_run_inl (leftKeep rightKeep : Bytes → σ → Prop) (coin : unifSpec.Domain)
@@ -266,7 +267,6 @@ theorem recorderOf_run_inr_some (leftKeep rightKeep : Bytes → σ → Prop) (in
         ProbComp _)
     | none => _) = _
   rw [hcached]
-  rfl
 
 open scoped Classical in
 theorem recorderOf_run_inr_none (leftKeep rightKeep : Bytes → σ → Prop) (input : Bytes)
@@ -300,7 +300,7 @@ open scoped Classical in
 theorem recorderOf_cache (leftKeep rightKeep : Bytes → QueryCache HashSpec → Prop) :
     recorderOf leftKeep rightKeep = recorder leftKeep rightKeep := by
   classical
-  funext queried state
+  ext queried state : 2
   rcases queried with coin | input
   · rfl
   · show ((recorderOf leftKeep rightKeep) (Sum.inr input)).run state =
@@ -474,7 +474,6 @@ theorem recorderOf_forget_step (leftKeep rightKeep : Bytes → σ → Prop)
     | some cached =>
       rw [recorderOf_run_inr_some leftKeep rightKeep input state cached hcached,
         QueryImpl.withCaching_run_some _ hcached, map_pure]
-      rfl
     | none =>
       rw [recorderOf_run_inr_none leftKeep rightKeep input state hcached,
         QueryImpl.withCaching_run_none _ hcached]
@@ -497,12 +496,12 @@ open scoped Classical in
 /-- The recorder, with the view told about each hash query before it is answered. -/
 noncomputable def noticingRecorderOf (leftKeep rightKeep : Bytes → σ → Prop) :
     QueryImpl OracleWorld (StateT (StateOf σ) ProbComp) :=
-  fun queried state =>
+  ⟨fun queried state =>
     match queried with
     | Sum.inl coin => ((recorderOf leftKeep rightKeep) (Sum.inl coin)).run state
     | Sum.inr input =>
         ((recorderOf leftKeep rightKeep) (Sum.inr input)).run
-          (CacheView.onQuery state.1 input, state.2)
+          (CacheView.onQuery state.1 input, state.2)⟩
 
 open scoped Classical in
 theorem noticingRecorderOf_run_inl (leftKeep rightKeep : Bytes → σ → Prop)

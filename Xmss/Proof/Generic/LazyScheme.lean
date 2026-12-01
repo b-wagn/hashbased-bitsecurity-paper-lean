@@ -1,5 +1,6 @@
 import Xmss.Proof.Generic.IdealStatement
 import Xmss.Proof.Generic.StatementLemmas
+import VCVio.OracleComp.Constructions.SampleableType.Measure
 
 open OracleComp OracleSpec
 
@@ -14,18 +15,7 @@ def SecretKey.withoutPrecomputation
     Vector.replicate lifetime (Vector.replicate Code.numChains (Vector.replicate chainLength 0)),
     Vector.replicate (treeHeight + 1) (Vector.replicate lifetime 0)⟩
 
-open Hashing Wots Merkle Verify Keygen Signing
-
-noncomputable local instance : SampleableType (LeafIndex → ChainIndex → Digest) :=
-  SampleableType.ofFintype (LeafIndex → ChainIndex → Digest)
-
-@[simp]
-theorem Keygen.probOutput_sampleSecret
-    (secret : LeafIndex → ChainIndex → Digest) :
-    Pr[= secret | sampleSecret] =
-      (Fintype.card (LeafIndex → ChainIndex → Digest) : ENNReal)⁻¹ := by
-  rw [sampleSecret_eq]
-  exact probOutput_uniformSample (LeafIndex → ChainIndex → Digest) secret
+open Xmss.Generic.Hashing Xmss.Generic.Wots Xmss.Generic.Merkle Xmss.Generic.Verify Xmss.Generic.Keygen Xmss.Generic.Signing
 
 noncomputable def Keygen.keygen : OracleComp OracleWorld (PublicKey × SecretKey) := do
   let parameter ← liftM samplePublicParameter

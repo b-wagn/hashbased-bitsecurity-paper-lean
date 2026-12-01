@@ -1,6 +1,8 @@
+import Mathlib.Probability.ProbabilityMassFunction.Constructions
+import VCVio.OracleComp.EvalDist.Sum
 import VCVio.ProgramLogic.Relational.Basic
 
-open OracleComp OracleSpec ENNReal
+open MeasureTheory OracleComp OracleSpec ENNReal
 open OracleComp.ProgramLogic.Relational
 
 namespace Xmss
@@ -36,7 +38,7 @@ theorem generalFiberMass_ne_zero_of_apply_ne_zero
     generalFiberMass p f (f value) ≠ 0 := by
   unfold generalFiberMass
   intro hzero
-  rw [ENNReal.tsum_eq_zero] at hzero
+  rw [tsum_eq_zero_iff] at hzero
   exact hvalue (by simpa using hzero value)
 
 theorem generalFiberMass_ne_top
@@ -72,9 +74,9 @@ theorem generalFiberCouplingWeight_sum_right
                     apply tsum_congr
                     intro right
                     by_cases heq : f left = g right
-                    · rw [if_pos heq, if_pos heq.symm]
+                    · rw [ite_eq_left heq, ite_eq_left heq.symm]
                       ac_rfl
-                    · rw [if_neg heq, if_neg (Ne.symm heq)]
+                    · rw [ite_eq_right heq, ite_eq_right (Ne.symm heq)]
                       simp
             _ = p left * ∑' right,
                 (if g right = f left then q right else 0) *
@@ -127,7 +129,7 @@ theorem generalFiberCouplingWeight_sum_left
                     apply tsum_congr
                     intro left
                     by_cases heq : f left = g right
-                    · rw [if_pos heq, if_pos heq, heq]
+                    · rw [ite_eq_left heq, ite_eq_left heq, heq]
                       ac_rfl
                     · simp [heq]
             _ = q right * ∑' left,
@@ -164,7 +166,7 @@ theorem generalFiberCouplingWeight_sum_eq_one
         ∑' left, ∑' right,
           generalFiberCouplingWeight p q f g (left, right) :=
       by
-        rw [← ENNReal.tsum_prod]
+        rw [← tsum_prod]
     _ = ∑' left, p left := by
       simp_rw [generalFiberCouplingWeight_sum_right p q f g hmap]
     _ = 1 := p.tsum_coe
@@ -190,7 +192,8 @@ theorem generalFiberCoupling_apply
 theorem generalFiberCoupling_isCoupling
     (p : PMF α) (q : PMF β) (f : α → γ) (g : β → γ)
     (hmap : p.map f = q.map g) :
-    PMF.IsCoupling (generalFiberCoupling p q f g hmap) p q := by
+    (generalFiberCoupling p q f g hmap).map Prod.fst = p ∧
+      (generalFiberCoupling p q f g hmap).map Prod.snd = q := by
   classical
   constructor
   · ext left
@@ -207,7 +210,7 @@ theorem generalFiberCoupling_isCoupling
         ∑' candidate, ∑' right,
           if left = candidate then
             generalFiberCoupling p q f g hmap (candidate, right) else 0 := by
-          rw [← ENNReal.tsum_prod]
+          rw [← tsum_prod]
       _ = (∑' candidate, ∑' right,
           if left = candidate then
             generalFiberCouplingWeight p q f g (candidate, right) else 0) := by
@@ -245,7 +248,7 @@ theorem generalFiberCoupling_isCoupling
         ∑' left, ∑' candidate,
           if right = candidate then
             generalFiberCoupling p q f g hmap (left, candidate) else 0 := by
-          rw [← ENNReal.tsum_prod]
+          rw [← tsum_prod]
       _ = (∑' left, ∑' candidate,
           if right = candidate then
             generalFiberCouplingWeight p q f g (left, candidate) else 0) := by
@@ -266,313 +269,253 @@ theorem generalFiberCoupling_isCoupling
 
 end GeneralFiberCoupling
 
+section CountablePMF
+
+variable {X : Type} [MeasurableSpace X] [MeasurableSingletonClass X]
+
+/-- A probability measure concentrated on a countable set, as a probability mass function: each
+point carries the mass of its singleton. -/
+noncomputable def countablePMF (μ : Measure X) {S : Set X} (hS : S.Countable)
+    (hμ : ∀ᵐ x ∂μ, x ∈ S) (hone : μ Set.univ = 1) : PMF X :=
+  ⟨fun x => μ {x}, by
+    have hsum := lintegral_eq_tsum_mul_of_ae_mem_countable hS hμ fun _ => 1
+    simp only [lintegral_const, hone, mul_one] at hsum
+    rw [hsum]
+    exact CompleteLattice.summable.hasSum⟩
+
+@[simp]
+theorem countablePMF_apply (μ : Measure X) {S : Set X} (hS : S.Countable)
+    (hμ : ∀ᵐ x ∂μ, x ∈ S) (hone : μ Set.univ = 1) (x : X) :
+    countablePMF μ hS hμ hone x = μ {x} := rfl
+
+theorem toMeasure_countablePMF (μ : Measure X) {S : Set X} (hS : S.Countable)
+    (hμ : ∀ᵐ x ∂μ, x ∈ S) (hone : μ Set.univ = 1) :
+    (countablePMF μ hS hμ hone).toMeasure = μ := by
+  ext s hs
+  rw [PMF.toMeasure_apply _ hs, ← lintegral_indicator_one hs,
+    lintegral_eq_tsum_mul_of_ae_mem_countable hS hμ]
+  refine tsum_congr fun x => ?_
+  by_cases hx : x ∈ s <;> simp [hx]
+
+end CountablePMF
+
 section GeneralRelTriple
 
 variable {ι₁ ι₂ : Type} {spec₁ : OracleSpec ι₁} {spec₂ : OracleSpec ι₂}
-  [IsUniformSpec spec₁] [IsUniformSpec spec₂]
-  {α β γ : Type} [DecidableEq γ]
+  [OracleSpec.UniformAnswerMeasure spec₁] [OracleSpec.UniformAnswerMeasure spec₂]
+  {α β γ : Type}
 
-noncomputable def generalSuccessPMF
-    (p : SPMF α) (hfail : p.toPMF none = 0) : PMF α :=
-  PMF.normalize p
-    (by
-      have hmass := p.tsum_run_some_eq_one_sub
-      rw [hfail, tsub_zero] at hmass
-      have hmass' : (∑' value, p value) = 1 := by
-        simpa only [SPMF.apply_eq_toPMF_some] using hmass
-      rw [hmass']
-      exact one_ne_zero)
-    (by
-      have hmass := p.tsum_run_some_eq_one_sub
-      rw [hfail, tsub_zero] at hmass
-      have hmass' : (∑' value, p value) = 1 := by
-        simpa only [SPMF.apply_eq_toPMF_some] using hmass
-      rw [hmass']
-      exact one_ne_top)
+/-- The output distribution of an oracle computation as a probability mass function. Uniform
+answers are finite, so the computation reaches finitely many outputs. -/
+noncomputable def outputPMF (oa : OracleComp spec₁ α) : PMF α :=
+  letI : MeasurableSpace α := ⊤
+  haveI : ∀ t, Finite (spec₁.Range t) := UniformAnswerMeasure.finite_range
+  countablePMF 𝒟[oa] (support_finite oa).countable (evalDist_ae_mem_support oa)
+    (by rw [← prEvent_true_eq_evalDist_apply_univ, prEvent_true_eq_one])
+
+theorem toMeasure_outputPMF (oa : OracleComp spec₁ α) :
+    letI : MeasurableSpace α := ⊤
+    (outputPMF oa).toMeasure = 𝒟[oa] := by
+  let : MeasurableSpace α := ⊤
+  exact toMeasure_countablePMF _ _ _ _
 
 @[simp]
-theorem generalSuccessPMF_apply
-    (p : SPMF α) (hfail : p.toPMF none = 0) (value : α) :
-    generalSuccessPMF p hfail value = p value := by
-  have hmass := p.tsum_run_some_eq_one_sub
-  rw [hfail, tsub_zero] at hmass
-  have hmass' : (∑' candidate, p candidate) = 1 := by
-    simpa only [SPMF.apply_eq_toPMF_some] using hmass
-  rw [generalSuccessPMF, PMF.normalize_apply, hmass']
-  simp
+theorem outputPMF_apply (oa : OracleComp spec₁ α) (value : α) :
+    outputPMF oa value = Pr{let y ← oa}[y = value] := by
+  let : MeasurableSpace α := ⊤
+  exact (prEvent_eq_evalDist_singleton oa value).symm
 
-theorem liftM_generalSuccessPMF_eq
-    (p : SPMF α) (hfail : p.toPMF none = 0) :
-    (liftM (generalSuccessPMF p hfail) : SPMF α) = p := by
-  apply SPMF.ext
-  intro value
-  simp
+theorem mem_support_of_mem_outputPMF_support {oa : OracleComp spec₁ α} {value : α}
+    (h : value ∈ (outputPMF oa).support) : value ∈ support oa := by
+  by_contra hvalue
+  rw [PMF.mem_support_iff, outputPMF_apply] at h
+  exact h (prEvent_eq_zero_of_not_mem_support oa hvalue)
 
-theorem generalSuccessPMF_map_eq_of_spmf_map_eq
-    (left : SPMF α) (right : SPMF β)
-    (f : α → γ) (g : β → γ)
-    (hleft : left.toPMF none = 0) (hright : right.toPMF none = 0)
-    (hmap : f <$> left = g <$> right) :
-    (generalSuccessPMF left hleft).map f =
-      (generalSuccessPMF right hright).map g := by
-  have hlift :
-      (liftM ((generalSuccessPMF left hleft).map f) : SPMF γ) =
-        f <$> left := by
-    calc
-      (liftM ((generalSuccessPMF left hleft).map f) : SPMF γ) =
-          f <$> (liftM (generalSuccessPMF left hleft) : SPMF α) :=
-        liftM_map f (generalSuccessPMF left hleft)
-      _ = f <$> left := by rw [liftM_generalSuccessPMF_eq]
-  have hrightLift :
-      (liftM ((generalSuccessPMF right hright).map g) : SPMF γ) =
-        g <$> right := by
-    calc
-      (liftM ((generalSuccessPMF right hright).map g) : SPMF γ) =
-          g <$> (liftM (generalSuccessPMF right hright) : SPMF β) :=
-        liftM_map g (generalSuccessPMF right hright)
-      _ = g <$> right := by rw [liftM_generalSuccessPMF_eq]
-  have hspmf :
-      (liftM ((generalSuccessPMF left hleft).map f) : SPMF γ) =
-        liftM ((generalSuccessPMF right hright).map g) :=
-    hlift.trans (hmap.trans hrightLift.symm)
-  apply PMF.ext
-  intro value
-  have hpoint :
-      (liftM ((generalSuccessPMF left hleft).map f) : SPMF γ) value =
-        (liftM ((generalSuccessPMF right hright).map g) : SPMF γ) value := by
-    rw [hspmf]
-  simpa using hpoint
+theorem outputPMF_map (oa : OracleComp spec₁ α) (f : α → γ) :
+    (outputPMF oa).map f = outputPMF (f <$> oa) := by
+  let : MeasurableSpace α := ⊤
+  let : MeasurableSpace γ := ⊤
+  apply PMF.toMeasure_injective
+  rw [← PMF.toMeasure_map _ _ measurable_from_top, toMeasure_outputPMF, toMeasure_outputPMF,
+    evalDist_map oa measurable_from_top]
 
+theorem outputPMF_congr {oa : OracleComp spec₁ α} {ob : OracleComp spec₂ α} (h : oa =ᵈ ob) :
+    outputPMF oa = outputPMF ob := by
+  ext value
+  rw [outputPMF_apply, outputPMF_apply]
+  exact h.prEvent_eq (· = value)
+
+/-- A coupling of the output distributions, supported on `R`, gives a relational triple. -/
+theorem relTriple_of_outputPMF_coupling
+    [∀ t, Countable (spec₁.Range t)] [∀ t, Countable (spec₂.Range t)]
+    {oa : OracleComp spec₁ α} {ob : OracleComp spec₂ β} {R : α → β → Prop}
+    (d : PMF (α × β)) (hfst : d.map Prod.fst = outputPMF oa)
+    (hsnd : d.map Prod.snd = outputPMF ob) (hR : ∀ pair ∈ d.support, R pair.1 pair.2) :
+    RelTriple oa ob R := by
+  let : MeasurableSpace α := ⊤
+  let : MeasurableSpace β := ⊤
+  rw [relTriple_iff_relWP, relWP_iff_couplingPost]
+  unfold CouplingPost ExpectationWP.RelWP ExpectationWP.CouplingPost
+  refine ⟨⟨d.toMeasure, ⟨?_, ?_⟩⟩, ?_⟩
+  · rw [Measure.fst, PMF.toMeasure_map _ _ measurable_fst, hfst, toMeasure_outputPMF]
+  · rw [Measure.snd, PMF.toMeasure_map _ _ measurable_snd, hsnd, toMeasure_outputPMF]
+  · rw [ae_iff, PMF.toMeasure_apply_eq_toOuterMeasure, PMF.toOuterMeasure_apply_eq_zero_iff]
+    exact Set.disjoint_left.2 fun pair hpair hnot => hnot (hR pair hpair)
+
+/-- A relational triple has a coupling of the output distributions supported on its
+postcondition. -/
+theorem exists_outputPMF_coupling_of_relTriple
+    [∀ t, Countable (spec₁.Range t)] [∀ t, Countable (spec₂.Range t)]
+    {oa : OracleComp spec₁ α} {ob : OracleComp spec₂ β} {R : α → β → Prop}
+    (h : RelTriple oa ob R) :
+    ∃ d : PMF (α × β), d.map Prod.fst = outputPMF oa ∧ d.map Prod.snd = outputPMF ob ∧
+      ∀ pair ∈ d.support, R pair.1 pair.2 := by
+  let : MeasurableSpace α := ⊤
+  let : MeasurableSpace β := ⊤
+  have : ∀ t, Finite (spec₁.Range t) := UniformAnswerMeasure.finite_range
+  have : ∀ t, Finite (spec₂.Range t) := UniformAnswerMeasure.finite_range
+  obtain ⟨c, hc⟩ := relWP_iff_couplingPost.1 (relTriple_iff_relWP.1 h)
+  have hconc : ∀ᵐ pair ∂c.joint, pair ∈ support oa ×ˢ support ob :=
+    ae_mem_support_prod c
+  have hone : c.joint Set.univ = 1 := by
+    rw [c.isCoupling.joint_apply_univ_eq_left, ← prEvent_true_eq_evalDist_apply_univ,
+      prEvent_true_eq_one]
+  let d := countablePMF c.joint ((support_finite oa).prod (support_finite ob)).countable
+    hconc hone
+  have hd : d.toMeasure = c.joint := toMeasure_countablePMF _ _ _ _
+  refine ⟨d, ?_, ?_, ?_⟩
+  · apply PMF.toMeasure_injective
+    rw [← PMF.toMeasure_map _ _ measurable_fst, hd, toMeasure_outputPMF]
+    exact c.isCoupling.fst_eq
+  · apply PMF.toMeasure_injective
+    rw [← PMF.toMeasure_map _ _ measurable_snd, hd, toMeasure_outputPMF]
+    exact c.isCoupling.snd_eq
+  · intro pair hpair
+    by_contra hnot
+    apply (PMF.mem_support_iff d pair).1 hpair
+    show c.joint {pair} = 0
+    exact measure_mono_null (Set.singleton_subset_iff.2 hnot) (ae_iff.1 hc)
+
+variable [DecidableEq γ]
+
+/-- The fiber coupling of the output distributions of two computations whose images under `f`
+and `g` are equal in distribution. -/
 noncomputable def generalMarginalCoupling
     (oa : OracleComp spec₁ α) (ob : OracleComp spec₂ β)
     (f : α → γ) (g : β → γ)
-    (hmap : 𝒟[f <$> oa] = 𝒟[g <$> ob]) : SPMF (α × β) :=
-  let left := 𝒟[oa]
-  let right := 𝒟[ob]
-  let hleft : left.toPMF none = 0 := probFailure_eq_zero (mx := oa)
-  let hright : right.toPMF none = 0 := probFailure_eq_zero (mx := ob)
-  let hPMFMap : (generalSuccessPMF left hleft).map f =
-      (generalSuccessPMF right hright).map g :=
-    generalSuccessPMF_map_eq_of_spmf_map_eq left right f g hleft hright (by
-      simpa [evalDist_map] using hmap)
-  liftM (generalFiberCoupling
-    (generalSuccessPMF left hleft) (generalSuccessPMF right hright)
-    f g hPMFMap)
+    (hmap : f <$> oa =ᵈ g <$> ob) : PMF (α × β) :=
+  generalFiberCoupling (outputPMF oa) (outputPMF ob) f g
+    ((outputPMF_map oa f).trans ((outputPMF_congr hmap).trans (outputPMF_map ob g).symm))
 
 theorem generalMarginalCoupling_isCoupling
     (oa : OracleComp spec₁ α) (ob : OracleComp spec₂ β)
     (f : α → γ) (g : β → γ)
-    (hmap : 𝒟[f <$> oa] = 𝒟[g <$> ob]) :
-    SPMF.IsCoupling (generalMarginalCoupling oa ob f g hmap) 𝒟[oa] 𝒟[ob] := by
-  let left := 𝒟[oa]
-  let right := 𝒟[ob]
-  let hleft : left.toPMF none = 0 := probFailure_eq_zero (mx := oa)
-  let hright : right.toPMF none = 0 := probFailure_eq_zero (mx := ob)
-  let hPMFMap : (generalSuccessPMF left hleft).map f =
-      (generalSuccessPMF right hright).map g :=
-    generalSuccessPMF_map_eq_of_spmf_map_eq left right f g hleft hright (by
-      simpa [evalDist_map] using hmap)
-  have hcoupling := generalFiberCoupling_isCoupling
-    (generalSuccessPMF left hleft) (generalSuccessPMF right hright) f g hPMFMap
-  constructor
-  · change Prod.fst <$> (liftM (generalFiberCoupling
-        (generalSuccessPMF left hleft) (generalSuccessPMF right hright)
-        f g hPMFMap) : SPMF (α × β)) = left
-    rw [← liftM_map]
-    have hfst : Prod.fst <$> (generalFiberCoupling
-        (generalSuccessPMF left hleft) (generalSuccessPMF right hright)
-        f g hPMFMap) = generalSuccessPMF left hleft := hcoupling.map_fst
-    rw [hfst, liftM_generalSuccessPMF_eq]
-  · change Prod.snd <$> (liftM (generalFiberCoupling
-        (generalSuccessPMF left hleft) (generalSuccessPMF right hright)
-        f g hPMFMap) : SPMF (α × β)) = right
-    rw [← liftM_map]
-    have hsnd : Prod.snd <$> (generalFiberCoupling
-        (generalSuccessPMF left hleft) (generalSuccessPMF right hright)
-        f g hPMFMap) = generalSuccessPMF right hright := hcoupling.map_snd
-    rw [hsnd, liftM_generalSuccessPMF_eq]
+    (hmap : f <$> oa =ᵈ g <$> ob) :
+    (generalMarginalCoupling oa ob f g hmap).map Prod.fst = outputPMF oa ∧
+      (generalMarginalCoupling oa ob f g hmap).map Prod.snd = outputPMF ob :=
+  generalFiberCoupling_isCoupling _ _ _ _ _
 
 theorem generalMarginalCoupling_support_eq
     (oa : OracleComp spec₁ α) (ob : OracleComp spec₂ β)
     (f : α → γ) (g : β → γ)
-    (hmap : 𝒟[f <$> oa] = 𝒟[g <$> ob])
+    (hmap : f <$> oa =ᵈ g <$> ob)
     (pair : α × β)
-    (hpair : pair ∈ support (generalMarginalCoupling oa ob f g hmap)) :
+    (hpair : pair ∈ (generalMarginalCoupling oa ob f g hmap).support) :
     f pair.1 = g pair.2 := by
-  let left := 𝒟[oa]
-  let right := 𝒟[ob]
-  let hleft : left.toPMF none = 0 := probFailure_eq_zero (mx := oa)
-  let hright : right.toPMF none = 0 := probFailure_eq_zero (mx := ob)
-  let hPMFMap : (generalSuccessPMF left hleft).map f =
-      (generalSuccessPMF right hright).map g :=
-    generalSuccessPMF_map_eq_of_spmf_map_eq left right f g hleft hright (by
-      simpa [evalDist_map] using hmap)
-  change pair ∈ support (liftM (generalFiberCoupling
-    (generalSuccessPMF left hleft) (generalSuccessPMF right hright)
-    f g hPMFMap)) at hpair
-  have hpair' : (generalFiberCoupling
-      (generalSuccessPMF left hleft) (generalSuccessPMF right hright)
-      f g hPMFMap) pair ≠ 0 := by
-    have hne : (liftM (generalFiberCoupling
-        (generalSuccessPMF left hleft) (generalSuccessPMF right hright)
-        f g hPMFMap) : SPMF (α × β)) pair ≠ 0 :=
-      (SPMF.mem_support_iff _ _).mp hpair
-    simpa using hne
-  rw [generalFiberCoupling_apply] at hpair'
-  unfold generalFiberCouplingWeight at hpair'
-  split at hpair'
+  rw [PMF.mem_support_iff, generalMarginalCoupling, generalFiberCoupling_apply] at hpair
+  unfold generalFiberCouplingWeight at hpair
+  split at hpair
   · assumption
-  · exact (hpair' rfl).elim
+  · exact (hpair rfl).elim
 
 theorem generalMarginalCoupling_support_marginals
     (oa : OracleComp spec₁ α) (ob : OracleComp spec₂ β)
     (f : α → γ) (g : β → γ)
-    (hmap : 𝒟[f <$> oa] = 𝒟[g <$> ob])
+    (hmap : f <$> oa =ᵈ g <$> ob)
     (pair : α × β)
-    (hpair : pair ∈ support (generalMarginalCoupling oa ob f g hmap)) :
+    (hpair : pair ∈ (generalMarginalCoupling oa ob f g hmap).support) :
     pair.1 ∈ support oa ∧ pair.2 ∈ support ob := by
-  have hcoupling := generalMarginalCoupling_isCoupling oa ob f g hmap
-  constructor
-  · have hmapped : pair.1 ∈ support
-        (Prod.fst <$> generalMarginalCoupling oa ob f g hmap) := by
-      rw [support_map]
-      exact ⟨pair, hpair, rfl⟩
-    rw [hcoupling.map_fst] at hmapped
-    rw [mem_support_iff_evalDist_apply_ne_zero]
-    exact (SPMF.mem_support_iff _ _).mp hmapped
-  · have hmapped : pair.2 ∈ support
-        (Prod.snd <$> generalMarginalCoupling oa ob f g hmap) := by
-      rw [support_map]
-      exact ⟨pair, hpair, rfl⟩
-    rw [hcoupling.map_snd] at hmapped
-    rw [mem_support_iff_evalDist_apply_ne_zero]
-    exact (SPMF.mem_support_iff _ _).mp hmapped
+  rw [PMF.mem_support_iff, generalMarginalCoupling, generalFiberCoupling_apply] at hpair
+  refine ⟨mem_support_of_mem_outputPMF_support ?_, mem_support_of_mem_outputPMF_support ?_⟩
+  · rw [PMF.mem_support_iff]
+    intro hzero
+    apply hpair
+    simp [generalFiberCouplingWeight, hzero]
+  · rw [PMF.mem_support_iff]
+    intro hzero
+    apply hpair
+    simp [generalFiberCouplingWeight, hzero]
 
 theorem relTriple_of_evalDist_map_eq_general
+    [∀ t, Countable (spec₁.Range t)] [∀ t, Countable (spec₂.Range t)]
     (oa : OracleComp spec₁ α) (ob : OracleComp spec₂ β)
     (f : α → γ) (g : β → γ)
-    (hmap : 𝒟[f <$> oa] = 𝒟[g <$> ob]) :
-    RelTriple oa ob (fun left right => f left = g right) := by
-  rw [relTriple_iff_relWP]
-  refine ⟨⟨generalMarginalCoupling oa ob f g hmap,
-    generalMarginalCoupling_isCoupling oa ob f g hmap⟩, ?_⟩
-  intro pair hpair
-  exact generalMarginalCoupling_support_eq oa ob f g hmap pair hpair
+    (hmap : f <$> oa =ᵈ g <$> ob) :
+    RelTriple oa ob (fun left right => f left = g right) :=
+  relTriple_of_outputPMF_coupling (generalMarginalCoupling oa ob f g hmap)
+    (generalMarginalCoupling_isCoupling oa ob f g hmap).1
+    (generalMarginalCoupling_isCoupling oa ob f g hmap).2
+    (generalMarginalCoupling_support_eq oa ob f g hmap)
 
 theorem relTriple_of_evalDist_map_eq_with_support_general
+    [∀ t, Countable (spec₁.Range t)] [∀ t, Countable (spec₂.Range t)]
     (oa : OracleComp spec₁ α) (ob : OracleComp spec₂ β)
     (f : α → γ) (g : β → γ)
-    (hmap : 𝒟[f <$> oa] = 𝒟[g <$> ob]) :
+    (hmap : f <$> oa =ᵈ g <$> ob) :
     RelTriple oa ob (fun left right =>
-      f left = g right ∧ left ∈ support oa ∧ right ∈ support ob) := by
-  rw [relTriple_iff_relWP]
-  refine ⟨⟨generalMarginalCoupling oa ob f g hmap,
-    generalMarginalCoupling_isCoupling oa ob f g hmap⟩, ?_⟩
-  intro pair hpair
-  exact ⟨generalMarginalCoupling_support_eq oa ob f g hmap pair hpair,
-    generalMarginalCoupling_support_marginals oa ob f g hmap pair hpair⟩
+      f left = g right ∧ left ∈ support oa ∧ right ∈ support ob) :=
+  relTriple_of_outputPMF_coupling (generalMarginalCoupling oa ob f g hmap)
+    (generalMarginalCoupling_isCoupling oa ob f g hmap).1
+    (generalMarginalCoupling_isCoupling oa ob f g hmap).2
+    fun pair hpair => ⟨generalMarginalCoupling_support_eq oa ob f g hmap pair hpair,
+      generalMarginalCoupling_support_marginals oa ob f g hmap pair hpair⟩
 
 theorem relTriple_trans_exists
-    {ι₃ : Type} {spec₃ : OracleSpec ι₃} [IsUniformSpec spec₃]
+    {ι₃ : Type} {spec₃ : OracleSpec ι₃} [OracleSpec.UniformAnswerMeasure spec₃]
+    [∀ t, Countable (spec₁.Range t)] [∀ t, Countable (spec₂.Range t)]
+    [∀ t, Countable (spec₃.Range t)]
     {δ : Type} {oc : OracleComp spec₃ δ}
     {oa : OracleComp spec₁ α} {ob : OracleComp spec₂ β}
     {R : α → β → Prop} {S : β → δ → Prop}
     (hab : RelTriple oa ob R) (hbc : RelTriple ob oc S) :
     RelTriple oa oc (fun a c => ∃ b, R a b ∧ S b c) := by
   classical
-  letI : DecidableEq β := Classical.decEq β
-  rw [relTriple_iff_relWP] at hab hbc ⊢
-  obtain ⟨cab, hR⟩ := hab
-  obtain ⟨cbc, hS⟩ := hbc
-  have hcabFail : cab.1.toPMF none = 0 := by
-    have hmap := cab.2.map_fst
-    rw [SPMF.fmap_eq_map] at hmap
-    change PMF.map (Option.map Prod.fst) cab.1.toPMF =
-      (evalDist oa).toPMF at hmap
-    have h := congrArg (fun p : PMF (Option α) => p none) hmap
-    rw [PMF.map_apply] at h
-    simpa using h.trans (probFailure_eq_zero (mx := oa))
-  have hcbcFail : cbc.1.toPMF none = 0 := by
-    have hmap := cbc.2.map_fst
-    rw [SPMF.fmap_eq_map] at hmap
-    change PMF.map (Option.map Prod.fst) cbc.1.toPMF =
-      (evalDist ob).toPMF at hmap
-    have h := congrArg (fun p : PMF (Option β) => p none) hmap
-    rw [PMF.map_apply] at h
-    simpa using h.trans (probFailure_eq_zero (mx := ob))
-  let p := generalSuccessPMF cab.1 hcabFail
-  let q := generalSuccessPMF cbc.1 hcbcFail
-  have hmiddle : p.map Prod.snd = q.map Prod.fst := by
-    apply generalSuccessPMF_map_eq_of_spmf_map_eq
-    exact cab.2.map_snd.trans cbc.2.map_fst.symm
+  obtain ⟨p, hpFst, hpSnd, hR⟩ := exists_outputPMF_coupling_of_relTriple hab
+  obtain ⟨q, hqFst, hqSnd, hS⟩ := exists_outputPMF_coupling_of_relTriple hbc
+  have hmiddle : p.map Prod.snd = q.map Prod.fst := hpSnd.trans hqFst.symm
   let d := generalFiberCoupling p q Prod.snd Prod.fst hmiddle
+  have hd := generalFiberCoupling_isCoupling p q Prod.snd Prod.fst hmiddle
   let project : (α × β) × (β × δ) → α × δ :=
     fun pair => (pair.1.1, pair.2.2)
-  let c : SPMF (α × δ) := liftM (d.map project)
-  have hd : PMF.IsCoupling d p q := by
-    simpa [d] using generalFiberCoupling_isCoupling p q Prod.snd Prod.fst hmiddle
-  refine ⟨⟨c, ?_, ?_⟩, ?_⟩
-  · dsimp only [c]
-    rw [← liftM_map]
-    change liftM ((d.map project).map Prod.fst) = _
-    rw [PMF.map_comp]
-    change liftM (d.map (Prod.fst ∘ Prod.fst)) = _
-    rw [← PMF.map_comp, hd.map_fst]
-    change liftM ((generalSuccessPMF cab.1 hcabFail).map Prod.fst) = _
-    calc
-      liftM ((generalSuccessPMF cab.1 hcabFail).map Prod.fst) =
-          Prod.fst <$> (liftM (generalSuccessPMF cab.1 hcabFail) : SPMF (α × β)) :=
-        liftM_map Prod.fst (generalSuccessPMF cab.1 hcabFail)
-      _ = Prod.fst <$> cab.1 := by rw [liftM_generalSuccessPMF_eq]
-      _ = evalDist oa := cab.2.map_fst
-  · dsimp only [c]
-    rw [← liftM_map]
-    change liftM ((d.map project).map Prod.snd) = _
-    rw [PMF.map_comp]
-    change liftM (d.map (Prod.snd ∘ Prod.snd)) = _
-    rw [← PMF.map_comp, hd.map_snd]
-    change liftM ((generalSuccessPMF cbc.1 hcbcFail).map Prod.snd) = _
-    calc
-      liftM ((generalSuccessPMF cbc.1 hcbcFail).map Prod.snd) =
-          Prod.snd <$> (liftM (generalSuccessPMF cbc.1 hcbcFail) : SPMF (β × δ)) :=
-        liftM_map Prod.snd (generalSuccessPMF cbc.1 hcbcFail)
-      _ = Prod.snd <$> cbc.1 := by rw [liftM_generalSuccessPMF_eq]
-      _ = evalDist oc := cbc.2.map_snd
+  refine relTriple_of_outputPMF_coupling (d.map project) ?_ ?_ ?_
+  · rw [PMF.map_comp]
+    change d.map (Prod.fst ∘ Prod.fst) = _
+    rw [← PMF.map_comp, hd.1, hpFst]
+  · rw [PMF.map_comp]
+    change d.map (Prod.snd ∘ Prod.snd) = _
+    rw [← PMF.map_comp, hd.2, hqSnd]
   · intro pair hpair
-    change pair ∈ support (liftM (d.map project) : SPMF (α × δ)) at hpair
-    change pair ∈ (liftM (d.map project) : SPMF (α × δ)).support at hpair
-    rw [SPMF.support_liftM, PMF.mem_support_map_iff] at hpair
-    obtain ⟨z, hz, hproject⟩ := hpair
+    rw [PMF.mem_support_map_iff] at hpair
+    obtain ⟨z, hz, rfl⟩ := hpair
     have hweight : generalFiberCouplingWeight p q Prod.snd Prod.fst z ≠ 0 := by
-      simpa [d, generalFiberCoupling_apply] using
-        (PMF.mem_support_iff d z).1 hz
+      simpa [d, generalFiberCoupling_apply] using (PMF.mem_support_iff d z).1 hz
     have heq : z.1.2 = z.2.1 := by
       unfold generalFiberCouplingWeight at hweight
       split at hweight
       · assumption
       · exact (hweight rfl).elim
-    have hp : p z.1 ≠ 0 := by
-      intro hpzero
+    have hp : z.1 ∈ p.support := by
+      rw [PMF.mem_support_iff]
+      intro hzero
       apply hweight
-      simp [generalFiberCouplingWeight, heq, hpzero]
-    have hq : q z.2 ≠ 0 := by
-      intro hqzero
+      simp [generalFiberCouplingWeight, hzero]
+    have hq : z.2 ∈ q.support := by
+      rw [PMF.mem_support_iff]
+      intro hzero
       apply hweight
-      simp [generalFiberCouplingWeight, heq, hqzero]
-    have hzLeft : z.1 ∈ support cab.1 := by
-      change z.1 ∈ SPMF.support cab.1
-      apply (SPMF.mem_support_iff cab.1 z.1).2
-      simpa [p] using hp
-    have hzRight : z.2 ∈ support cbc.1 := by
-      change z.2 ∈ SPMF.support cbc.1
-      apply (SPMF.mem_support_iff cbc.1 z.2).2
-      simpa [q] using hq
-    have hleft := hR z.1 hzLeft
-    have hright := hS z.2 hzRight
-    obtain ⟨rfl, rfl⟩ := hproject
-    exact ⟨z.1.2, hleft, heq ▸ hright⟩
+      simp [generalFiberCouplingWeight, hzero]
+    exact ⟨z.1.2, hR z.1 hp, heq ▸ hS z.2 hq⟩
 
 end GeneralRelTriple
-
 
 end Xmss

@@ -8,7 +8,6 @@ import Xmss.Proof.TargetSum.EncodingProbability
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 1000
 
 open Xmss.Generic
@@ -42,13 +41,10 @@ theorem chainMutation_seeded_advantage_eq_reference :
     forgeAdvantage Seeded.scheme Attack.chainMutationAdversary =
       forgeAdvantage precomputedScheme Attack.chainMutationAdversary := by
   unfold forgeAdvantage
-  apply probOutput_congr rfl
-  calc
-    _ = evalDist (Seeded.independentTableGame Attack.chainMutationAdversary) :=
-      Seeded.evalDist_deterministic_eq_table_of_direct_zero Attack.chainMutationAdversary Attack.chainMutation_direct_zero
-    _ = _ := by
-      simpa only [memoAdversary_chainMutation] using
-        Seeded.evalDist_independentTableGame_memo Attack.chainMutationAdversary
+  refine ((Seeded.evalDistEq_deterministic_table_of_direct_zero
+    Attack.chainMutationAdversary Attack.chainMutation_direct_zero).trans ?_).prEvent_eq (· = true)
+  simpa only [memoAdversary_chainMutation] using
+    Seeded.evalDistEq_independentTableGame_memo Attack.chainMutationAdversary
 
 theorem chainMutation_seeded_advantage_exceeds_123 :
     (1 : ℝ≥0∞) / ((2 ^ 123 : ℕ) : ℝ≥0∞) <

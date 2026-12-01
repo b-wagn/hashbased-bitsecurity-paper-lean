@@ -360,7 +360,8 @@ theorem run_noticingRecorderOf_forget (rightKeep : Bytes → State → Prop) {α
       simulateQ_spec_query, StateT.run_bind,
       ← noticingRecorderOf_forget_step pk rightKeep queried state]
     simp only [map_eq_bind_pure_comp, bind_assoc]
-    exact bind_congr fun step => ih step.1 step.2
+    refine bind_congr fun step => ?_
+    simpa only [map_eq_bind_pure_comp, Function.comp_apply, pure_bind] using ih step.1 step.2
 
 /-- **The law `ServingForget` asks of the handler under a bracketed phase.** -/
 theorem forgetsAlong_carrierRecorder (rightKeep : Bytes → State → Prop) :

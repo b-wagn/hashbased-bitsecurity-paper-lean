@@ -15,7 +15,7 @@ open Xmss.Generic
 
 namespace Xmss.TargetSum.CappedExecution
 
-open Seeded FirstLaneOracleSimulation
+open Xmss.TargetSum.Seeded Xmss.Generic.Seeded FirstLaneOracleSimulation
 
 def TerminalActivityOutcomeRelation {α : Type} (limit : Nat)
     (left : CappedExecution.ProgrammedGlobalChainKeygenView)
@@ -62,7 +62,7 @@ theorem relTriple_countedSource_terminalPrefix_activity_of_related {α : Type}
       rw [terminalPrunedFirstLanePrefix_query_bind]
       by_cases hcut : TerminalPrefixCut limit right.1 input rightState
           (firstLaneCounters right.1.secretKey.parameter rightState history)
-      · rw [if_pos hcut, simulateQ_pure, WriterT.run_pure]
+      · rw [ite_eq_left hcut, simulateQ_pure, WriterT.run_pure]
         apply relTriple_post_mono (relTriple_with_support
           (relTriple_prod (fun _ _ => True.intro) (fun _ _ => True.intro)))
         intro source target hresult
@@ -84,7 +84,7 @@ theorem relTriple_countedSource_terminalPrefix_activity_of_related {α : Type}
         rw [List.append_nil]
         unfold CountedSourceState.charge at hroom
         omega
-      · rw [if_neg hcut, Direct.run_simulateQ_query_bind, simulateQ_bind,
+      · rw [ite_eq_right hcut, Direct.run_simulateQ_query_bind, simulateQ_bind,
           WriterT.run_bind', limitedFirstLaneAction_eq_of_related left right hrel hleftSupport
             hrightSupport input next limit leftState rightState history hstate hcacheCount hencoding
               hcount hsourceTrace hbudget, bind_map_left]

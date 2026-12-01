@@ -7,7 +7,7 @@ import Xmss.Proof.Checksum.EncodingProbability
 
 Key generation computes the two top children of the tree and then queries the top input, which
 nothing before has queried. Its output, the root, is therefore a uniform sample independent of
-everything else key generation computes (`evalDist_rootTree_split`). Events of the
+everything else key generation computes (`evalDistEq_rootTree_split`). Events of the
 key-generation cache that do not depend on the root can be evaluated with the root resampled
 (`probEvent_rootTree_eq_split`).
 -/
@@ -63,7 +63,7 @@ theorem keygen_run_eq :
         simulateQ (randomOracle : QueryImpl HashSpec (StateT (QueryCache HashSpec) ProbComp))
           (Generic.Merkle.treeNode parameter secret treeHeight Generic.Merkle.rootNode :
             OracleComp HashSpec Digest) := fun parameter secret => by
-    simp only [romImpl]
+    simp only [Generic.romImpl]
     exact QueryImpl.simulateQ_add_liftM_right (unifFwdImpl HashSpec)
       (randomOracle : QueryImpl HashSpec (StateT (QueryCache HashSpec) ProbComp))
       (Generic.Merkle.treeNode parameter secret treeHeight Generic.Merkle.rootNode :
@@ -114,12 +114,12 @@ theorem atHashAddress_topInput (parameter : PublicParameter) (left right : Diges
   simp [topInput, CacheView.merkleInput]
 
 /-- The tree computation: two subtrees, then a fresh top query. -/
-theorem evalDist_rootTree_split (parameter : PublicParameter)
+theorem evalDistEq_rootTree_split (parameter : PublicParameter)
     (secret : LeafIndex → ChainIndex → Digest) :
-    𝒟[(simulateQ randomOracle
+    (simulateQ randomOracle
       (Generic.Merkle.treeNode parameter secret treeHeight Generic.Merkle.rootNode :
-        OracleComp HashSpec Digest)).run ∅] =
-      𝒟[do
+        OracleComp HashSpec Digest)).run ∅ =ᵈ
+      (do
         let left ← (simulateQ randomOracle
           (Generic.Merkle.treeNode parameter secret (treeHeight - 1)
             (Generic.Merkle.childNode Generic.Merkle.rootNode false) : OracleComp HashSpec Digest)).run ∅
@@ -128,7 +128,7 @@ theorem evalDist_rootTree_split (parameter : PublicParameter)
             (Generic.Merkle.childNode Generic.Merkle.rootNode true) : OracleComp HashSpec Digest)).run left.2
         let output ← $ᵗ Digest
         pure (output,
-          right.2.cacheQuery (topInput parameter left.1 right.1) output)] := by
+          right.2.cacheQuery (topInput parameter left.1 right.1) output) : ProbComp _) := by
   have htree : (Generic.Merkle.treeNode parameter secret treeHeight Generic.Merkle.rootNode :
       OracleComp HashSpec Digest) = (do
         let left ← (Generic.Merkle.treeNode parameter secret (treeHeight - 1)
@@ -142,7 +142,8 @@ theorem evalDist_rootTree_split (parameter : PublicParameter)
     rfl
   rw [htree]
   simp only [simulateQ_bind, StateT.run_bind]
-  refine evalDist_bind_congr fun left hleft => evalDist_bind_congr fun right hright => ?_
+  refine OracleComp.EvalDistEq.bind_congr_of_support _ fun left hleft =>
+    OracleComp.EvalDistEq.bind_congr_of_support _ fun right hright => ?_
   have hnone : right.2 (topInput parameter left.1 right.1) = none :=
     topInput_none_of_subtrees parameter secret left right hleft hright _
       (atHashAddress_topInput parameter left.1 right.1)
@@ -163,6 +164,6 @@ theorem evalDist_rootTree_split (parameter : PublicParameter)
     rw [QueryImpl.withCaching_run_none _ hnone]
     simp [uniformSampleImpl, map_eq_bind_pure_comp]
   rw [hrun, map_eq_bind_pure_comp]
-  rfl
+  exact EvalDistEq.rfl
 
 end Xmss.Checksum.HiddenSibling

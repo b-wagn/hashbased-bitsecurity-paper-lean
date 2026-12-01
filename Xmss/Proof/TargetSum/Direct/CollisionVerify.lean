@@ -142,7 +142,7 @@ theorem run_agree_of_noEncoding {β : Type} (parameter : PublicParameter)
       rw [simulateQ_bind, StateT.run_bind, mem_support_bind_iff] at hresult
       obtain ⟨middle, hmiddle, hrest⟩ := hresult
       have hnext := hbound.2 middle.1
-      rw [if_neg hnot] at hnext
+      rw [ite_eq_right hnot] at hnext
       have hagreeMiddle : AgreeOnEncoding parameter cache middle.2 := by
         intro leafIndex entry
         have hne : input parameter leafIndex entry ≠ query := by

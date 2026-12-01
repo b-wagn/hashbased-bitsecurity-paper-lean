@@ -11,14 +11,12 @@ request by itself does not make this event eligible for the extra terminal charg
 open OracleComp OracleSpec ENNReal
 open scoped Classical
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.TargetSum.EUFCMA.Requests
 open Xmss.EUFCMA
 
-open Hashing Wots Merkle Verify Keygen Signing CappedExecution Deciding
+open Hashing Wots Merkle Verify Xmss.TargetSum.Keygen Xmss.Generic.Keygen Xmss.TargetSum.Signing Xmss.Generic.Signing CappedExecution Deciding
 
 noncomputable def encodingActive (parameter : PublicParameter) (trace : CappedExecution.AttackerActionTrace) : Bool :=
   decide (0 < CappedExecution.AttackerActionTrace.encodingInputCount parameter trace)
@@ -35,17 +33,17 @@ def SourcePrefixEncoded (result : CappedExecution.ProgrammedGlobalChainKeygenVie
 
 theorem sourcePrefixProgram_stopped_encodingActivity_eq (adversary : Adversary) (q : ℕ)
     (hbound : IsQueryBound adversary q) :
-    Pr[SourcePrefixEncoded | Deciding.sourcePrefixProgram (stoppedAdversary q adversary)] =
-      Pr[SourcePrefixEncoded | Deciding.sourcePrefixProgram adversary] := by
+    Pr{let x ← Deciding.sourcePrefixProgram (stoppedAdversary q adversary)}[SourcePrefixEncoded x] =
+      Pr{let x ← Deciding.sourcePrefixProgram adversary}[SourcePrefixEncoded x] := by
   unfold Deciding.sourcePrefixProgram
-  rw [probEvent_bind_eq_tsum, probEvent_bind_eq_tsum]
+  rw [OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_bind_eq_tsum]
   apply tsum_congr
   intro key
   by_cases hkey : key ∈ support CappedExecution.trajectoryProgrammedGlobalChainKeygen
-  · simp only [bind_pure_comp, probEvent_map, Function.comp_def, SourcePrefixEncoded]
+  · simp only [bind_pure_comp, prEvent_map, SourcePrefixEncoded]
     rw [sourcePrefix_stopped_event_eq adversary q hbound key hkey _
       (fun result h => encodingActive_implies_active _ _ h)]
-  · rw [probOutput_eq_zero_of_not_mem_support hkey, zero_mul, zero_mul]
+  · rw [prEvent_eq_zero_of_not_mem_support _ hkey, zero_mul, zero_mul]
 
 theorem sourcePrefix_freshAccepted_encoded (adversary : Adversary)
     (key : CappedExecution.ProgrammedGlobalChainKeygenView) (hkey : key ∈ support CappedExecution.trajectoryProgrammedGlobalChainKeygen)
@@ -59,13 +57,13 @@ theorem sourcePrefix_freshAccepted_encoded (adversary : Adversary)
 
 theorem countedSource_encodingActivity_probability_le (publicKey : PublicKey) (secretKey : Generic.SecretKey)
     {α : Type} (computation : OracleComp (OracleWorld + SigningSpec) α) (cache : QueryCache HashSpec) :
-    Pr[fun result => encodingActive secretKey.parameter result.2.attackerTrace = true |
-      (simulateQ (countedSourceImpl secretKey) computation).run (CountedSourceState.initial cache)] ≤
+    Pr{let result ← (simulateQ (countedSourceImpl secretKey) computation).run (CountedSourceState.initial cache)}[encodingActive secretKey.parameter result.2.attackerTrace = true] ≤
       expectedSimulatedQueryCount (cappedUnloggedMappedAdversaryImpl publicKey secretKey)
         (Direct.IsDirectEncodingQuery secretKey.parameter) computation cache := by
-  rw [← countedSource_expectedEncoding_eq publicKey secretKey computation cache, probEvent_eq_tsum_ite]
-  apply ENNReal.tsum_le_tsum
+  rw [← countedSource_expectedEncoding_eq publicKey secretKey computation cache, OracleComp.prEvent_eq_tsum_ite]
+  apply tsum_le_tsum
   intro result
+  beta_reduce
   split_ifs with hactive
   · apply le_mul_of_one_le_right'
     have h : 0 < result.2.attackerTrace.encodingInputCount secretKey.parameter := of_decide_eq_true hactive
@@ -73,28 +71,29 @@ theorem countedSource_encodingActivity_probability_le (publicKey : PublicKey) (s
   · exact zero_le
 
 theorem sourcePrefixProgram_encodingActivity_probability_le (adversary : Adversary) :
-    Pr[SourcePrefixEncoded | Deciding.sourcePrefixProgram adversary] ≤ Direct.expectedDirectEncodingQueries adversary := by
-  rw [← sourceCountedPrefixProgram_source_projection, probEvent_map]
+    Pr{let x ← Deciding.sourcePrefixProgram adversary}[SourcePrefixEncoded x] ≤ Direct.expectedDirectEncodingQueries adversary := by
+  rw [← sourceCountedPrefixProgram_source_projection, prEvent_map]
   let credit := fun keyResult : (PublicKey × Generic.SecretKey) × QueryCache HashSpec =>
     expectedSimulatedQueryCount (cappedUnloggedMappedAdversaryImpl keyResult.1.1 keyResult.1.2)
       (Direct.IsDirectEncodingQuery keyResult.1.2.parameter) (adversary.main keyResult.1.1) keyResult.2
-  have hmean : (∑' key, Pr[= key | CappedExecution.trajectoryProgrammedGlobalChainKeygen] *
+  have hmean : (∑' key, Pr{let x ← CappedExecution.trajectoryProgrammedGlobalChainKeygen}[x = key] *
       credit (Keygen.materializeCachedKeyResult key.keyResult)) = Direct.expectedDirectEncodingQueries adversary := by
     calc
-      _ = ∑' keyResult, Pr[= keyResult | (fun key : CappedExecution.ProgrammedGlobalChainKeygenView =>
-          Keygen.materializeCachedKeyResult key.keyResult) <$> CappedExecution.trajectoryProgrammedGlobalChainKeygen] * credit keyResult := by
-        rw [tsum_probOutput_map_mul]
+      _ = ∑' keyResult, Pr{let x ← (fun key : CappedExecution.ProgrammedGlobalChainKeygenView =>
+          Keygen.materializeCachedKeyResult key.keyResult) <$> CappedExecution.trajectoryProgrammedGlobalChainKeygen}[x = keyResult] * credit keyResult := by
+        rw [OracleComp.tsum_prEvent_map_mul]
       _ = _ := by
         unfold Direct.expectedDirectEncodingQueries
         apply tsum_congr
         intro keyResult
-        rw [probOutput_congr rfl CappedExecution.evalDist_materializedTrajectoryGlobalChainKeygen_eq_cappedKeygen]
+        rw [CappedExecution.evalDistEq_materializedTrajectoryGlobalChainKeygen_cappedKeygen.prEvent_eq (· = keyResult)]
   unfold sourceCountedPrefixProgram
-  rw [probEvent_bind_eq_tsum, ← hmean]
-  apply ENNReal.tsum_le_tsum
+  rw [OracleComp.prEvent_bind_eq_tsum, ← hmean]
+  apply tsum_le_tsum
   intro key
+  beta_reduce
   apply mul_le_mul' le_rfl
-  simp only [bind_pure_comp, probEvent_map, Function.comp_def, SourcePrefixEncoded]
+  simp only [bind_pure_comp, prEvent_map, SourcePrefixEncoded]
   simpa only [credit, Keygen.materializeCachedKeyResult_publicKey,
     Keygen.materializeCachedKeyResult_secretKey, Keygen.materializeCachedKeyResult_cache,
     CappedExecution.ProgrammedGlobalChainKeygenView.keyResult, Keygen.materializePrecomputation_parameter,

@@ -25,7 +25,7 @@ abbrev Run (spec : OracleSpec ι) (Msg Sig : Type) (L : ℕ) : Type → Type :=
 verification failure. At a repeated epoch, return `none` without changing the record or flag. -/
 def signingOracle (scheme : EpochBasedSignature spec PK SK Msg Sig L) (pk : PK) (sk : SK) :
     QueryImpl (SigningSpec Msg Sig L) (Run spec Msg Sig L) :=
-  fun request => do
+  ⟨fun request => do
     AddWriterT.addTell 1
     let (signed, failed) ←
       liftM (get : StateT (QueryLog (SigningSpec Msg Sig L) × Bool) (OracleComp spec) _)
@@ -38,7 +38,7 @@ def signingOracle (scheme : EpochBasedSignature spec PK SK Msg Sig L) (pk : PK) 
         | some signature => scheme.verify pk request.epoch request.message signature)
       liftM (set (signed ++ [⟨request, answer⟩], failed || !verified) :
         StateT (QueryLog (SigningSpec Msg Sig L) × Bool) (OracleComp spec) Unit)
-      return answer
+      return answer⟩
 
 /-- Generate keys and run the adversary; return the failure flag and request count. -/
 def experiment (scheme : EpochBasedSignature spec PK SK Msg Sig L)
@@ -62,13 +62,13 @@ noncomputable def game
 noncomputable def advantage
     (scheme : EpochBasedSignature (RandomOracleModel.World Input Output) PK SK Msg Sig L)
     (adversary : Adversary (RandomOracleModel.World Input Output) PK Msg Sig L) : ℝ≥0∞ :=
-  Pr[fun result => result.1 = true | game scheme adversary]
+  Pr{let result ← game scheme adversary}[result.1 = true]
 
 /-- The adversary makes at most `q` signing queries, with probability 1. -/
 def HasRequestBound
     (scheme : EpochBasedSignature (RandomOracleModel.World Input Output) PK SK Msg Sig L)
     (adversary : Adversary (RandomOracleModel.World Input Output) PK Msg Sig L) (q : ℕ) : Prop :=
-  Pr[fun result => result.2 ≤ q | game scheme adversary] = 1
+  Pr{let result ← game scheme adversary}[result.2 ≤ q] = 1
 
 /-- At most `δ · q` failure probability for every adversary with at most `q` signing requests. -/
 def HasCorrectnessError

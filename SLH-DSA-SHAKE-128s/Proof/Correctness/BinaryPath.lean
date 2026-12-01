@@ -37,12 +37,12 @@ theorem parent_reconstruction {α : Type} (nodes : Nat → Nat → α)
   rw [hnodes]
   by_cases heven : index % 2 = 0
   · have hxor : Nat.xor index 1 = index + 1 := Nat.xor_one_of_even (Nat.even_iff.mpr heven)
-    rw [if_pos heven, hxor]
+    rw [ite_eq_left heven, hxor]
     have hindex : index = 2 * (index / 2) := by omega
     rw [← hindex]
   · have hodd : index % 2 = 1 := by omega
     have hxor : Nat.xor index 1 = index - 1 := Nat.xor_one_of_odd (Nat.odd_iff.mpr hodd)
-    rw [if_neg heven, hxor]
+    rw [ite_eq_right heven, hxor]
     have hindex : index = 2 * (index / 2) + 1 := by omega
     have hsibling : index - 1 = 2 * (index / 2) := by omega
     rw [hsibling, ← hindex]

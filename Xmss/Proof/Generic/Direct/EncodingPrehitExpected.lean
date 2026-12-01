@@ -18,30 +18,31 @@ theorem probEvent_bind_le_probEvent_add_expected
     (head : ProbComp β) (continuation : β → ProbComp γ)
     (event : γ → Prop) (headEvent : β → Prop) (cost : β → ℝ≥0∞)
     (h : ∀ middle ∈ support head, ¬headEvent middle →
-      Pr[event | continuation middle] ≤ cost middle) :
-    Pr[event | head >>= continuation] ≤
-      Pr[headEvent | head] + ∑' middle, Pr[= middle | head] * cost middle := by
+      Pr{let x ← continuation middle}[event x] ≤ cost middle) :
+    Pr{let x ← head >>= continuation}[event x] ≤
+      Pr{let x ← head}[headEvent x] + ∑' middle, Pr{let x ← head}[x = middle] * cost middle := by
   classical
-  rw [probEvent_bind_eq_tsum, probEvent_eq_tsum_ite, ← ENNReal.tsum_add]
-  apply ENNReal.tsum_le_tsum
+  rw [OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_eq_tsum_ite, ← tsum_add]
+  apply tsum_le_tsum
   intro middle
+  beta_reduce
   by_cases hmiddle : middle ∈ support head
   · by_cases hevent : headEvent middle
-    · simp only [hevent, if_true]
-      exact (mul_le_mul' le_rfl probEvent_le_one).trans
+    · simp only [hevent, ite_true]
+      exact (mul_le_mul' le_rfl (prEvent_le_one _)).trans
         (by simp only [mul_one]; exact le_add_right le_rfl)
-    · simp only [hevent, if_false, zero_add]
+    · simp only [hevent, ite_false, zero_add]
       exact mul_le_mul' le_rfl (h middle hmiddle hevent)
-  · simp [probOutput_eq_zero_of_not_mem_support hmiddle]
+  · simp [prEvent_eq_zero_of_not_mem_support _ hmiddle]
 
 omit [Code] in
 theorem expected_const_add_mul_le
     (computation : ProbComp β) (constant rate : ℝ≥0∞) (cost : β → ℝ≥0∞) :
-    (∑' result, Pr[= result | computation] * (constant + rate * cost result)) ≤
-      constant + rate * ∑' result, Pr[= result | computation] * cost result := by
-  simp_rw [mul_add, mul_left_comm (Pr[= _ | computation]) rate]
-  rw [ENNReal.tsum_add, ENNReal.tsum_mul_right, ENNReal.tsum_mul_left]
-  exact add_le_add ((mul_le_mul' tsum_probOutput_le_one le_rfl).trans_eq
+    (∑' result, Pr{let x ← computation}[x = result] * (constant + rate * cost result)) ≤
+      constant + rate * ∑' result, Pr{let x ← computation}[x = result] * cost result := by
+  simp_rw [mul_add, mul_left_comm _ rate]
+  rw [tsum_add, ENNReal.tsum_mul_right, ENNReal.tsum_mul_left]
+  exact add_le_add ((mul_le_mul' (OracleComp.tsum_prEvent_le_one _) le_rfl).trans_eq
     (one_mul constant)) le_rfl
 
 noncomputable def encodingPrehitRate : ℝ≥0∞ :=
@@ -55,24 +56,22 @@ theorem probEvent_bind_le_constant_add_expected
     (head : ProbComp β) (continuation : β → ProbComp γ)
     (event : γ → Prop) (constant rate : ℝ≥0∞) (cost : β → ℝ≥0∞)
     (h : ∀ middle ∈ support head,
-      Pr[event | continuation middle] ≤ constant + rate * cost middle) :
-    Pr[event | head >>= continuation] ≤
-      constant + rate * ∑' middle, Pr[= middle | head] * cost middle := by
-  rw [probEvent_bind_eq_tsum]
-  refine (ENNReal.tsum_le_tsum fun middle => ?_).trans
+      Pr{let x ← continuation middle}[event x] ≤ constant + rate * cost middle) :
+    Pr{let x ← head >>= continuation}[event x] ≤
+      constant + rate * ∑' middle, Pr{let x ← head}[x = middle] * cost middle := by
+  rw [OracleComp.prEvent_bind_eq_tsum]
+  refine (tsum_le_tsum fun middle => ?_).trans
     (expected_const_add_mul_le head constant rate cost)
   by_cases hmiddle : middle ∈ support head
   · exact mul_le_mul' le_rfl (h middle hmiddle)
-  · simp [probOutput_eq_zero_of_not_mem_support hmiddle]
+  · simp [prEvent_eq_zero_of_not_mem_support _ hmiddle]
 
 theorem cappedCacheTracedMappedAdversary_freshLeafPrehit_le_expected_encoding
     (publicKey : PublicKey) (secretKey : SecretKey)
     (computation : OracleComp (OracleWorld + SigningSpec) α)
     (initialCache : QueryCache HashSpec) (initialTrace : SigningCacheTrace) :
-    Pr[fun result : α × (QueryCache HashSpec × SigningCacheTrace) =>
-      FreshLeafPrehit secretKey initialTrace result.2.2 |
-      (simulateQ (cappedCacheTracedMappedAdversaryImpl publicKey secretKey)
-        computation).run (initialCache, initialTrace)] ≤
+    Pr{let result ← (simulateQ (cappedCacheTracedMappedAdversaryImpl publicKey secretKey)
+        computation).run (initialCache, initialTrace)}[FreshLeafPrehit secretKey initialTrace result.2.2] ≤
       encodingPrehitRate *
         (untracedEncodingEntryCount initialCache secretKey.parameter initialTrace +
           expectedSimulatedQueryCount
@@ -81,7 +80,7 @@ theorem cappedCacheTracedMappedAdversary_freshLeafPrehit_le_expected_encoding
   induction computation using OracleComp.inductionOn generalizing
       initialCache initialTrace with
   | pure value =>
-      refine le_of_eq_of_le (probEvent_eq_zero ?_) zero_le
+      refine le_of_eq_of_le (prEvent_eq_zero_of_forall_mem_support _ _ ?_) zero_le
       intro result hresult hevent
       simp only [simulateQ_pure, StateT.run_pure, support_pure,
         Set.mem_singleton_iff] at hresult
@@ -114,7 +113,7 @@ theorem cappedCacheTracedMappedAdversary_freshLeafPrehit_le_expected_encoding
                   initialCache _ hbase
                 change middle.2.1 = initialCache at hcache
                 rw [hcache]
-                simp only [IsDirectEncodingQuery, if_false, add_zero, le_refl]
+                simp only [IsDirectEncodingQuery, ite_false, add_zero, le_refl]
             | inr hashInput =>
                 exact untracedEncodingEntryCount_hash_query_le publicKey secretKey hashInput
                   initialCache initialTrace (middle.1, middle.2.1) hbase
@@ -126,9 +125,9 @@ theorem cappedCacheTracedMappedAdversary_freshLeafPrehit_le_expected_encoding
           apply mul_le_mul' le_rfl
           exact add_le_add hpot le_rfl
       | inr request =>
-          simp only [IsDirectEncodingQuery, if_false, zero_add]
+          simp only [IsDirectEncodingQuery, ite_false, zero_add]
           by_cases hfresh : request.epoch ∈ initialTrace.leafIndices
-          · refine le_of_eq_of_le (probEvent_eq_zero ?_) zero_le
+          · refine le_of_eq_of_le (prEvent_eq_zero_of_forall_mem_support _ _ ?_) zero_le
             intro result hresult hevent
             rw [mem_support_bind_iff] at hresult
             obtain ⟨middle, hmiddle, hresult⟩ := hresult
@@ -181,7 +180,7 @@ theorem cappedCacheTracedMappedAdversary_freshLeafPrehit_le_expected_encoding
               have hpot' : untracedEncodingEntryCount cache secretKey.parameter
                   (initialTrace ++ [SigningCacheEntry.mk request answer initialCache cache]) ≤ remainder :=
                 ENNReal.le_sub_of_add_le_left htop hpot
-              refine (probEvent_mono ?_).trans ((ih answer cache _).trans ?_)
+              refine (prEvent_mono_of_support _ _ _ ?_).trans ((ih answer cache _).trans ?_)
               · intro result hresult hevent
                 obtain ⟨suffix, hfinalTrace⟩ :=
                   cappedCacheTracedMappedAdversaryImpl_trace_eq_append publicKey secretKey
@@ -238,30 +237,28 @@ theorem expectedSimulatedQueryCount_extendState
   | pure value => rfl
   | query_bind input next ih =>
       rw [expectedSimulatedQueryCount_query_bind, expectedSimulatedQueryCount_query_bind,
-        QueryImpl.extendState_apply, tsum_probOutput_bind_mul]
-      simp_rw [tsum_probOutput_pure_mul, ih]
+        QueryImpl.extendState_apply, OracleComp.tsum_prEvent_bind_mul]
+      simp_rw [OracleComp.tsum_prEvent_pure_mul, ih]
 
 theorem cappedDetailedGameAfterKeygenWithSigningTrace_winning_prehit_le_expected_encoding
     (adversary : Adversary)
     (keyResult : (PublicKey × SecretKey) × QueryCache HashSpec)
     (hkeyResult : keyResult ∈ support
       ((simulateQ romImpl precomputedScheme.keygen).run ∅)) :
-    Pr[fun execution : GameOutcome × (QueryCache HashSpec × SigningCacheTrace) =>
-      WinningOutcomeBadEventOccurs execution.2.1 execution.1 .encoding ∧
-        execution.2.2.HasEncodingInputPrehit execution.1.secretKey |
-      cappedDetailedGameAfterKeygenWithSigningTrace adversary keyResult.1.1
-        keyResult.1.2 keyResult.2] ≤
+    Pr{let execution ← (cappedDetailedGameAfterKeygenWithSigningTrace adversary keyResult.1.1
+        keyResult.1.2 keyResult.2)}[WinningOutcomeBadEventOccurs execution.2.1 execution.1 .encoding ∧
+        execution.2.2.HasEncodingInputPrehit execution.1.secretKey] ≤
       encodingPrehitRate * expectedSimulatedQueryCount
         (cappedUnloggedMappedAdversaryImpl keyResult.1.1 keyResult.1.2)
         (IsDirectEncodingQuery keyResult.1.2.parameter)
         (adversary.main keyResult.1.1) keyResult.2 := by
   unfold cappedDetailedGameAfterKeygenWithSigningTrace
-  refine (probEvent_bind_le_probEvent
-    (p := fun result : Forgery × (QueryCache HashSpec × SigningCacheTrace) =>
+  refine (prEvent_bind_le_prEvent_of_support _ _
+    (fun result : Forgery × (QueryCache HashSpec × SigningCacheTrace) =>
       result.2.2.leafIndices.Nodup ∧
-        result.2.2.HasEncodingInputPrehit keyResult.1.2) ?_).trans ?_
+        result.2.2.HasEncodingInputPrehit keyResult.1.2) _ ?_).trans ?_
   · intro adversaryResult hadversaryResult hprefix
-    apply probEvent_eq_zero
+    apply prEvent_eq_zero_of_forall_mem_support
     intro execution hexecution hevent
     rw [mem_support_bind_iff] at hexecution
     obtain ⟨⟨verified, finalCache⟩, _hverify, hfinal⟩ := hexecution
@@ -281,7 +278,7 @@ theorem cappedDetailedGameAfterKeygenWithSigningTrace_winning_prehit_le_expected
       exact ENat.toENNReal_mono (Set.encard_mono fun entry hentry => by
         obtain ⟨leafIndex, hleafIndex, _⟩ := hentry.2
         exact ⟨hentry.1, by simp [hleafIndex]⟩)
-    refine (probEvent_mono'' ?_).trans
+    refine (prEvent_mono _ _ _ ?_).trans
       ((cappedCacheTracedMappedAdversary_freshLeafPrehit_le_expected_encoding
         keyResult.1.1 keyResult.1.2 (adversary.main keyResult.1.1) keyResult.2 []).trans_eq ?_)
     · rintro result ⟨hnodup, entry, hentry, hprehit⟩
@@ -290,33 +287,32 @@ theorem cappedDetailedGameAfterKeygenWithSigningTrace_winning_prehit_le_expected
         expectedSimulatedQueryCount_extendState]
 
 noncomputable def expectedDirectEncodingQueries (adversary : Adversary) : ℝ≥0∞ :=
-  ∑' keyResult, Pr[= keyResult | (simulateQ romImpl precomputedScheme.keygen).run ∅] *
+  ∑' keyResult, Pr{let x ← (simulateQ romImpl precomputedScheme.keygen).run ∅}[x = keyResult] *
     expectedSimulatedQueryCount
       (cappedUnloggedMappedAdversaryImpl keyResult.1.1 keyResult.1.2)
       (IsDirectEncodingQuery keyResult.1.2.parameter)
       (adversary.main keyResult.1.1) keyResult.2
 
 theorem winningEncodingPrehit_probability_le_expected_direct_encoding (adversary : Adversary) :
-    Pr[WinningEncodingPrehitOccurs | cappedDetailedGameWithEncodingTrace adversary] ≤
+    Pr{let x ← cappedDetailedGameWithEncodingTrace adversary}[WinningEncodingPrehitOccurs x] ≤
       encodingPrehitRate * expectedDirectEncodingQueries adversary := by
   calc
-    _ ≤ Pr[fun execution : GameOutcome × (QueryCache HashSpec × SigningCacheTrace) =>
-        WinningOutcomeBadEventOccurs execution.2.1 execution.1 .encoding ∧
-          execution.2.2.HasEncodingInputPrehit execution.1.secretKey |
-        cappedDetailedGameWithSigningTrace adversary] := by
-      rw [← cappedDetailedGameWithEncodingTrace_projection, probEvent_map]
-      exact probEvent_mono fun execution _ h => h.hasEncodingInputPrehit
+    _ ≤ Pr{let execution ← cappedDetailedGameWithSigningTrace adversary}[WinningOutcomeBadEventOccurs execution.2.1 execution.1 .encoding ∧
+          execution.2.2.HasEncodingInputPrehit execution.1.secretKey] := by
+      rw [← cappedDetailedGameWithEncodingTrace_projection, prEvent_map]
+      exact prEvent_mono _ _ _ fun execution h => h.hasEncodingInputPrehit
     _ ≤ _ := by
       unfold cappedDetailedGameWithSigningTrace expectedDirectEncodingQueries
-      rw [probEvent_bind_eq_tsum, ← ENNReal.tsum_mul_left]
-      apply ENNReal.tsum_le_tsum
+      rw [OracleComp.prEvent_bind_eq_tsum, ← ENNReal.tsum_mul_left]
+      apply tsum_le_tsum
       intro keyResult
+      beta_reduce
       rw [← mul_assoc, mul_comm encodingPrehitRate, mul_assoc]
       by_cases hkeyResult : keyResult ∈ support
           ((simulateQ romImpl precomputedScheme.keygen).run ∅)
       · exact mul_le_mul' le_rfl
           (cappedDetailedGameAfterKeygenWithSigningTrace_winning_prehit_le_expected_encoding
             adversary keyResult hkeyResult)
-      · simp [probOutput_eq_zero_of_not_mem_support hkeyResult]
+      · simp [prEvent_eq_zero_of_not_mem_support _ hkeyResult]
 
 end Xmss.Generic.Direct

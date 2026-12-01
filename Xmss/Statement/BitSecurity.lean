@@ -25,11 +25,11 @@ variable {Scheme Kind : Type} (game : SecurityGame Scheme Kind) (scheme : Scheme
 
 /-- The probability that the adversary wins. -/
 noncomputable def advantage (adversary : game.Adversary) : ℝ≥0∞ :=
-  Pr[fun result => result.1 = true | game.experiment scheme adversary]
+  Pr{let result ← game.experiment scheme adversary}[result.1 = true]
 
 /-- The total count in mode `Z` is at most `q` with probability one. -/
 def HasQueryBound (Z : Finset Kind) (adversary : game.Adversary) (q : ℕ) : Prop :=
-  Pr[fun result => ∑ kind ∈ Z, result.2 kind ≤ q | game.experiment scheme adversary] = 1
+  Pr{let result ← game.experiment scheme adversary}[∑ kind ∈ Z, result.2 kind ≤ q] = 1
 
 /-- Every adversary with budget `q ≥ 1` wins with probability at most `q / 2^bits`. -/
 def HasClassicalSecurityBits (Z : Finset Kind) (bits : ℕ) : Prop :=

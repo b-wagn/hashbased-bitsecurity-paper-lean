@@ -42,13 +42,13 @@ theorem chain_cases (chain : ChainIndex) :
 theorem encode_messageChain (digest : Digest) (i : Fin messageDigits) :
     encode digest (messageChain i) = messageDigit digest i := by
   unfold encode
-  rw [dif_pos (by simp [messageChain_val])]
+  rw [dite_eq_left (by simp [messageChain_val])]
   rfl
 
 theorem encode_checksumChain (digest : Digest) (j : Fin checksumDigits) :
     encode digest (checksumChain j) = checksumDigit (checksum (messageDigit digest)) j := by
   unfold encode
-  rw [dif_neg (by simp [checksumChain_val])]
+  rw [dite_eq_right (by simp [checksumChain_val])]
   congr 1
   ext
   simp [checksumChain_val]

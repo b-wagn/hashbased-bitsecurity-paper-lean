@@ -14,8 +14,6 @@ bound or the exact three-query argument in `HiddenSibling/ExactThreeBudget.lean`
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.Checksum.Modes
@@ -64,7 +62,7 @@ theorem signer_advantage_le_of_loss (requests : Bool) (bits : ℕ) (hbits : bits
       (q : ℝ≥0∞) / ((2 ^ bits : ℕ) : ℝ≥0∞) := by
   by_cases hhuge : 2 ^ bits ≤ q
   · calc
-      _ ≤ 1 := probEvent_le_one
+      _ ≤ 1 := prEvent_le_one _
       _ = ((2 ^ bits : ℕ) : ℝ≥0∞) / ((2 ^ bits : ℕ) : ℝ≥0∞) :=
         (ENNReal.div_self (by positivity) (ENNReal.natCast_ne_top _)).symm
       _ ≤ _ := by gcongr
@@ -97,7 +95,12 @@ theorem noSignLoss_le (q bits : ℕ) (hq : 1 ≤ q) (hbits : bits ≤ 124) :
   have hsum : ((2 : ℝ) * (q : ℝ) + 2) / (2 : ℝ) ^ 128 + (q : ℝ) / (2 : ℝ) ^ 128 =
       (3 * (q : ℝ) + 2) / (2 : ℝ) ^ 128 := by ring
   have hmain : (3 * (q : ℝ) + 2) / (2 : ℝ) ^ 128 ≤ (q : ℝ) / (2 : ℝ) ^ 124 := by
-    rw [div_le_div_iff₀ (by positivity) (by positivity)]
+    obtain ⟨t, ht⟩ : ∃ t : ℝ, t = 2 ^ 124 := ⟨_, rfl⟩
+    have h128 : (2 : ℝ) ^ 128 = 16 * t := by rw [ht]; norm_num
+    have htpos : 0 < t := by rw [ht]; positivity
+    rw [h128, ← ht]
+    clear hsmall hlevel hsum hpow h128 ht
+    rw [div_le_div_iff₀ (by positivity) htpos]
     nlinarith
   rw [← div_eq_mul_inv]
   linarith

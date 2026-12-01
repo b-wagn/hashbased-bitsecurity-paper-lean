@@ -67,7 +67,7 @@ theorem treeValueIndicesBelow_succ (height : Nat)
     treeValueIndicesBelow (height + 1) =
       treeValueIndicesBelow height ++
         treeValueIndicesAtHeight ⟨height, hheight⟩ := by
-  rw [treeValueIndicesBelow, dif_pos hheight]
+  rw [treeValueIndicesBelow, dite_eq_left hheight]
 
 omit [Code] in
 theorem mem_treeValueIndicesAtHeight_iff
@@ -75,16 +75,14 @@ theorem mem_treeValueIndicesAtHeight_iff
     index ∈ treeValueIndicesAtHeight height ↔ index.1 = height := by
   constructor
   · intro hindex
-    rw [treeValueIndicesAtHeight, List.mem_ofFn] at hindex
-    obtain ⟨node, rfl⟩ := hindex
+    obtain ⟨node, rfl⟩ := List.mem_ofFn.mp hindex
     rfl
   · intro hheight
     cases index with
     | mk indexHeight node =>
         dsimp only at hheight
         subst indexHeight
-        rw [treeValueIndicesAtHeight, List.mem_ofFn]
-        exact ⟨node, rfl⟩
+        exact List.mem_ofFn.mpr ⟨node, rfl⟩
 
 def TreeValueIndex.child (current : TreeValueIndex)
     (hpositive : 0 < current.1.val) (right : Bool) : TreeValueIndex :=

@@ -50,7 +50,7 @@ theorem globalFilteredCausalAttackerHashPlan_eq_leafRedirect
   simp only [globalFilteredCausalUncachedAttackerHashPlan]
   rw [globalFilteredCausalLeafHashPlan, globalLeafInputData?_leafInput]
   simp only
-  rw [hhidden, if_pos hmatch, hkeygen]
+  rw [hhidden, ite_eq_left hmatch, hkeygen]
 
 theorem globalFilteredCausalAttackerHashPlan_eq_leafFresh_of_mismatch
     (secretKey : SecretKey) (state : GlobalCausalHashState)
@@ -68,7 +68,7 @@ theorem globalFilteredCausalAttackerHashPlan_eq_leafFresh_of_mismatch
   simp only [globalFilteredCausalUncachedAttackerHashPlan]
   rw [globalFilteredCausalLeafHashPlan, globalLeafInputData?_leafInput]
   simp only
-  rw [hhidden, if_neg hmatch]
+  rw [hhidden, ite_eq_right hmatch]
 
 
 set_option maxRecDepth 1000000
@@ -649,13 +649,15 @@ theorem simulate_eagerTrace_globalFilteredCausalSigningAttempt_stateExtends
         request.message randomness) state.cache encoded hencoded
   cases hdecode : Code.decodeDigest encoded.1 with
   | none =>
-      simp only [hdecode, simulateQ_pure, WriterT.run_pure] at hresult
+      simp only [hdecode, simulateQ_pure, WriterT.run_pure, map_pure, support_pure,
+        Set.mem_singleton_iff] at hresult
       subst result
       exact ⟨hcacheLe, rfl⟩
   | some encoding =>
       rw [hdecode, simulateQ_bind, WriterT.run_bind',
         simulate_eagerTrace_revealGlobalSignatureChains] at hresult
-      simp only [pure_bind, simulateQ_pure, WriterT.run_pure] at hresult
+      simp only [pure_bind, simulateQ_pure, WriterT.run_pure, map_pure, support_pure,
+        Set.mem_singleton_iff] at hresult
       subst result
       simp only [Prod.map, id_eq]
       constructor
@@ -1166,13 +1168,15 @@ theorem simulate_eagerTrace_globalFilteredCausalSigningAttempt_support_replays
   simp only [List.nil_append] at hresult
   cases hdecode : Code.decodeDigest encoded.1 with
   | none =>
-      simp only [hdecode, simulateQ_pure, WriterT.run_pure] at hresult
+      simp only [hdecode, simulateQ_pure, WriterT.run_pure, map_pure, support_pure,
+        Set.mem_singleton_iff] at hresult
       subst result
       exact ReplaysCausalReveals.nil state.revealed
   | some encoding =>
       rw [hdecode, simulateQ_bind, WriterT.run_bind',
         simulate_eagerTrace_revealGlobalSignatureChains] at hresult
-      simp only [pure_bind, simulateQ_pure, WriterT.run_pure] at hresult
+      simp only [pure_bind, simulateQ_pure, WriterT.run_pure, map_pure, support_pure,
+        Set.mem_singleton_iff] at hresult
       subst result
       simpa using globalSignatureRevealResult_replays table request encoding
         allChains

@@ -30,7 +30,7 @@ namespace Xmss.Checksum.Correctness
 
 open Seeded
 
-noncomputable local instance : IsUniformSpec HashSpec := IsUniformSpec.ofFintypeInhabited _
+noncomputable local instance : UniformAnswerMeasure HashSpec := UniformAnswerMeasure.ofFiniteNonempty _
 
 -- Unfolding the master-seed sampler enumerates `2^256` seeds; keep it opaque.
 attribute [local irreducible] Generic.sampleMasterSeed
@@ -267,7 +267,8 @@ theorem precomputedSignAttempt_replay (secretKey : Generic.SecretKey) (leafIndex
     unfold Generic.Signing.precomputedSignAttempt at hstep
     rw [simulateQ_bind, StateT.run_bind, mem_support_bind_iff] at hstep
     obtain ⟨⟨digest, digestCache⟩, -, hrest⟩ := hstep
-    simp only [Code.decodeDigest] at hrest
+    simp only [Code.decodeDigest, decodeDigest, simulateQ_pure, StateT.run_pure,
+      mem_support_pure_iff] at hrest
     exact ⟨_, by rw [hrest]⟩
   obtain ⟨signature, hsignature⟩ := hsome
   obtain ⟨output, hcached⟩ := CacheReplay.precomputedSignAttempt_run_encodingInput_cached
@@ -277,7 +278,8 @@ theorem precomputedSignAttempt_replay (secretKey : Generic.SecretKey) (leafIndex
     unfold Generic.Signing.precomputedSignAttempt at hstep
     rw [simulateQ_bind, StateT.run_bind, mem_support_bind_iff] at hstep
     obtain ⟨⟨digest, digestCache⟩, -, hrest⟩ := hstep
-    simp only [Code.decodeDigest] at hrest
+    simp only [Code.decodeDigest, decodeDigest, simulateQ_pure, StateT.run_pure,
+      mem_support_pure_iff] at hrest
     rw [hrest] at hsignature
     simp only [Option.some.injEq] at hsignature
     rw [← hsignature]
@@ -471,7 +473,7 @@ theorem correctnessError_zero : Correctness.HasCorrectnessError Generic.xmss 0 :
   intro q adversary _
   rw [zero_mul, nonpos_iff_eq_zero]
   unfold Correctness.advantage Correctness.game RandomOracleModel.run
-  rw [probEvent_eq_zero_iff]
+  rw [OracleComp.prEvent_eq_zero_iff]
   intro result hresult
   rw [← AdversaryBridge.romImpl_eq, StateT.run'_eq, support_map] at hresult
   obtain ⟨⟨output, finalCache⟩, hrun, rfl⟩ := hresult

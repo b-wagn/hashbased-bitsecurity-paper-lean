@@ -12,7 +12,7 @@ namespace Xmss.Generic
 
 variable [Code]
 
-open Hashing Wots Merkle Verify Keygen Signing
+open Xmss.Generic.Hashing Xmss.Generic.Wots Xmss.Generic.Merkle Xmss.Generic.Verify Xmss.Generic.Keygen Xmss.Generic.Signing
 
 theorem Signing.precomputedSignBoundedAttempts_preserves_unqueriedInput
     (attempts : ℕ) (secretKey : SecretKey) (leafIndex : LeafIndex) (message : Message)
@@ -56,7 +56,7 @@ theorem Signing.precomputedSignBoundedAttempts_preserves_unqueriedInput
 
 namespace Attack
 
-open Hashing Wots Merkle Verify Keygen Signing
+open Xmss.Generic.Hashing Xmss.Generic.Wots Xmss.Generic.Merkle Xmss.Generic.Verify Xmss.Generic.Keygen Xmss.Generic.Signing
 
 theorem mutationPathInput_ne_encodingInput
     (parameter : PublicParameter) (leafIndex : LeafIndex) (chain : ChainIndex)
@@ -98,12 +98,11 @@ theorem mutationReplayPath_probability_after_signing
     (finalCache : QueryCache HashSpec)
     (hsign : (result, finalCache) ∈ support ((simulateQ romImpl
       (precomputedCappedSign keyResult.1.2 signingLeaf message)).run keyResult.2)) :
-    Pr[fun outcome => outcome.1 ≠
-        (CacheReplay.signWithEncoding keyResult.2 keyResult.1.2 leafIndex randomness encoding).chainValue chain ∧
-        outcome.2.1 = keyResult.1.1.root |
-      RandomOracle.randomHashPath
+    Pr{let outcome ← (RandomOracle.randomHashPath
         (mutationReplayInputs keyResult.2 keyResult.1.2 leafIndex chain encoding randomness)
-        0 (48 - (encoding chain).val) finalCache] =
+        0 (48 - (encoding chain).val) finalCache)}[outcome.1 ≠
+        (CacheReplay.signWithEncoding keyResult.2 keyResult.1.2 leafIndex randomness encoding).chainValue chain ∧
+        outcome.2.1 = keyResult.1.1.root] =
       pathMutationProbability (48 - (encoding chain).val) := by
   have hagree := mutationReplayInputs_preserved_by_signing keyResult.2 keyResult.1.2 leafIndex
     chain encoding randomness signingLeaf message result finalCache hsign
@@ -177,11 +176,10 @@ theorem mutationRoot_probability_after_successful_signing
         request.epoch (request.message, signature.randomness) = some encoding ∧
       signature = CacheReplay.signWithEncoding keyResult.2 keyResult.1.2 request.epoch
         signature.randomness encoding ∧
-      ∀ chain, Pr[fun outcome => outcome.1 ≠ signature.chainValue chain ∧
-        outcome.2.1 = keyResult.1.1.root |
-        randomMutationRoot keyResult.1.2.parameter request.epoch chain (encoding chain) signature
+      ∀ chain, Pr{let outcome ← (randomMutationRoot keyResult.1.2.parameter request.epoch chain (encoding chain) signature
           (CacheReplay.oneTimePublicKey keyResult.2 keyResult.1.2.parameter
-            keyResult.1.2.chainStart request.epoch) finalCache] =
+            keyResult.1.2.chainStart request.epoch) finalCache)}[outcome.1 ≠ signature.chainValue chain ∧
+        outcome.2.1 = keyResult.1.1.root] =
         pathMutationProbability (48 - (encoding chain).val) := by
   obtain ⟨encoding, hdecode, hsignature⟩ := signing_success_replay_at_keygen keyResult hkey
     request signature finalCache hsign
@@ -190,10 +188,9 @@ theorem mutationRoot_probability_after_successful_signing
   have h := mutationReplayPath_probability_after_signing keyResult hkey request.epoch chain
     encoding signature.randomness request.epoch request.message (some signature) finalCache hsign
   rw [randomMutationRoot_eq_randomHashPath]
-  change Pr[fun outcome => outcome.1 ≠ signature.chainValue chain ∧ outcome.2.1 = keyResult.1.1.root |
-    RandomOracle.randomHashPath (mutationPathInput keyResult.1.2.parameter request.epoch chain (encoding chain)
+  change Pr{let outcome ← (RandomOracle.randomHashPath (mutationPathInput keyResult.1.2.parameter request.epoch chain (encoding chain)
       signature (CacheReplay.oneTimePublicKey keyResult.2 keyResult.1.2.parameter
-        keyResult.1.2.chainStart request.epoch)) 0 (48 - (encoding chain).val) finalCache] = _
+        keyResult.1.2.chainStart request.epoch)) 0 (48 - (encoding chain).val) finalCache)}[outcome.1 ≠ signature.chainValue chain ∧ outcome.2.1 = keyResult.1.1.root] = _
   conv_lhs => rw [hsignature]
   exact h
 

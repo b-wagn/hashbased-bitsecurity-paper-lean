@@ -28,13 +28,13 @@ open scoped Classical in
 /-- **The answer half at `127`, the signer's calls free.** -/
 theorem answerBound (q : Nat) (adversary : Adversary) (hbudget : TailBudgetW adversary q)
     (walk : Walk) (hwalk : walk ∈ support WarmedGame.graphWalk) (hgood : Target.GoodWalk walk) :
-    Pr[fun result => RoutedSplit.AnswerBad ((walk.1, (FinalAssembly.forgetFused result).1),
-          (FinalAssembly.forgetFused result).2) ∧ ¬ Target127.late (walk, result) |
-        carrierTail keep127 adversary walk] ≤
+    Pr{let result ← carrierTail keep127 adversary walk}[
+        RoutedSplit.AnswerBad ((walk.1, (FinalAssembly.forgetFused result).1),
+          (FinalAssembly.forgetFused result).2) ∧ ¬ Target127.late (walk, result)] ≤
       (q : ℝ≥0∞) / ((2 ^ 128 : Nat) : ℝ≥0∞) + (1 : ℝ≥0∞) / 2 ^ 126 := by
   classical
   by_cases hq : 2 ^ 128 ≤ q
-  · refine le_trans probEvent_le_one (le_trans ?_ le_self_add)
+  · refine le_trans (prEvent_le_one _) (le_trans ?_ le_self_add)
     rw [ENNReal.le_div_iff_mul_le (Or.inl (by simp)) (Or.inl (by simp)), one_mul]
     exact_mod_cast hq
   have hqlt : q < 2 ^ 128 := Nat.lt_of_not_le hq
@@ -78,28 +78,24 @@ theorem answerBound (q : Nat) (adversary : Adversary) (hbudget : TailBudgetW adv
       (SigningFaithful.signed_length_le_signing_tail adversary (htailOf result hresult))
       (hbudget walk hwalk _ (htailOf result hresult)).1)
   -- The event, at the split tail.
-  have hevent : Pr[fun result => RoutedSplit.AnswerBad ((walk.1,
+  have hevent : Pr{let result ← carrierTail keep127 adversary walk}[RoutedSplit.AnswerBad ((walk.1,
           (FinalAssembly.forgetFused result).1), (FinalAssembly.forgetFused result).2) ∧
-          ¬ Target127.late (walk, result) | carrierTail keep127 adversary walk] =
-      Pr[fun z : (((Outcome × Multiset Bytes) × Nat) × SplitPrefix.SplitState) × Counts =>
-          RoutedSplit.AnswerBad ((walk.1, (FinalAssembly.forgetFused z.1).1),
-            (FinalAssembly.forgetFused z.1).2) ∧ ¬ Target127.late (walk, z.1) | split] := by
-    rw [← hmap, probEvent_map]
-    rfl
+          ¬ Target127.late (walk, result)] =
+      Pr{let z ← split}[RoutedSplit.AnswerBad ((walk.1, (FinalAssembly.forgetFused z.1).1),
+            (FinalAssembly.forgetFused z.1).2) ∧ ¬ Target127.late (walk, z.1)] := by
+    rw [← hmap, prEvent_map]
   -- The structural faults, per fresh entry.
-  have hbad : Pr[fun z : (((Outcome × Multiset Bytes) × Nat) × SplitPrefix.SplitState) × Counts =>
-        GrowthCharge.Bad (AnswerSide.CanonicalBad walk.1.1.2.2 walk.1.2) (z.1.1, z.1.2.1) |
-        split] ≤
-      (∑' z, Pr[= z | split] * freshMass (Deviating walk) walk.2 z.1.2.1) *
+  have hbad : Pr{let z ← split}[
+      GrowthCharge.Bad (AnswerSide.CanonicalBad walk.1.1.2.2 walk.1.2) (z.1.1, z.1.2.1)] ≤
+      (∑' z, Pr{let x ← split}[x = z] * freshMass (Deviating walk) walk.2 z.1.2.1) *
         (1 / ((2 ^ 128 : Nat) : ℝ≥0∞)) := by
-    have hprob : Pr[fun z : (((Outcome × Multiset Bytes) × Nat) × SplitPrefix.SplitState) ×
-          Counts => GrowthCharge.Bad (AnswerSide.CanonicalBad walk.1.1.2.2 walk.1.2)
-            (z.1.1, z.1.2.1) | split] =
-        Pr[GrowthCharge.Bad (AnswerSide.CanonicalBad walk.1.1.2.2 walk.1.2) |
-          (simulateQ KeygenUniform.rom (countQueries (ClassGrowth.splitCost
+    have hprob : Pr{let z ← split}[GrowthCharge.Bad (AnswerSide.CanonicalBad walk.1.1.2.2 walk.1.2)
+            (z.1.1, z.1.2.1)] =
+        Pr{let x ← ((simulateQ KeygenUniform.rom (countQueries (ClassGrowth.splitCost
             (CombinedCharge.IsMessageInput (keyAt walk)) QueryKind.hash QueryKind.verification)
-            (RecordedTail.recordedAfterSeeds adversary walk.1.1))).run walk.2] := by
-      rw [← hmapR, probEvent_map]
+            (RecordedTail.recordedAfterSeeds adversary walk.1.1))).run walk.2)}[
+          GrowthCharge.Bad (AnswerSide.CanonicalBad walk.1.1.2.2 walk.1.2) x] := by
+      rw [← hmapR, prEvent_map]
       rfl
     rw [hprob]
     refine le_trans (prob_bad_le_expected_fresh (Deviating walk)
@@ -111,49 +107,45 @@ theorem answerBound (q : Nat) (adversary : Adversary) (hbudget : TailBudgetW adv
         cases hbadness)
       _ walk.2 (CanonicalTarget.clean_of_canonical_cache walk.1.1.2.2 walk.1.2 walk.2
         (WarmedCharges.walk_cache_canonical hwalk))) (le_of_eq ?_)
-    rw [← hmapR, tsum_map_mul]
+    rw [← hmapR, OracleComp.tsum_prEvent_map_mul]
   -- The coverage, per target entry.
-  have hcover : Pr[fun z : (((Outcome × Multiset Bytes) × Nat) × SplitPrefix.SplitState) ×
-        Counts => AnswerFired.FiredCoveredRec walk z.1 | split] ≤
+  have hcover : Pr{let z ← split}[AnswerFired.FiredCoveredRec walk z.1] ≤
       (1 : ℝ≥0∞) / 2 ^ 126 +
-        (∑' z, Pr[= z | split] * (z.1.2.2.2.length : ℝ≥0∞)) *
+        (∑' z, Pr{let x ← split}[x = z] * (z.1.2.2.2.length : ℝ≥0∞)) *
           (1 / ((2 ^ 128 : Nat) : ℝ≥0∞)) := by
-    have hprob : Pr[fun z : (((Outcome × Multiset Bytes) × Nat) × SplitPrefix.SplitState) ×
-          Counts => AnswerFired.FiredCoveredRec walk z.1 | split] =
-        Pr[AnswerFired.FiredCoveredRec walk | carrierTail keep127 adversary walk] := by
-      rw [← hmap, probEvent_map]
-      rfl
-    have hexpect : (∑' result, Pr[= result | carrierTail keep127 adversary walk] *
+    have hprob : Pr{let z ← split}[AnswerFired.FiredCoveredRec walk z.1] =
+        Pr{let x ← carrierTail keep127 adversary walk}[AnswerFired.FiredCoveredRec walk x] := by
+      rw [← hmap, prEvent_map]
+    have hexpect : (∑' result, Pr{let x ← carrierTail keep127 adversary walk}[x = result] *
           ((result.2.2.2.length : Nat) : ℝ≥0∞)) =
-        ∑' z, Pr[= z | split] * (z.1.2.2.2.length : ℝ≥0∞) := by
-      rw [← hmap, tsum_map_mul]
+        ∑' z, Pr{let x ← split}[x = z] * (z.1.2.2.2.length : ℝ≥0∞) := by
+      rw [← hmap, OracleComp.tsum_prEvent_map_mul]
     rw [hprob]
     refine le_trans (AnswerFired.prob_carrierTail_firedCovered_le adversary walk hwalk hgood
       (5 * 2 ^ 62) q le_rfl hleftBound hrightBound) (add_le_add le_rfl ?_)
     rw [hexpect]
     exact mul_le_mul' le_rfl (AnswerFired.second_order_fits q (by omega))
-  have hsum : (∑' z, Pr[= z | split] * freshMass (Deviating walk) walk.2 z.1.2.1) +
-        (∑' z, Pr[= z | split] * (z.1.2.2.2.length : ℝ≥0∞)) ≤ (q : ℝ≥0∞) := by
-    rw [← ENNReal.tsum_add]
+  have hsum : (∑' z, Pr{let x ← split}[x = z] * freshMass (Deviating walk) walk.2 z.1.2.1) +
+        (∑' z, Pr{let x ← split}[x = z] * (z.1.2.2.2.length : ℝ≥0∞)) ≤ (q : ℝ≥0∞) := by
+    rw [← tsum_add]
     simp_rw [← mul_add]
     exact tsum_mul_le_const split _ _ hpath
   rw [hevent]
-  calc Pr[fun z : (((Outcome × Multiset Bytes) × Nat) × SplitPrefix.SplitState) × Counts =>
-          RoutedSplit.AnswerBad ((walk.1, (FinalAssembly.forgetFused z.1).1),
-            (FinalAssembly.forgetFused z.1).2) ∧ ¬ Target127.late (walk, z.1) | split]
-      ≤ Pr[fun z : (((Outcome × Multiset Bytes) × Nat) × SplitPrefix.SplitState) × Counts =>
+  calc Pr{let z ← split}[RoutedSplit.AnswerBad ((walk.1, (FinalAssembly.forgetFused z.1).1),
+            (FinalAssembly.forgetFused z.1).2) ∧ ¬ Target127.late (walk, z.1)]
+      ≤ Pr{let z ← split}[
           GrowthCharge.Bad (AnswerSide.CanonicalBad walk.1.1.2.2 walk.1.2) (z.1.1, z.1.2.1) ∨
-            AnswerFired.FiredCoveredRec walk z.1 | split] :=
-        probEvent_mono fun z hz hev =>
+            AnswerFired.FiredCoveredRec walk z.1] :=
+        prEvent_mono_of_support _ _ _ fun z hz hev =>
           AnswerFired.join_carrierTail adversary walk hwalk hgood z.1 (hfst z hz) hev.1 hev.2
-    _ ≤ _ := probEvent_or_le _ _ _
-    _ ≤ (∑' z, Pr[= z | split] * freshMass (Deviating walk) walk.2 z.1.2.1) *
+    _ ≤ _ := prEvent_or_le _ _ _
+    _ ≤ (∑' z, Pr{let x ← split}[x = z] * freshMass (Deviating walk) walk.2 z.1.2.1) *
           (1 / ((2 ^ 128 : Nat) : ℝ≥0∞)) +
         ((1 : ℝ≥0∞) / 2 ^ 126 +
-          (∑' z, Pr[= z | split] * (z.1.2.2.2.length : ℝ≥0∞)) *
+          (∑' z, Pr{let x ← split}[x = z] * (z.1.2.2.2.length : ℝ≥0∞)) *
             (1 / ((2 ^ 128 : Nat) : ℝ≥0∞))) := add_le_add hbad hcover
-    _ = ((∑' z, Pr[= z | split] * freshMass (Deviating walk) walk.2 z.1.2.1) +
-          (∑' z, Pr[= z | split] * (z.1.2.2.2.length : ℝ≥0∞))) *
+    _ = ((∑' z, Pr{let x ← split}[x = z] * freshMass (Deviating walk) walk.2 z.1.2.1) +
+          (∑' z, Pr{let x ← split}[x = z] * (z.1.2.2.2.length : ℝ≥0∞))) *
             (1 / ((2 ^ 128 : Nat) : ℝ≥0∞)) + (1 : ℝ≥0∞) / 2 ^ 126 := by ring
     _ ≤ (q : ℝ≥0∞) * (1 / ((2 ^ 128 : Nat) : ℝ≥0∞)) + (1 : ℝ≥0∞) / 2 ^ 126 :=
         add_le_add (mul_le_mul' hsum le_rfl) le_rfl

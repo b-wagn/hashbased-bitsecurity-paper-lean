@@ -23,7 +23,7 @@ theorem map_fst_gameCounted_direct [DecidableEq Msg] (cost : spec.Domain → ℕ
     (adversary : Unforgeability.Adversary spec PK Msg Sig L) :
     Prod.fst <$> gameCounted CountingMode.direct cost scheme adversary = game scheme adversary := by
   unfold gameCounted game
-  simp only [CountingMode.direct, costIf, Bool.false_eq_true, if_false, Modes.charge_zero,
+  simp only [CountingMode.direct, costIf, Bool.false_eq_true, ite_false, Modes.charge_zero,
     Modes.impl_direct_eq, bind_map_left, map_bind, map_pure, zero_add, add_zero]
   apply bind_congr
   rintro ⟨pk, sk⟩
@@ -47,11 +47,10 @@ theorem advantage_eq_game (mode : CountingMode)
     (scheme : EpochBasedSignature (RandomOracleModel.World Input Output) PK SK Msg Sig L)
     (adversary : Unforgeability.Adversary (RandomOracleModel.World Input Output) PK Msg Sig L) :
     (notion mode).advantage scheme adversary =
-      Pr[= true | RandomOracleModel.run (game scheme adversary)] := by
+      Pr{let x ← RandomOracleModel.run (game scheme adversary)}[x = true] := by
   rw [← map_fst_gameCounted mode (RandomOracleModel.hashCost Input Output)]
   simp only [SecurityNotion.advantage, notion, RandomOracleModel.run, simulateQ_map,
-    StateT.run'_map', ← probEvent_eq_eq_probOutput, probEvent_map]
-  rfl
+    StateT.run'_map', prEvent_map]
 
 /-- info: 'Xmss.TargetSum.EUFCMA.advantage_eq_game' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in

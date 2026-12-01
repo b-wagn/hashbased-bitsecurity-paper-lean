@@ -39,14 +39,14 @@ theorem route_false_cases (setup : Setup) (state : St) (input : Bytes) (z : Hash
           z.2 = { state with cache := state.cache.cacheQuery input z.1 }) := by
   classical
   unfold route at hz
-  rw [if_neg Bool.false_ne_true] at hz
+  rw [ite_eq_right Bool.false_ne_true] at hz
   cases hopen : openAt setup state.served input with
   | some answer =>
     simp only [hopen, support_pure, Set.mem_singleton_iff] at hz
     subst hz
     exact Or.inl ⟨rfl, rfl⟩
   | none =>
-    simp only [hopen, Bool.false_eq_true, false_and, if_false] at hz
+    simp only [hopen, Bool.false_eq_true, false_and, ite_false] at hz
     unfold plain at hz
     cases hcached : state.cache input with
     | some answer =>
@@ -91,6 +91,7 @@ theorem routed_step (setup : Setup) (state : St) (input : Bytes) (routed : HashO
   refine ⟨hserved', rfl, ?_, ?_⟩
   · intro x v hx
     unfold visible at hx ⊢
+    dsimp only at hx ⊢
     rw [hserved']
     cases hopen : openAt setup state.served x with
     | some answer =>
@@ -111,6 +112,7 @@ theorem routed_step (setup : Setup) (state : St) (input : Bytes) (routed : HashO
           cases hx
         · simpa [QueryCache.cacheQuery_of_ne _ _ hxi] using hx
   · unfold visible
+    dsimp only
     rw [hserved']
     rcases route_false_cases setup state input routed hrouted with
       ⟨hopen, -⟩ | ⟨hopen, hcached, h⟩ | ⟨hopen, -, h⟩
@@ -220,15 +222,15 @@ theorem worldImpl_run (lenient : Bool) (setup : Setup) (world : OracleWorld.Doma
 
 /-- The blind world handler at a hash input. -/
 noncomputable def hashImpl (setup : Setup) : QueryImpl HashSpec (StateT (St × Bool) ProbComp) :=
-  fun input => ShareBound.worldImpl false setup (Sum.inr input)
+  ⟨fun input => ShareBound.worldImpl false setup (Sum.inr input)⟩
 
 /-- The blind world handler at a coin. -/
 noncomputable def coinImpl (setup : Setup) : QueryImpl unifSpec (StateT (St × Bool) ProbComp) :=
-  fun coin => ShareBound.worldImpl false setup (Sum.inl coin)
+  ⟨fun coin => ShareBound.worldImpl false setup (Sum.inl coin)⟩
 
 theorem worldImpl_eq_add (setup : Setup) :
     ShareBound.worldImpl false setup = coinImpl setup + hashImpl setup := by
-  funext queried
+  ext queried : 1
   rcases queried with coin | input <;> rfl
 
 open scoped Classical in

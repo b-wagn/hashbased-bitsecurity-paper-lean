@@ -26,12 +26,11 @@ so an event about the value alone has the same probability either way. -/
 /-- **An event about the value alone does not see the cache.** The cache-keeping run is
 `WholeGameStructural.instrumentedRun`; this says the projection costs nothing. -/
 theorem probEvent_runAll (adversary : Adversary) (event : Outcome × Nat → Prop) :
-    Pr[event | runAll adversary] =
-      Pr[fun result => event result.1 | WholeGameStructural.instrumentedRun adversary] := by
+    Pr{let x ← runAll adversary}[event x] =
+      Pr{let result ← WholeGameStructural.instrumentedRun adversary}[event result.1] := by
   rw [runAll, Xmss.RandomOracleModel.run, WholeGameStructural.instrumentedRun,
     show (simulateQ KeygenUniform.rom (countAllHashes (experiment adversary))).run' ∅ =
       Prod.fst <$> (simulateQ KeygenUniform.rom (countAllHashes (experiment adversary))).run ∅
-      from rfl, probEvent_map]
-  rfl
+      from rfl, prEvent_map]
 
 end SlhDsaSecurity.MainTheorem

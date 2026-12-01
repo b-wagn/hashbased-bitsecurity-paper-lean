@@ -1,5 +1,6 @@
 import Xmss.Proof.Generic.Deterministic.SignerSampling
 import Xmss.Proof.Generic.Deterministic.TranscriptReduction
+import VCVio.OracleComp.SimSemantics.StateT.Measure
 
 open OracleComp OracleSpec
 
@@ -9,7 +10,6 @@ variable [Code]
 
 open DeterministicSigning
 
-set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 4096
 
 abbrev RequestTapes := SignRequest → TrialTape
@@ -59,10 +59,12 @@ theorem simulateQ_runSigning {α : Type} (handler : QueryImpl OracleWorld (State
     (sign : SignRequest → OracleComp HashSpec (Option Signature))
     (computation : OracleComp (OracleWorld + SigningSpec) α) :
     simulateQ handler (runSigning sign computation) =
-      simulateQ (handler + fun (message : SignRequest) => simulateQ handler (liftM (sign message) : OracleComp OracleWorld _)) computation := by
+      simulateQ (handler + (⟨fun (message : SignRequest) =>
+        simulateQ handler (liftM (sign message) : OracleComp OracleWorld _)⟩ :
+          QueryImpl SigningSpec (StateT State ProbComp))) computation := by
   rw [runSigning, ← QueryImpl.simulateQ_compose]
   apply congrArg (fun implementation => simulateQ implementation computation)
-  funext input
+  ext input : 1
   cases input with
   | inl input =>
       change simulateQ handler (liftM (OracleWorld.query input) : OracleComp OracleWorld _) = handler input
@@ -82,7 +84,7 @@ theorem tableRun_lift_requests {α Tape : Type}
   rw [simulateQ_runSigning]
   unfold tableRun
   apply congrArg (fun implementation => simulateQ implementation computation)
-  funext input
+  ext input : 1
   cases input with
   | inl input => rfl
   | inr message =>
@@ -100,61 +102,67 @@ theorem tableRun_requests {α : Type} (hash : QueryImpl HashSpec (StateT State P
     (fun (message : SignRequest) => (tableSign_own (m := OracleComp HashSpec) (Function.uncurry tapes) secretKey message).symm)
     computation
 
-theorem evalDist_freshRun_of_kernel {α Tape : Type} [SampleableType Tape]
+theorem evalDistEq_freshRun_of_kernel {α Tape : Type} [SampleableType Tape]
     (handler : QueryImpl OracleWorld (StateT State ProbComp))
     (kernel : SignRequest → Tape → StateT State ProbComp (Option Signature))
     (sign : SignRequest → StateT State ProbComp (Option Signature))
-    (hkernel : ∀ message state, 𝒟[do
+    (hkernel : ∀ message state, (do
       let tape ← ($ᵗ Tape : ProbComp Tape)
-      (kernel message tape).run state] = 𝒟[(sign message).run state])
+      (kernel message tape).run state : ProbComp (Option Signature × State)) =ᵈ (sign message).run state)
     (computation : OracleComp (OracleWorld + SigningSpec) α) (state : State) :
-    𝒟[(freshRun handler kernel computation).run state] =
-      𝒟[(simulateQ (handler + sign) computation).run state] := by
+    (freshRun handler kernel computation).run state =ᵈ
+      (simulateQ (handler + (⟨sign⟩ : QueryImpl SigningSpec (StateT State ProbComp))) computation).run
+        state := by
   unfold freshRun
-  apply evalDist_simulateQ_run_congr
-  intro input state
+  refine evalDistEq_simulateQ_run _ _ (fun input state => ?_) computation state
   cases input with
-  | inl input => rfl
+  | inl input => exact EvalDistEq.rfl
   | inr message =>
-      change 𝒟[((do
+      change ((do
         let tape ← liftM ($ᵗ Tape : ProbComp Tape)
-        kernel message tape) : StateT State ProbComp (Option Signature)).run state] = _
+        kernel message tape) : StateT State ProbComp (Option Signature)).run state =ᵈ _
       simp only [StateT.run_bind, StateT.run_liftM, bind_assoc, pure_bind]
       exact hkernel message state
 
-theorem evalDist_freshRequests {α : Type} (hash : QueryImpl HashSpec (StateT State ProbComp))
+theorem evalDistEq_freshRequests {α : Type} (hash : QueryImpl HashSpec (StateT State ProbComp))
     (secretKey : Xmss.Generic.SecretKey) (computation : OracleComp (OracleWorld + SigningSpec) α) (state : State) :
-    𝒟[(freshRun (worldHandler hash) (requestKernel hash secretKey) computation).run state] =
-      𝒟[(simulateQ ((worldHandler hash) + fun (message : SignRequest) => simulateQ (worldHandler hash)
-        (Signing.precomputedCappedSign secretKey message.epoch message.message)) computation).run state] := by
-  exact evalDist_freshRun_of_kernel (worldHandler hash) (requestKernel hash secretKey)
+    (freshRun (worldHandler hash) (requestKernel hash secretKey) computation).run state =ᵈ
+      (simulateQ ((worldHandler hash) + (⟨fun (message : SignRequest) => simulateQ (worldHandler hash)
+        (Signing.precomputedCappedSign secretKey message.epoch message.message)⟩ :
+          QueryImpl SigningSpec (StateT State ProbComp))) computation).run state :=
+  evalDistEq_freshRun_of_kernel (worldHandler hash) (requestKernel hash secretKey)
     (fun (message : SignRequest) => simulateQ (worldHandler hash)
       (Signing.precomputedCappedSign secretKey message.epoch message.message))
-    (fun message state => evalDist_tableSign hash secretKey message.epoch message.message state)
+    (fun message state => evalDistEq_tableSign hash secretKey message.epoch message.message state)
     computation state
 
 omit [Code] in
-theorem evalDist_uncurry_tapes :
-    𝒟[Function.uncurry <$> sampleRequestTapes] = 𝒟[sampleRandomizerOutputs] :=
-  evalDist_map_bijective_uniform_cross (α := RequestTapes) (β := RandomizerOutputs) _ (Equiv.curry SignRequest Trial Digest).symm.bijective
+theorem evalDistEq_uncurry_tapes :
+    Function.uncurry <$> sampleRequestTapes =ᵈ sampleRandomizerOutputs :=
+  SampleableType.map_uniformSample_evalDistEq_of_bijective
+    (Equiv.curry SignRequest Trial Digest).symm.bijective
 
-theorem evalDist_tableRequests {α : Type} {used : Set SignRequest}
+theorem evalDistEq_tableRequests {α : Type} {used : Set SignRequest}
     (hash : QueryImpl HashSpec (StateT State ProbComp)) (secretKey : Xmss.Generic.SecretKey)
     (computation : OracleComp (OracleWorld + SigningSpec) α) (hfresh : FreshRequests used computation) (state : State) :
-    𝒟[do
+    (do
       let randomizers ← sampleRandomizerOutputs
-      (simulateQ (worldHandler hash) (runSigning (fun (message : SignRequest) => tableSign randomizers secretKey message.epoch message.message) computation)).run state] =
-      𝒟[(simulateQ ((worldHandler hash) + fun (message : SignRequest) => simulateQ (worldHandler hash)
-        (Signing.precomputedCappedSign secretKey message.epoch message.message)) computation).run state] := by
-  conv_lhs => rw [evalDist_bind, ← evalDist_uncurry_tapes, ← evalDist_bind, bind_map_left]
+      (simulateQ (worldHandler hash) (runSigning (fun (message : SignRequest) =>
+        tableSign randomizers secretKey message.epoch message.message) computation)).run state :
+        ProbComp (α × State)) =ᵈ
+      (simulateQ ((worldHandler hash) + (⟨fun (message : SignRequest) => simulateQ (worldHandler hash)
+        (Signing.precomputedCappedSign secretKey message.epoch message.message)⟩ :
+          QueryImpl SigningSpec (StateT State ProbComp))) computation).run state := by
+  refine (evalDistEq_uncurry_tapes.symm.bind_left _).trans ?_
+  rw [bind_map_left]
   simp_rw [← tableRun_requests]
-  exact (hfresh.evalDist_tableRun (worldHandler hash) (requestKernel hash secretKey) state).trans
-    (evalDist_freshRequests hash secretKey computation state)
+  exact (hfresh.evalDistEq_tableRun (worldHandler hash) (requestKernel hash secretKey) state).trans
+    (evalDistEq_freshRequests hash secretKey computation state)
 
 theorem freshRequests_sourceGame_memo (publicKey : PublicKey) (adversary : Adversary) :
     FreshRequests ∅ (sourceGame publicKey (memoAdversary adversary)) := by
   have h : FreshRequests ∅ (memoize (adversary.main publicKey) ∅) := by
-    simpa only [QueryCache.empty_apply, ne_eq, not_true_eq_false, Set.setOf_false] using
+    simpa only [QueryCache.empty_apply, ne_eq, not_true_eq_false, Set.ofPred_false] using
       freshRequests_memoize (adversary.main publicKey) ∅
   unfold sourceGame memoAdversary
   apply h.withRequestLog.bind

@@ -19,43 +19,42 @@ attribute [local irreducible] Xmss.TargetSum.decodeDigest
 namespace Xmss.TargetSum.EUFCMA
 open Xmss.EUFCMA
 
-open Hashing Wots Merkle Verify Keygen Signing CappedExecution Deciding
+open Hashing Wots Merkle Verify Xmss.TargetSum.Keygen Xmss.Generic.Keygen Xmss.TargetSum.Signing Xmss.Generic.Signing CappedExecution Deciding
 
 theorem freshMixedPrefixProbability_le_of_cached (adversary : Adversary) (D : ℕ)
     (hD : Direct.IsDirectQueryBound adversary D) (base credit extra : ℝ≥0∞)
-    (hcached : Pr[fun result => FreshPrefixFirstLaneEvent result.1 result.2 | Deciding.sourcePrefixProgram adversary] ≤
+    (hcached : Pr{let result ← Deciding.sourcePrefixProgram adversary}[FreshPrefixFirstLaneEvent result.1 result.2] ≤
       base + credit)
     (hgeneral : ((D + 1 : ℕ) : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞) ≤ base + extra) :
     freshMixedPrefixProbability adversary ≤ base + credit + TargetSum.acceptanceProbability * extra := by
   unfold freshMixedPrefixProbability mixedEncodingPrefixProgram
-  rw [probEvent_bind_eq_tsum]
+  rw [OracleComp.prEvent_bind_eq_tsum]
   calc
-    _ ≤ ∑' output : Digest, Pr[= output | $ᵗ Digest] *
+    _ ≤ ∑' output : Digest, Pr{let x ← $ᵗ Digest}[x = output] *
         (base + credit + if Code.ValidDigest (output) then extra else 0) := by
-      apply ENNReal.tsum_le_tsum
+      apply tsum_le_tsum
       intro output
+      beta_reduce
       apply mul_le_mul' le_rfl
-      simp only [bind_pure_comp, probEvent_map, Function.comp_def]
+      simp only [bind_pure_comp, prEvent_map]
       by_cases hvalid : Code.ValidDigest (output)
-      · rw [if_pos hvalid]
-        apply le_trans (probEvent_mono'' (fun _ h => h.2))
+      · rw [ite_eq_left hvalid]
+        apply le_trans (prEvent_mono _ _ _ fun _ h => h.2)
         apply (mixedPrefix_probability_le_direct adversary D hD _).trans
         exact hgeneral.trans (by simp only [add_assoc]; exact add_le_add le_rfl (le_add_left le_rfl))
-      · rw [if_neg hvalid, add_zero]
+      · rw [ite_eq_right hvalid, add_zero]
         have hnone : Code.decodeDigest (output) = none := by
           cases hdecode : Code.decodeDigest (output) with
           | none => rfl
           | some encoding => exact (hvalid ⟨encoding, hdecode⟩).elim
         simp only [hnone]
-        refine (le_of_eq ?_).trans hcached
-        congr 1
-        funext result
-        exact propext (freshMixedPrefixEvent_none result.1 result.2)
+        refine (prEvent_congr _ _ _ fun result => ?_).le.trans hcached
+        exact freshMixedPrefixEvent_none result.1 result.2
     _ = _ := by
-      simp only [mul_add, ENNReal.tsum_add, ENNReal.tsum_mul_right,
-        tsum_probOutput_eq_one' (probFailure_of_liftM_PMF _), one_mul]
+      simp only [mul_add, tsum_add, ENNReal.tsum_mul_right,
+        OracleComp.tsum_prEvent_eq_one, one_mul]
       congr 1
-      rw [← TargetSum.probEvent_validDigest_uniform, probEvent_eq_tsum_ite,
+      rw [← TargetSum.probEvent_validDigest_uniform, OracleComp.prEvent_eq_tsum_ite,
         ← ENNReal.tsum_mul_right]
       apply tsum_congr
       intro output

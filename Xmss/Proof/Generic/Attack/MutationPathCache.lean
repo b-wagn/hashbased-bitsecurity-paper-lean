@@ -12,7 +12,7 @@ namespace Xmss.Generic.Attack
 
 variable [Code]
 
-open Hashing Wots Merkle Verify Keygen Signing
+open Xmss.Generic.Hashing Xmss.Generic.Wots Xmss.Generic.Merkle Xmss.Generic.Verify Xmss.Generic.Keygen Xmss.Generic.Signing
 
 def mutationHonestValue (cache : QueryCache HashSpec) (secretKey : SecretKey)
     (leafIndex : LeafIndex) (chain : ChainIndex) (digit : Digit) (position : ℕ) : Digest :=
@@ -30,7 +30,7 @@ theorem mutationHonestValue_chain (cache : QueryCache HashSpec) (secretKey : Sec
     mutationHonestValue cache secretKey leafIndex chain digit position =
       Wots.walk (CacheView.chainStep cache secretKey.parameter leafIndex chain)
         0 (digit.val + position) (secretKey.chainStart leafIndex chain) := by
-  simp only [mutationHonestValue, if_pos hposition]
+  simp only [mutationHonestValue, ite_eq_left hposition]
 
 theorem mutationHonestValue_tree (cache : QueryCache HashSpec) (secretKey : SecretKey)
     (leafIndex : LeafIndex) (chain : ChainIndex) (digit : Digit) (level : ℕ) :
@@ -122,7 +122,7 @@ theorem mutationReplayInputs_digestAt (cache : QueryCache HashSpec) (secretKey :
       unfold mutationChainSteps at hchain
       omega
     rw [show (encoding chain).val + (position + 1) = (encoding chain).val + position + 1 by omega,
-      Wots.walk, CacheView.chainStep, Nat.zero_add, dif_pos hstep]
+      Wots.walk, CacheView.chainStep, Nat.zero_add, dite_eq_left hstep]
   · by_cases hleaf : position = mutationChainSteps (encoding chain)
     · subst position
       rw [mutationPathInput_leaf, mutationHonestValue_endpoint, Function.update_eq_self]
@@ -144,7 +144,7 @@ theorem mutationReplayInputs_digestAt (cache : QueryCache HashSpec) (secretKey :
       rw [hsibling]
       have hstep := CacheReplay.authentication_step_eq_treeNode cache secretKey.parameter
         secretKey.chainStart leafIndex level hlevel
-      simpa only [CacheView.nodeHash, dif_pos hlevel] using hstep
+      simpa only [CacheView.nodeHash, dite_eq_left hlevel] using hstep
 
 theorem mutationReplayInputs_cached
     (keyResult : (PublicKey × SecretKey) × QueryCache HashSpec)

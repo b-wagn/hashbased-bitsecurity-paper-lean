@@ -73,9 +73,9 @@ theorem relTriple_sourceExact_firstLane_adversary_boundedHit_direct
       rw [Direct.directHashActionCost_eq_if]
       by_cases hdirect : Direct.IsDirectHashQuery input
       · have hpositive := hpos.resolve_left (not_not.mpr hdirect)
-        refine ⟨by simp only [if_pos hdirect]; omega, ?_⟩
-        simpa only [Budget, if_pos hdirect] using hnext result.1
-      · simpa only [Budget, if_neg hdirect, Nat.sub_zero] using
+        refine ⟨by simp only [ite_eq_left hdirect]; omega, ?_⟩
+        simpa only [Budget, ite_eq_left hdirect] using hnext result.1
+      · simpa only [Budget, ite_eq_right hdirect, Nat.sub_zero] using
           And.intro (Nat.zero_le remaining) (hnext result.1))
     (by
       intro spent input state firstState history hstates hprefix hacct

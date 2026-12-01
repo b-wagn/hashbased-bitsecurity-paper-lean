@@ -11,12 +11,13 @@ adversary that notices may then query without limit. So the adversary is capped.
 `capComp weight fallback limit oa` runs `oa` until the next query would take its weighted count
 past `limit`, and then returns `fallback`. Two facts make it usable:
 
-* **On every handler, the capped run's weighted cost is at most `limit`** (`cost_capComp_le`) —
-  provided the handler's state reports the cost, step by step.
-* **Where the uncapped run never exceeds `limit`, capping changes nothing** (`evalDist_capComp`).
+* **On every handler, the capped run's weighted cost is at most `limit`** — provided the
+  handler's state reports the cost, step by step (`ReportsCost`, `cost_run_ge`). *
+**Where the uncapped run never exceeds `limit`, capping changes nothing.**
 
 The second is applied at the real game, where the budget says the cap never fires; the first at
-the blind game, where nothing else bounds the count.
+the blind game, where nothing else bounds the count. `CapRem` proves both for the variants of
+`capComp` the games use (`cost_capCompRem_le`, `cost_capCompOpt_le`, `evalDist_capCompOpt`).
 -/
 
 open OracleComp OracleSpec ENNReal
@@ -60,40 +61,5 @@ theorem cost_run_ge (impl : QueryImpl spec (StateT S ProbComp)) (weight : ι →
     have := ih step.1 step.2 z hrest
     have hstepCost := hcost t state step hstep
     omega
-
-/-- A run of a handler that never fails never fails. -/
-theorem run_neverFails (impl : QueryImpl spec (StateT S ProbComp))
-    (hfail : ∀ (t : ι) (state : S), Pr[⊥ | (impl t).run state] = 0) :
-    ∀ (oa : OracleComp spec α) (state : S), Pr[⊥ | (simulateQ impl oa).run state] = 0 := by
-  intro oa
-  induction oa using OracleComp.inductionOn with
-  | pure value => intro state; simp
-  | query_bind t next ih =>
-    intro state
-    rw [simulateQ_bind, simulateQ_spec_query, StateT.run_bind]
-    exact probFailure_bind_eq_zero_iff _ _ |>.mpr ⟨hfail t state, fun step _ => ih _ _⟩
-
-/-- A computation that never fails has an outcome. -/
-theorem exists_mem_support {β : Type} (mx : ProbComp β) (hfail : Pr[⊥ | mx] = 0) :
-    ∃ x, x ∈ support mx := by
-  by_contra hnone
-  simp only [not_exists] at hnone
-  have hone := tsum_probOutput_eq_one' hfail
-  rw [show (∑' x, Pr[= x | mx]) = ∑' x, (0 : ℝ≥0∞) from
-    tsum_congr fun x => probOutput_eq_zero_of_not_mem_support (hnone x), tsum_zero] at hone
-  exact zero_ne_one hone
-
-/-- A bind is determined by its continuation on the support. -/
-theorem evalDist_bind_congr_support {β γ : Type} (oa : ProbComp β) (f g : β → ProbComp γ)
-    (h : ∀ a ∈ support oa, 𝒟[f a] = 𝒟[g a]) : 𝒟[oa >>= f] = 𝒟[oa >>= g] := by
-  refine SPMF.ext fun x => ?_
-  rw [show 𝒟[oa >>= f] x = Pr[= x | oa >>= f] from (probOutput_def _ _).symm,
-    show 𝒟[oa >>= g] x = Pr[= x | oa >>= g] from (probOutput_def _ _).symm,
-    probOutput_bind_eq_tsum, probOutput_bind_eq_tsum]
-  refine tsum_congr fun a => ?_
-  by_cases hmem : a ∈ support oa
-  · rw [show Pr[= x | f a] = Pr[= x | g a] from by
-      rw [probOutput_def, probOutput_def, h a hmem]]
-  · rw [probOutput_eq_zero_of_not_mem_support hmem, zero_mul, zero_mul]
 
 end SlhDsaSecurity.CapComp

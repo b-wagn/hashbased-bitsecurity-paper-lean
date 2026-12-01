@@ -5,8 +5,6 @@ collision. The signer only queries the encoding domain in the precomputed refere
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
-
 namespace Xmss.Generic.Deciding
 
 variable [Code]
@@ -22,8 +20,8 @@ theorem zeroHash_prefix_no_structural_collision (adversary : Adversary)
   classical
   let event := fun result : (Forgery × QueryLog SigningSpec) × QueryCache HashSpec =>
     RandomOracle.AdaptiveFreshDigestCollisionWith cache result.2 (keygenStructuralTargetInput secretKey cache)
-  have hprob : Pr[event | (simulateQ romImpl
-      (adversaryPhase adversary publicKey secretKey)).run cache] = 0 := by
+  have hprob : Pr{let x ← (simulateQ romImpl
+      (adversaryPhase adversary publicKey secretKey)).run cache}[event x] = 0 := by
     apply le_antisymm _ zero_le
     have hcount : expectedSimulatedQueryCount romImpl
         (RandomOracle.IsRelevantHashQuery fun input => keygenStructuralTargetInput secretKey cache input ≠ input)
@@ -37,7 +35,7 @@ theorem zeroHash_prefix_no_structural_collision (adversary : Adversary)
       (adversaryPhase adversary publicKey secretKey) cache
       (keygenStructuralTargetInput secretKey cache) event (fun _ _ h => h)
     simpa only [hcount, ENNReal.zero_div] using hbound
-  exact probEvent_eq_zero_iff.mp hprob result hresult
+  exact (OracleComp.prEvent_eq_zero_iff _ _).mp hprob result hresult
 
 omit [Code] in
 theorem no_collision_cacheQuery_fixed (initialCache cache : QueryCache HashSpec)

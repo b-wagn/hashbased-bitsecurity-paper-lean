@@ -17,8 +17,6 @@ queries (`hiddenSibling_le`).
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.Checksum.HiddenSibling
@@ -33,27 +31,26 @@ def HiddenSiblingGuessed (cache : QueryCache HashSpec) (secretKey : Generic.Secr
 
 theorem probEvent_exists_mem_le {α β : Type} (computation : ProbComp α) (inputs : List β)
     (event : β → α → Prop) :
-    Pr[fun a => ∃ input ∈ inputs, event input a | computation] ≤
-      (inputs.map fun input => Pr[event input | computation]).sum := by
+    Pr{let a ← computation}[∃ input ∈ inputs, event input a] ≤
+      (inputs.map fun input => Pr{let x ← computation}[(event input) x]).sum := by
   induction inputs with
   | nil => simp
   | cons head tail ih =>
       calc
-        _ ≤ Pr[fun a => event head a ∨ ∃ input ∈ tail, event input a | computation] :=
-          probEvent_mono fun a _ ha => by simpa using ha
-        _ ≤ Pr[event head | computation] +
-              Pr[fun a => ∃ input ∈ tail, event input a | computation] :=
-          probEvent_or_le _ _ _
+        _ ≤ Pr{let a ← computation}[event head a ∨ ∃ input ∈ tail, event input a] :=
+          prEvent_mono _ _ _ fun a ha => by simpa using ha
+        _ ≤ Pr{let x ← computation}[(event head) x] +
+              Pr{let a ← computation}[∃ input ∈ tail, event input a] :=
+          prEvent_or_le _ _ _
         _ ≤ _ := by
           simp only [List.map_cons, List.sum_cons]
           gcongr
 
 theorem probEvent_const_uniform {α : Type} [SampleableType α] (event : Prop) [Decidable event] :
-    Pr[fun _ : α => event | $ᵗ α] = if event then 1 else 0 := by
+    Pr{let _ ← $ᵗ α}[event] = if event then 1 else 0 := by
   split_ifs with hevent
-  · rw [probEvent_eq_one_iff]
-    exact ⟨by simp, fun _ _ => hevent⟩
-  · exact probEvent_eq_zero fun _ _ h => hevent h
+  · exact (OracleComp.prEvent_eq_one_iff _ _).mpr fun _ _ => hevent
+  · exact prEvent_eq_zero_of_forall_mem_support _ _ fun _ _ h => hevent h
 
 /-! ## Events of the key-generation cache that ignore the root -/
 
@@ -86,17 +83,17 @@ noncomputable def keygenTree (parameter : PublicParameter) :
       OracleComp HashSpec Digest)).run ∅
   pure (secret, tree)
 
-theorem evalDist_keygenTree_split (parameter : PublicParameter) :
-    𝒟[keygenTree parameter] =
-      𝒟[subtrees parameter >>= fun sample =>
+theorem evalDistEq_keygenTree_split (parameter : PublicParameter) :
+    keygenTree parameter =ᵈ
+      (subtrees parameter >>= fun sample =>
         (fun output => (sample.1, (output, splitCache parameter sample output))) <$>
-          ($ᵗ Digest)] := by
+          ($ᵗ Digest)) := by
   unfold keygenTree subtrees
   simp only [bind_assoc, pure_bind, map_eq_bind_pure_comp]
-  refine evalDist_bind_congr fun secret _ => ?_
-  rw [evalDist_bind, evalDist_rootTree_split, ← evalDist_bind]
+  refine EvalDistEq.bind_right _ fun secret => ?_
+  refine ((evalDistEq_rootTree_split parameter secret).bind_left _).trans ?_
   simp only [bind_assoc, pure_bind]
-  rfl
+  exact EvalDistEq.rfl
 
 /-- An event of the key-generation cache that does not depend on the root has the probability
 of the same event with the root resampled. -/
@@ -106,24 +103,21 @@ theorem probEvent_subtrees_eq_keygenTree (parameter : PublicParameter)
       event sample.1 (splitCache parameter sample output) ↔
         event sample.1 (splitCache parameter sample output'))
     (output : Digest) :
-    Pr[fun sample => event sample.1 (splitCache parameter sample output) | subtrees parameter] =
-      Pr[fun result => event result.1 result.2.2 | keygenTree parameter] := by
+    Pr{let sample ← subtrees parameter}[event sample.1 (splitCache parameter sample output)] =
+      Pr{let result ← keygenTree parameter}[event result.1 result.2.2] := by
   classical
-  rw [probEvent_congr' (fun _ _ => Iff.rfl) (evalDist_keygenTree_split parameter),
-    probEvent_bind_eq_tsum, probEvent_eq_tsum_ite]
+  rw [(evalDistEq_keygenTree_split parameter).prEvent_eq
+      (fun result => event result.1 result.2.2),
+    OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_eq_tsum_ite]
   refine tsum_congr fun sample => ?_
   by_cases hsample : sample ∈ support (subtrees parameter)
-  · rw [probEvent_map]
-    have hconst : Pr[(fun result : (LeafIndex → ChainIndex → Digest) ×
-          (Digest × QueryCache HashSpec) => event result.1 result.2.2) ∘
-          (fun output => (sample.1, (output, splitCache parameter sample output))) |
-          $ᵗ Digest] =
-        Pr[fun _ : Digest => event sample.1 (splitCache parameter sample output) |
-          $ᵗ Digest] :=
-      probEvent_congr' (fun output' _ => hinvariant sample hsample output' output) rfl
+  · rw [prEvent_map]
+    have hconst : Pr{let x ← $ᵗ Digest}[event sample.1 (splitCache parameter sample x)] =
+        Pr{let _ ← $ᵗ Digest}[event sample.1 (splitCache parameter sample output)] :=
+      prEvent_congr _ _ _ fun output' => hinvariant sample hsample output' output
     rw [hconst, probEvent_const_uniform]
     split_ifs <;> simp
-  · rw [probOutput_eq_zero_of_not_mem_support hsample, zero_mul, ite_self]
+  · rw [prEvent_eq_zero_of_not_mem_support _ hsample, zero_mul, ite_self]
 
 /-- The honest top children in the split cache are the subtree outputs. -/
 theorem honestChild_splitCache (parameter : PublicParameter)
@@ -170,13 +164,11 @@ theorem splitCache_ne_none_iff (parameter : PublicParameter)
 
 theorem probEvent_keygenTree_honestSibling_le (parameter : PublicParameter)
     (leafIndex : LeafIndex) (target : Digest) :
-    Pr[fun result : (LeafIndex → ChainIndex → Digest) × (Digest × QueryCache HashSpec) =>
-        honestSibling result.2.2 parameter result.1 leafIndex = target |
-      keygenTree parameter] ≤ digestInverse := by
+    Pr{let result ← keygenTree parameter}[honestSibling result.2.2 parameter result.1 leafIndex = target] ≤ digestInverse := by
   unfold keygenTree
-  rw [probEvent_bind_eq_tsum]
+  rw [OracleComp.prEvent_bind_eq_tsum]
   refine tsum_probOutput_mul_le_of_mem_support _ _ _ fun secret _ => ?_
-  rw [bind_pure_comp, probEvent_map]
+  rw [bind_pure_comp, prEvent_map]
   have hvalid : TreeSubtreeValid ((treeHeight - 1) + 1) Generic.Merkle.rootNode := by
     unfold TreeSubtreeValid Generic.Merkle.rootNode lifetime
     norm_num [treeHeight]
@@ -185,8 +177,8 @@ theorem probEvent_keygenTree_honestSibling_le (parameter : PublicParameter)
 
 theorem probEvent_subtrees_honestSibling_le (parameter : PublicParameter)
     (output : Digest) (leafIndex : LeafIndex) (target : Digest) :
-    Pr[fun sample => honestSibling (splitCache parameter sample output) parameter sample.1
-        leafIndex = target | subtrees parameter] ≤ digestInverse := by
+    Pr{let sample ← subtrees parameter}[honestSibling (splitCache parameter sample output) parameter sample.1
+        leafIndex = target] ≤ digestInverse := by
   rw [probEvent_subtrees_eq_keygenTree parameter
     (fun secret cache => honestSibling cache parameter secret leafIndex = target)
     (fun sample hsample output output' => by
@@ -195,7 +187,7 @@ theorem probEvent_subtrees_honestSibling_le (parameter : PublicParameter)
 
 theorem probEvent_subtrees_cached_le (parameter : PublicParameter) (output : Digest)
     (input : HashInput) :
-    Pr[fun sample => splitCache parameter sample output input ≠ none | subtrees parameter] ≤
+    Pr{let sample ← subtrees parameter}[splitCache parameter sample output input ≠ none] ≤
       digestInverse := by
   rw [probEvent_subtrees_eq_keygenTree parameter (fun _ cache => cache input ≠ none)
     (fun sample _ output output' => by
@@ -209,29 +201,27 @@ theorem probEvent_subtrees_ideal_le (parameter : PublicParameter) (output : Dige
     (forgery : Forgery) (finalCache : QueryCache HashSpec) (D : ℕ)
     (hinputs : ∃ inputs : List HashInput, inputs.length ≤ D ∧
       ∀ input, finalCache input ≠ none → input ∈ inputs) :
-    Pr[fun sample =>
-        HiddenSiblingGuessed (splitCache parameter sample output)
+    Pr{let sample ← subtrees parameter}[HiddenSiblingGuessed (splitCache parameter sample output)
           (Generic.SecretKey.withoutPrecomputation parameter sample.1) forgery ∨
-        HitsCache (splitCache parameter sample output) finalCache | subtrees parameter] ≤
+        HitsCache (splitCache parameter sample output) finalCache] ≤
       ((D + 1 : ℕ) : ℝ≥0∞) * digestInverse := by
   obtain ⟨inputs, hlength, hcover⟩ := hinputs
   calc
-    _ ≤ Pr[fun sample => honestSibling (splitCache parameter sample output) parameter sample.1
-            forgery.epoch = forgery.signature.authPath topLevel | subtrees parameter] +
-          Pr[fun sample => ∃ input ∈ inputs,
-            splitCache parameter sample output input ≠ none | subtrees parameter] := by
-      refine (probEvent_mono fun sample _ hevent => ?_).trans (probEvent_or_le _ _ _)
+    _ ≤ Pr{let sample ← subtrees parameter}[honestSibling (splitCache parameter sample output) parameter sample.1
+            forgery.epoch = forgery.signature.authPath topLevel] +
+          Pr{let sample ← subtrees parameter}[∃ input ∈ inputs,
+            splitCache parameter sample output input ≠ none] := by
+      refine (prEvent_mono _ _ _ fun sample hevent => ?_).trans (prEvent_or_le _ _ _)
       rcases hevent with hguess | ⟨input, hfinal, hcached⟩
       · exact Or.inl hguess.symm
       · exact Or.inr ⟨input, hcover input hfinal, hcached⟩
     _ ≤ digestInverse + (inputs.map fun input =>
-          Pr[fun sample => splitCache parameter sample output input ≠ none |
-            subtrees parameter]).sum :=
+          Pr{let sample ← subtrees parameter}[splitCache parameter sample output input ≠ none]).sum :=
       add_le_add (probEvent_subtrees_honestSibling_le parameter output forgery.epoch _)
         (probEvent_exists_mem_le _ inputs _)
     _ ≤ digestInverse + inputs.length * digestInverse := by
       gcongr
-      refine (List.sum_le_card_nsmul _ _ fun value hvalue => ?_).trans_eq
+      refine (List.sum_le_length_nsmul _ _ fun value hvalue => ?_).trans_eq
         (by rw [List.length_map, nsmul_eq_mul])
       obtain ⟨input, _, rfl⟩ := List.mem_map.mp hvalue
       exact probEvent_subtrees_cached_le parameter output input
@@ -252,13 +242,11 @@ noncomputable def idealRun (adversary : Adversary) (publicKey : PublicKey) :
 
 theorem adversaryPhase_le_ideal (adversary : Adversary) (hno : NoSignQueries adversary)
     (keyResult : (PublicKey × Generic.SecretKey) × QueryCache HashSpec) :
-    Pr[fun prefixResult : (Forgery × QueryLog SigningSpec) × QueryCache HashSpec =>
-        HiddenSiblingGuessed keyResult.2 keyResult.1.2 prefixResult.1.1 |
-      (simulateQ romImpl (Deciding.adversaryPhase adversary keyResult.1.1 keyResult.1.2)).run
-        keyResult.2] ≤
-      Pr[fun result => HiddenSiblingGuessed keyResult.2 keyResult.1.2 result.1 ∨
-          HitsCache keyResult.2 result.2 | idealRun adversary keyResult.1.1] := by
-  rw [adversaryPhase_eq_of_noSign adversary hno, simulateQ_map, StateT.run_map, probEvent_map]
+    Pr{let prefixResult ← ((simulateQ romImpl (Deciding.adversaryPhase adversary keyResult.1.1 keyResult.1.2)).run
+        keyResult.2)}[HiddenSiblingGuessed keyResult.2 keyResult.1.2 prefixResult.1.1] ≤
+      Pr{let result ← idealRun adversary keyResult.1.1}[HiddenSiblingGuessed keyResult.2 keyResult.1.2 result.1 ∨
+          HitsCache keyResult.2 result.2] := by
+  rw [adversaryPhase_eq_of_noSign adversary hno, simulateQ_map, StateT.run_map, prEvent_map]
   exact probEvent_run_le_empty (forwardPhase adversary keyResult.1.1) keyResult.2
     (HiddenSiblingGuessed keyResult.2 keyResult.1.2)
 
@@ -276,31 +264,27 @@ theorem idealRun_inputs (adversary : Adversary) (D : ℕ) (hD : Direct.IsDirectQ
 sibling with probability at most `(D + 1) / 2^128`. -/
 theorem hiddenSibling_le (adversary : Adversary) (D : ℕ)
     (hD : Direct.IsDirectQueryBound adversary D) (hno : NoSignQueries adversary) :
-    ∑' keyResult, Pr[= keyResult | (simulateQ romImpl Keygen.keygen).run ∅] *
-      Pr[fun prefixResult : (Forgery × QueryLog SigningSpec) × QueryCache HashSpec =>
-          HiddenSiblingGuessed keyResult.2 keyResult.1.2 prefixResult.1.1 |
-        (simulateQ romImpl (Deciding.adversaryPhase adversary keyResult.1.1 keyResult.1.2)).run
-          keyResult.2] ≤
+    ∑' keyResult, Pr{let x ← (simulateQ romImpl Keygen.keygen).run ∅}[x = keyResult] *
+      Pr{let prefixResult ← ((simulateQ romImpl (Deciding.adversaryPhase adversary keyResult.1.1 keyResult.1.2)).run
+          keyResult.2)}[HiddenSiblingGuessed keyResult.2 keyResult.1.2 prefixResult.1.1] ≤
       ((D + 1 : ℕ) : ℝ≥0∞) * digestInverse := by
   let event : (PublicKey × Generic.SecretKey) × QueryCache HashSpec →
       Forgery × QueryCache HashSpec → Prop := fun keyResult result =>
     HiddenSiblingGuessed keyResult.2 keyResult.1.2 result.1 ∨ HitsCache keyResult.2 result.2
   calc
-    _ ≤ ∑' keyResult, Pr[= keyResult | (simulateQ romImpl Keygen.keygen).run ∅] *
-          Pr[event keyResult | idealRun adversary keyResult.1.1] :=
-      ENNReal.tsum_le_tsum fun keyResult =>
+    _ ≤ ∑' keyResult, Pr{let x ← (simulateQ romImpl Keygen.keygen).run ∅}[x = keyResult] *
+          Pr{let x ← idealRun adversary keyResult.1.1}[(event keyResult) x] :=
+      tsum_le_tsum fun keyResult =>
         mul_le_mul' le_rfl (adversaryPhase_le_ideal adversary hno keyResult)
-    _ = Pr[fun joint => event joint.1 joint.2 |
-          (simulateQ romImpl Keygen.keygen).run ∅ >>= fun keyResult =>
-            (fun result => (keyResult, result)) <$> idealRun adversary keyResult.1.1] := by
-      rw [probEvent_bind_eq_tsum]
+    _ = Pr{let joint ← ((simulateQ romImpl Keygen.keygen).run ∅ >>= fun keyResult =>
+            (fun result => (keyResult, result)) <$> idealRun adversary keyResult.1.1)}[event joint.1 joint.2] := by
+      rw [OracleComp.prEvent_bind_eq_tsum]
       refine tsum_congr fun keyResult => ?_
-      rw [probEvent_map]
-      rfl
+      rw [prEvent_map]
     _ ≤ ((D + 1 : ℕ) : ℝ≥0∞) * digestInverse := by
       rw [keygen_run_eq]
       simp only [bind_assoc, pure_bind]
-      rw [probEvent_bind_eq_tsum]
+      rw [OracleComp.prEvent_bind_eq_tsum]
       refine tsum_probOutput_mul_le_of_mem_support _ _ _ fun parameter _ => ?_
       -- The parameter fixed: resample the root and swap it with the adversary's run.
       let keyOf : (LeafIndex → ChainIndex → Digest) → Digest × QueryCache HashSpec →
@@ -317,14 +301,14 @@ theorem hiddenSibling_le (adversary : Adversary) (D : ℕ)
         fun sample seen =>
           (keyOf sample.1 (seen.1, splitCache parameter sample seen.1), seen.2)
       have hsplit :
-          𝒟[Keygen.sampleSecret >>= fun secret =>
+          (Keygen.sampleSecret >>= fun secret =>
             (simulateQ randomOracle
               (Generic.Merkle.treeNode parameter secret treeHeight Generic.Merkle.rootNode :
                 OracleComp HashSpec Digest)).run ∅ >>= fun tree =>
               (fun result => (keyOf secret tree, result)) <$>
-                idealRun adversary (keyOf secret tree).1.1] =
-          𝒟[subtrees parameter >>= fun sample => observed >>= fun seen =>
-            pure (finish sample seen)] := by
+                idealRun adversary (keyOf secret tree).1.1) =ᵈ
+          (subtrees parameter >>= fun sample => observed >>= fun seen =>
+            pure (finish sample seen)) := by
         have hkeygen : (Keygen.sampleSecret >>= fun secret =>
             (simulateQ randomOracle
               (Generic.Merkle.treeNode parameter secret treeHeight Generic.Merkle.rootNode :
@@ -336,19 +320,22 @@ theorem hiddenSibling_le (adversary : Adversary) (D : ℕ)
                 idealRun adversary ⟨sampled.2.1, parameter⟩ := by
           simp only [keygenTree, bind_assoc, pure_bind]
           rfl
-        rw [hkeygen, evalDist_bind, evalDist_keygenTree_split, ← evalDist_bind]
+        rw [hkeygen]
+        refine ((evalDistEq_keygenTree_split parameter).bind_left _).trans ?_
         simp only [observed, finish, keyOf, bind_assoc, map_eq_bind_pure_comp, pure_bind,
           Function.comp_apply]
-        rfl
-      rw [probEvent_congr' (fun _ _ => Iff.rfl) hsplit, probEvent_bind_bind_swap,
-        probEvent_bind_eq_tsum]
+        exact EvalDistEq.rfl
+      rw [hsplit.prEvent_eq (fun joint => event joint.1 joint.2),
+        (OracleComp.EvalDistEq.bind_bind_swap (subtrees parameter) observed fun sample seen =>
+          (pure (finish sample seen) : ProbComp _)).prEvent_eq (fun joint => event joint.1 joint.2),
+        OracleComp.prEvent_bind_eq_tsum]
       refine tsum_probOutput_mul_le_of_mem_support _ _ _ fun seen hseen => ?_
       have hresult : seen.2 ∈ support (idealRun adversary ⟨seen.1, parameter⟩) := by
         simp only [observed, support_bind, support_pure, Set.mem_iUnion, Set.mem_singleton_iff,
           exists_prop] at hseen
         obtain ⟨output, _, result, hresult, rfl⟩ := hseen
         exact hresult
-      rw [bind_pure_comp, probEvent_map]
+      rw [bind_pure_comp, prEvent_map]
       exact probEvent_subtrees_ideal_le parameter seen.1 seen.2.1 seen.2.2 D
         (idealRun_inputs adversary D hD _ seen.2 hresult)
 

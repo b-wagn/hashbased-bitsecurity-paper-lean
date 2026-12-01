@@ -51,9 +51,9 @@ theorem card_fixed_le (positions : Finset (Fin messageDigits)) (value : Digit) :
     intro digits hdigits
     refine Fintype.mem_piFinset.mpr fun i => ?_
     by_cases hi : i ∈ positions
-    · rw [if_pos hi]
+    · rw [ite_eq_left hi]
       exact Finset.mem_singleton.mpr ((Finset.mem_filter.mp hdigits).2 i hi)
-    · rw [if_neg hi]
+    · rw [ite_eq_right hi]
       exact Finset.mem_univ _
   refine le_trans (Finset.card_le_card hsub) (le_of_eq ?_)
   rw [Fintype.card_piFinset,
@@ -79,14 +79,14 @@ theorem card_fixed_pair_le (first second : Finset (Fin messageDigits)) (value ot
     obtain ⟨hfirst, hsecond⟩ := (Finset.mem_filter.mp hdigits).2
     refine Fintype.mem_piFinset.mpr fun i => ?_
     by_cases hi : i ∈ first ∪ second
-    · rw [if_pos hi]
+    · rw [ite_eq_left hi]
       refine Finset.mem_singleton.mpr ?_
       by_cases hfirstMem : i ∈ first
-      · rw [if_pos hfirstMem]
+      · rw [ite_eq_left hfirstMem]
         exact hfirst i hfirstMem
-      · rw [if_neg hfirstMem]
+      · rw [ite_eq_right hfirstMem]
         exact hsecond i ((Finset.mem_union.mp hi).resolve_left hfirstMem)
-    · rw [if_neg hi]
+    · rw [ite_eq_right hi]
       exact Finset.mem_univ _
   refine le_trans (Finset.card_le_card hsub) (le_of_eq ?_)
   rw [Fintype.card_piFinset,
@@ -321,23 +321,24 @@ theorem badEncoding_card_le :
 
 /-- The bad digests are a `2^-65` fraction; `127/128` is all the rest of the proof needs. -/
 theorem goodEncoding_uniform_lower :
-    (127 / 128 : ℝ≥0∞) ≤ Pr[fun digest : Digest => GoodEncoding (encode digest) | $ᵗ Digest] := by
+    (127 / 128 : ℝ≥0∞) ≤ Pr{let digest ← $ᵗ Digest}[GoodEncoding (encode digest)] := by
   classical
-  have hbad : Pr[fun digest : Digest => ¬GoodEncoding (encode digest) | $ᵗ Digest] ≤
+  have hbad : Pr{let digest ← $ᵗ Digest}[¬GoodEncoding (encode digest)] ≤
       2 ^ 63 / ((2 ^ digestBits : ℕ) : ℝ≥0∞) := by
-    rw [probEvent_uniformSample]
-    simp only [card_bitVec]
+    rw [SampleableType.prEvent_uniformSample]
+    simp only [Fintype.card_bitVec]
     apply ENNReal.div_le_div_right
     exact_mod_cast badEncoding_card_le
-  have hsum := probEvent_compl ($ᵗ Digest) (fun digest : Digest => GoodEncoding (encode digest))
-  simp only [probFailure_uniformSample, tsub_zero] at hsum
+  have hsum := (prEvent_add_prEvent_not_eq_prEvent_true ($ᵗ Digest)
+    (fun digest : Digest => GoodEncoding (encode digest))).trans
+      (OracleComp.prEvent_true_eq_one _)
   have hsmall : (2 ^ 63 : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞) ≤ 1 / 128 := by
     apply (ENNReal.toReal_le_toReal (by finiteness) (by finiteness)).mp
     norm_num [digestBits, ENNReal.toReal_div]
   apply ENNReal.le_of_add_le_add_right
-    (a := Pr[fun digest : Digest => ¬GoodEncoding (encode digest) | $ᵗ Digest]) probEvent_ne_top
+    (a := Pr{let digest ← $ᵗ Digest}[¬GoodEncoding (encode digest)]) (prEvent_ne_top _)
   calc
-    (127 / 128 : ℝ≥0∞) + Pr[fun digest : Digest => ¬GoodEncoding (encode digest) | $ᵗ Digest] ≤
+    (127 / 128 : ℝ≥0∞) + Pr{let digest ← $ᵗ Digest}[¬GoodEncoding (encode digest)] ≤
         127 / 128 + 1 / 128 := add_le_add le_rfl (hbad.trans hsmall)
     _ = 1 := by
       apply (ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness)).mp
@@ -357,31 +358,28 @@ theorem goodSigningResult_lower
     (keyResult : (PublicKey × Generic.SecretKey) × QueryCache HashSpec)
     (hkey : keyResult ∈ support ((simulateQ romImpl precomputedScheme.keygen).run ∅))
     (request : SignRequest) :
-    (127 / 128 : ℝ≥0∞) ≤ Pr[GoodSigningResult keyResult.1.2.parameter request |
-      (simulateQ romImpl (Signing.precomputedCappedSign keyResult.1.2
-        request.epoch request.message)).run keyResult.2] := by
+    (127 / 128 : ℝ≥0∞) ≤ Pr{let x ← (simulateQ romImpl (Signing.precomputedCappedSign keyResult.1.2
+        request.epoch request.message)).run keyResult.2}[(GoodSigningResult keyResult.1.2.parameter request) x] := by
   classical
   rw [Signing.precomputedCappedSign, code_signingAttemptLimit]
-  change _ ≤ Pr[_ | (simulateQ romImpl (Signing.precomputedSignBoundedAttempts (0 + 1)
-    keyResult.1.2 request.epoch request.message)).run keyResult.2]
-  rw [Signing.precomputedSignBoundedAttempts_run_succ_eq, probEvent_bind_eq_tsum]
-  have hmass : ∑' randomness : Randomness, Pr[= randomness | $ᵗ Randomness] = 1 :=
-    tsum_probOutput_eq_one' (by simp)
+  change _ ≤ Pr{let x ← (simulateQ romImpl (Signing.precomputedSignBoundedAttempts (0 + 1)
+    keyResult.1.2 request.epoch request.message)).run keyResult.2}[
+      GoodSigningResult keyResult.1.2.parameter request x]
+  rw [Signing.precomputedSignBoundedAttempts_run_succ_eq, OracleComp.prEvent_bind_eq_tsum]
+  have hmass : ∑' randomness : Randomness, Pr{let x ← $ᵗ Randomness}[x = randomness] = 1 :=
+    OracleComp.tsum_prEvent_eq_one _
   calc
-    _ = ∑' randomness : Randomness, Pr[= randomness | $ᵗ Randomness] * (127 / 128) := by
+    _ = ∑' randomness : Randomness, Pr{let x ← $ᵗ Randomness}[x = randomness] * (127 / 128) := by
       rw [ENNReal.tsum_mul_right, hmass, one_mul]
     _ ≤ _ := by
-      apply ENNReal.tsum_le_tsum
-      intro randomness
-      apply mul_le_mul' le_rfl
+      refine tsum_le_tsum fun randomness => mul_le_mul' le_rfl ?_
       rw [Signing.precomputedSignAttempt_run_fresh _ _ _ _ _
         (Keygen.precomputedKeygen_cache_none_encodingInput keyResult hkey request.epoch _), bind_map_left]
       have hdecode : ∀ digest : Digest, Code.decodeDigest digest = some (encode digest) := fun _ => rfl
       simp only [hdecode, Option.map_some, Signing.precomputedSignBoundedAttemptsContinuation,
-        bind_pure_comp, probEvent_map, Function.comp_def]
+        bind_pure_comp, prEvent_map]
       refine goodEncoding_uniform_lower.trans (le_of_eq ?_)
-      apply probEvent_congr' _ rfl
-      intro digest _
+      refine prEvent_congr _ _ _ fun digest => ?_
       unfold GoodSigningResult
       have hcached := QueryCache.cacheQuery_self keyResult.2
         (CacheView.encodingInput keyResult.1.2.parameter request.epoch

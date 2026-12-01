@@ -16,7 +16,7 @@ noncomputable def ReturnedChainValueCovered
     (cache : QueryCache HashSpec) (secretKey : SecretKey)
     (log : QueryLog SigningSpec) (chain : ChainIndex) :
     Set ChainValueIndex :=
-  fun index => index ∈ returnedChainValueIndexList cache secretKey log chain
+  {index | index ∈ returnedChainValueIndexList cache secretKey log chain}
 
 theorem returnedChainValueCovered_iff
     (cache : QueryCache HashSpec) (secretKey : SecretKey)
@@ -29,6 +29,7 @@ theorem returnedChainValueCovered_iff
               request.epoch
               (request.message, signature.randomness) = some encoding ∧
           index.1 = request.epoch ∧ encoding chain ≤ index.2 := by
+  rw [ReturnedChainValueCovered, Set.mem_ofPred_eq]
   exact mem_returnedChainValueIndexList_iff cache secretKey log chain index
 
 theorem returnedChainValueCovered_forwardClosed

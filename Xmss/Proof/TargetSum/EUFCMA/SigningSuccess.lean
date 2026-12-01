@@ -30,9 +30,8 @@ theorem signing_failure_lt_one_over_131072
     (keyResult : (PublicKey × Generic.SecretKey) × QueryCache HashSpec)
     (hkey : keyResult ∈ support ((simulateQ romImpl precomputedScheme.keygen).run ∅))
     (leafIndex : LeafIndex) (message : Message) :
-    Pr[fun result : Option Generic.Signature × QueryCache HashSpec => result.1 = none |
-      (simulateQ romImpl (Signing.precomputedCappedSign keyResult.1.2 leafIndex message)).run
-        keyResult.2] < 1 / 131072 := by
+    Pr{let result ← ((simulateQ romImpl (Signing.precomputedCappedSign keyResult.1.2 leafIndex message)).run
+        keyResult.2)}[result.1 = none] < 1 / 131072 := by
   rw [Signing.precomputedCappedSign]
   have hbound := Signing.precomputedSignBoundedAttempts_failure_le
     Code.signingAttemptLimit keyResult.1.2
@@ -47,23 +46,22 @@ theorem signing_success_gt_131071_over_131072
     (keyResult : (PublicKey × Generic.SecretKey) × QueryCache HashSpec)
     (hkey : keyResult ∈ support ((simulateQ romImpl precomputedScheme.keygen).run ∅))
     (leafIndex : LeafIndex) (message : Message) :
-    131071 / 131072 < Pr[fun result : Option Generic.Signature × QueryCache HashSpec => result.1 ≠ none |
-      (simulateQ romImpl (Signing.precomputedCappedSign keyResult.1.2 leafIndex message)).run
-        keyResult.2] := by
+    131071 / 131072 < Pr{let result ← ((simulateQ romImpl (Signing.precomputedCappedSign keyResult.1.2 leafIndex message)).run
+        keyResult.2)}[result.1 ≠ none] := by
   let computation := (simulateQ romImpl
     (Signing.precomputedCappedSign keyResult.1.2 leafIndex message)).run keyResult.2
   have hfailure := signing_failure_lt_one_over_131072 keyResult hkey leafIndex message
-  have hsum : Pr[fun result => result.1 = none | computation] +
-      Pr[fun result => result.1 ≠ none | computation] = 1 := by
-    simpa only [probFailure_of_liftM_PMF, tsub_zero] using
-      probEvent_compl computation (fun result => result.1 = none)
+  have hsum : Pr{let result ← computation}[result.1 = none] +
+      Pr{let result ← computation}[result.1 ≠ none] = 1 := by
+    exact (prEvent_add_prEvent_not_eq_prEvent_true computation
+      (fun result => result.1 = none)).trans (OracleComp.prEvent_true_eq_one _)
   have hsumReal := congrArg ENNReal.toReal hsum
-  rw [ENNReal.toReal_add probEvent_ne_top probEvent_ne_top, ENNReal.toReal_one] at hsumReal
-  have hfailureReal := (ENNReal.toReal_lt_toReal probEvent_ne_top (by finiteness)).mpr hfailure
-  apply (ENNReal.toReal_lt_toReal (by finiteness) probEvent_ne_top).mp
+  rw [ENNReal.toReal_add (prEvent_ne_top _) (prEvent_ne_top _), ENNReal.toReal_one] at hsumReal
+  have hfailureReal := (ENNReal.toReal_lt_toReal (prEvent_ne_top _) (by finiteness)).mpr hfailure
+  apply (ENNReal.toReal_lt_toReal (by finiteness) (prEvent_ne_top _)).mp
   norm_num [ENNReal.toReal_div] at hfailureReal ⊢
-  change (Pr[fun result => result.1 = none | computation]).toReal < 1 / 131072 at hfailureReal
-  change 131071 / 131072 < (Pr[fun result => result.1 ≠ none | computation]).toReal
+  change (Pr{let result ← computation}[result.1 = none]).toReal < 1 / 131072 at hfailureReal
+  change 131071 / 131072 < (Pr{let result ← computation}[result.1 ≠ none]).toReal
   linarith
 
 /-- info: 'Xmss.TargetSum.EUFCMA.signing_success_gt_131071_over_131072' depends on axioms: [propext, Classical.choice, Quot.sound] -/

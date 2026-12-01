@@ -36,10 +36,10 @@ open CacheReplay
 
 /-- Answer from the cache where it can, and forward the rest. -/
 def stripImpl (cache : QueryCache HashSpec) : QueryImpl HashSpec (OracleComp HashSpec) :=
-  fun input =>
+  ⟨fun input =>
     match cache input with
     | some value => pure value
-    | none => query (spec := HashSpec) input
+    | none => query (spec := HashSpec) input⟩
 
 /-- **Stripping changes nothing about the run.** Stated against any cache extending the one
 stripping consults, because the run's cache grows while that one stays fixed — which is also

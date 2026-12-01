@@ -79,7 +79,7 @@ theorem simulate_limitEncodingAction_eq (table : Index → Digest) (limit direct
   have hfuel (result) (hresult : result ∈ support (simulateQ (FirstLaneOracleSimulation.eagerTraceImpl table) computation).run) :
       result.2.encodingActions.length ≤ credited.sampleFuel limit :=
     (credited.addSamples_charge_le_iff limit result.2.encodingActions.length hbudget).1 (hbound result hresult)
-  rw [limitEncodingAction, if_pos hbudget, simulateQ_map, WriterT.run_map,
+  rw [limitEncodingAction, ite_eq_left hbudget, simulateQ_map, WriterT.run_map,
     simulate_limitEncodingSamples_eq table _ computation hfuel, Functor.map_map]
   simp only [map_eq_bind_pure_comp]
   refine bind_congr_of_forall_mem_support _ fun result hresult => ?_
@@ -100,7 +100,7 @@ theorem limitEncodingAction_trace_budget (table : Index → Digest) (limit direc
       result.1.2.samples = counters.samples + result.2.encodingActions.length := by
   let credited := counters.credit direct encoding
   by_cases hcredit : credited.charge ≤ limit
-  · rw [limitEncodingAction, if_pos hcredit, simulateQ_map, WriterT.run_map, support_map] at hresult
+  · rw [limitEncodingAction, ite_eq_left hcredit, simulateQ_map, WriterT.run_map, support_map] at hresult
     obtain ⟨limited, hlimited, rfl⟩ := hresult
     have hcount := limitEncodingSamples_trace_budget table (credited.sampleFuel limit) computation limited hlimited
     have hremaining : credited.sampleFuel limit - limited.1.2 = limited.2.encodingActions.length := by omega
@@ -111,7 +111,7 @@ theorem limitEncodingAction_trace_budget (table : Index → Digest) (limit direc
     constructor
     · exact (credited.addSamples_charge_le_iff limit _ hcredit).2 (by omega)
     · rfl
-  · rw [limitEncodingAction, if_neg hcredit] at hresult
+  · rw [limitEncodingAction, ite_eq_right hcredit] at hresult
     simp only [simulateQ_pure, WriterT.run_pure, support_pure, Set.mem_singleton_iff] at hresult
     subst result
     exact ⟨hbudget, by simp [FirstLaneOracleSimulation.ActionTrace.encodingActions]⟩
@@ -125,7 +125,7 @@ theorem limitEncodingAction_trace_direct (table : Index → Digest) (limit direc
     counters.direct + FirstLaneOracleSimulation.hazardCount result.2 ≤ result.1.2.direct := by
   let credited := counters.credit direct encoding
   by_cases hcredit : credited.charge ≤ limit
-  · rw [limitEncodingAction, if_pos hcredit, simulateQ_map, WriterT.run_map, support_map] at hresult
+  · rw [limitEncodingAction, ite_eq_left hcredit, simulateQ_map, WriterT.run_map, support_map] at hresult
     obtain ⟨limited, hlimited, rfl⟩ := hresult
     have hqueryBound := QueryLimiting.limit_preserves_queryBound IsEncodingSample FirstLaneOracleSimulation.IsHazardQuery
       (credited.sampleFuel limit) direct computation hbound
@@ -133,7 +133,7 @@ theorem limitEncodingAction_trace_direct (table : Index → Digest) (limit direc
       (limitEncodingSamples (credited.sampleFuel limit) computation) direct hqueryBound limited hlimited
     change counters.direct + FirstLaneOracleSimulation.hazardCount limited.2 ≤ counters.direct + direct
     omega
-  · rw [limitEncodingAction, if_neg hcredit] at hresult
+  · rw [limitEncodingAction, ite_eq_right hcredit] at hresult
     simp only [simulateQ_pure, WriterT.run_pure, support_pure, Set.mem_singleton_iff] at hresult
     subst result
     simp [FirstLaneOracleSimulation.hazardCount]
@@ -147,11 +147,11 @@ theorem limitEncodingAction_success_support (table : Index → Digest) (limit di
     (value, result.2) ∈ support (simulateQ (FirstLaneOracleSimulation.eagerTraceImpl table) computation).run := by
   let credited := counters.credit direct encoding
   by_cases hcredit : credited.charge ≤ limit
-  · rw [limitEncodingAction, if_pos hcredit, simulateQ_map, WriterT.run_map, support_map] at hresult
+  · rw [limitEncodingAction, ite_eq_left hcredit, simulateQ_map, WriterT.run_map, support_map] at hresult
     obtain ⟨limited, hlimited, rfl⟩ := hresult
     exact QueryLimiting.limit_success_support IsEncodingSample (FirstLaneOracleSimulation.eagerTraceImpl table)
       (credited.sampleFuel limit) computation limited value hlimited hvalue
-  · rw [limitEncodingAction, if_neg hcredit] at hresult
+  · rw [limitEncodingAction, ite_eq_right hcredit] at hresult
     simp only [simulateQ_pure, WriterT.run_pure, support_pure, Set.mem_singleton_iff] at hresult
     subst result
     cases hvalue

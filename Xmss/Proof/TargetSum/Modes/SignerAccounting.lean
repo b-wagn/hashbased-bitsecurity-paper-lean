@@ -58,7 +58,7 @@ theorem gameCounted_signer_eq (adversary : AdversaryBridge.StatementAdversary) :
         pure (decide (SigningTranscript.Valid log ∧ ¬SigningTranscript.Contains log forgery) &&
           verified, charged)) := by
   unfold SUFCMA.gameCounted
-  simp only [Unforgeability.costIf, Bool.false_eq_true, if_false, if_true, charge_zero,
+  simp only [Unforgeability.costIf, Bool.false_eq_true, ite_false, ite_true, charge_zero,
     bind_map_left, zero_add, add_zero]
   apply bind_congr
   rintro ⟨publicKey, secretKey⟩

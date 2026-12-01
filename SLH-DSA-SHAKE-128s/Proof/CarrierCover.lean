@@ -148,7 +148,7 @@ theorem cover_carrierTail
     (hfinal : result.2.1 input = some answer) :
     (input, answer) ∈ result.2.2.1 ∨ (input, answer) ∈ result.2.2.2 := by
   classical
-  letI : CacheView HandlerCarrier.State := servingView (keyAt walk)
+  let : CacheView HandlerCarrier.State := servingView (keyAt walk)
   have hbeforeRecord : ∀ (request : Message)
       (state : RecorderView.StateOf HandlerCarrier.State),
       (startServingOn request state).2 = state.2 := by

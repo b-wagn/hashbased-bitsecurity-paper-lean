@@ -13,7 +13,7 @@ open Xmss.Generic
 namespace Xmss.TargetSum.EUFCMA
 open Xmss.EUFCMA
 
-open Hashing Wots Merkle Verify Keygen Signing CappedExecution Deciding FirstLaneOracleSimulation
+open Hashing Wots Merkle Verify Xmss.TargetSum.Keygen Xmss.Generic.Keygen Xmss.TargetSum.Signing Xmss.Generic.Signing CappedExecution Deciding FirstLaneOracleSimulation
 
 def PublicFreshAccepted (key : CappedExecution.ProgrammedGlobalChainKeygenView)
     (result : Forgery × CappedExecution.GlobalDirectTracedState) : Prop :=
@@ -57,15 +57,13 @@ theorem publicFreshPrefixProbeExecution_eager (fuel : ℕ) (adversary : Adversar
   simp only [simulateQ_bind, WriterT.run_bind']
   rw [FirstLaneOracleSimulation.simulate_eagerTrace_enforceHazardBound]
   simp only [bind_map_left]
-  apply bind_congr
-  intro result
+  rw [map_eq_bind_pure_comp]
+  refine bind_congr fun result => ?_
   by_cases haccepted : PublicFreshAccepted key result.1
-  · simp only [haccepted, if_true, simulateQ_bind, WriterT.run_bind', Deciding.publicDecidingProbe_eager,
+  · simp only [haccepted, ite_true, simulateQ_bind, WriterT.run_bind', Deciding.publicDecidingProbe_eager,
       pure_bind, simulateQ_pure, WriterT.run_pure', map_pure]
     simp [appendFreshPrefixProbe, haccepted, Deciding.appendPrefixProbe, Deciding.prefixProbeResult, Prod.map]
-    rfl
   · simp [haccepted, appendFreshPrefixProbe, simulateQ_pure, Prod.map]
-    rfl
 
 theorem hazardCount_appendFreshPrefixProbe (fuel : ℕ) (base : CappedExecution.GlobalChainValueIndex → Digest)
     (key : CappedExecution.ProgrammedGlobalChainKeygenView)
@@ -105,10 +103,10 @@ theorem coupledFreshPrefixProbe_eq_map (fuel : ℕ) (adversary : Adversary) :
 theorem expectedCoupledHazards_freshProbe_eq (fuel : ℕ) (adversary : Adversary) :
     expectedCoupledHazards (fuel + 1) (publicFreshPrefixProbeExecution fuel adversary) =
       expectedCoupledHazards fuel (Deciding.publicPrefixExecution adversary) +
-        Pr[CoupledPrefixFreshAccepted | Deciding.coupledFirstLaneProgram (Deciding.publicPrefixExecution adversary)] := by
+        Pr{let x ← Deciding.coupledFirstLaneProgram (Deciding.publicPrefixExecution adversary)}[CoupledPrefixFreshAccepted x] := by
   classical
   unfold expectedCoupledHazards
-  rw [coupledFreshPrefixProbe_eq_map, tsum_probOutput_map_mul]
+  rw [coupledFreshPrefixProbe_eq_map, OracleComp.tsum_prEvent_map_mul]
   have hweight (result : Deciding.BaseKey ×
       ((Forgery × CappedExecution.GlobalDirectTracedState) × FirstLaneOracleSimulation.ActionTrace CappedExecution.GlobalChainValueIndex)) :
       ((min (fuel + 1) (FirstLaneOracleSimulation.hazardCount (appendFreshPrefixProbe fuel result.1.2 result.1.1 result.2).2) : ℕ) : ℝ≥0∞) =
@@ -117,23 +115,21 @@ theorem expectedCoupledHazards_freshProbe_eq (fuel : ℕ) (adversary : Adversary
       hazardCount_appendFreshPrefixProbe, Nat.cast_add]
     by_cases haccepted : CoupledPrefixFreshAccepted result <;> simp_all [CoupledPrefixFreshAccepted]
   simp_rw [hweight, mul_add]
-  rw [ENNReal.tsum_add]
+  rw [tsum_add]
   congr 1
-  rw [probEvent_eq_tsum_ite]
+  rw [OracleComp.prEvent_eq_tsum_ite]
   apply tsum_congr
   intro result
   split_ifs <;> simp
 
 theorem coupledFreshProbedHit_probability_le (adversary : Adversary) (D : ℕ) :
-    Pr[CoupledFreshProbedHit D | Deciding.coupledFirstLaneProgram (Deciding.publicPrefixExecution adversary)] ≤
+    Pr{let x ← Deciding.coupledFirstLaneProgram (Deciding.publicPrefixExecution adversary)}[(CoupledFreshProbedHit D) x] ≤
       (D : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞) + ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹ *
-        Pr[CoupledPrefixFreshAccepted | Deciding.coupledFirstLaneProgram (Deciding.publicPrefixExecution adversary)] := by
-  have hhit : Pr[CoupledFreshProbedHit D | Deciding.coupledFirstLaneProgram (Deciding.publicPrefixExecution adversary)] =
-      Pr[fun result => FirstLaneOracleSimulation.CombinedHit result.1.2 (FirstLaneOracleSimulation.enforceHazardTrace (D + 1) result.2.2) |
-        Deciding.coupledFirstLaneProgram (publicFreshPrefixProbeExecution D adversary)] := by
-    rw [coupledFreshPrefixProbe_eq_map, probEvent_map]
-    apply probEvent_congr' (fun result _ => ?_) rfl
-    simp only [Function.comp_def]
+        Pr{let x ← Deciding.coupledFirstLaneProgram (Deciding.publicPrefixExecution adversary)}[CoupledPrefixFreshAccepted x] := by
+  have hhit : Pr{let x ← Deciding.coupledFirstLaneProgram (Deciding.publicPrefixExecution adversary)}[(CoupledFreshProbedHit D) x] =
+      Pr{let result ← Deciding.coupledFirstLaneProgram (publicFreshPrefixProbeExecution D adversary)}[FirstLaneOracleSimulation.CombinedHit result.1.2 (FirstLaneOracleSimulation.enforceHazardTrace (D + 1) result.2.2)] := by
+    rw [coupledFreshPrefixProbe_eq_map, prEvent_map]
+    refine prEvent_congr _ _ _ fun result => ?_
     rw [FirstLaneOracleSimulation.enforceHazardTrace_eq_self_of_count_le _ _ (hazardCount_appendFreshPrefixProbe_le D _ _ _)]
     rfl
   rw [hhit]

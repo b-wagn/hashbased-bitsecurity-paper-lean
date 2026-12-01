@@ -140,31 +140,31 @@ theorem run_adversaryImpl_map (queried : OracleWorld.Domain) :
 
 theorem stateT_map_apply {α β : Type} (f : α → β)
     (x : StateT SigningLog (OracleComp OracleWorld) α) (log : SigningLog) :
-    (f <$> x) log = (fun step => (f step.1, step.2)) <$> x log := rfl
+    (f <$> x) log = (fun step => (f step.1, step.2)) <$> x log :=
+  StateT.run_map f x log
 
 theorem run_liftM_base {ω : Type} [Monoid ω] {α : Type} (x : OracleComp OracleWorld α)
     (log : SigningLog) :
     ((WriterT.run (liftM x : WriterT ω (StateT SigningLog (OracleComp OracleWorld)) α)).run
       log) = (fun value => ((value, (1 : ω)), log)) <$> x := by
-  show (fun step : α × SigningLog => ((step.1, (1 : ω)), step.2)) <$>
-    (x >>= fun value => pure (value, log)) = _
-  simp only [map_eq_bind_pure_comp, bind_assoc, pure_bind, Function.comp_def]
+  simp [liftM, monadLift, MonadLift.monadLift]
 
 theorem run_liftM_inner {ω : Type} [Monoid ω] {α : Type}
     (x : StateT SigningLog (OracleComp OracleWorld) α) (log : SigningLog) :
     ((WriterT.run (liftM x : WriterT ω (StateT SigningLog (OracleComp OracleWorld)) α)).run
-      log) = (fun step => ((step.1, (1 : ω)), step.2)) <$> x.run log := rfl
+      log) = (fun step => ((step.1, (1 : ω)), step.2)) <$> x.run log := by
+  simp [liftM, monadLift, MonadLift.monadLift]
 
 /-- The signing oracle, recording nothing: the signer is honest, so its calls are not charged
 and must not be recorded. -/
 noncomputable def recordedSigningOracle
     (signer : Message → OracleComp OracleWorld (Option Bytes)) :
-    QueryImpl SigningSpec RecordedRun := fun request => do
+    QueryImpl SigningSpec RecordedRun := ⟨fun request => do
   AddWriterT.addTell ((Counts.single .signing 1, (0 : Multiset Bytes)))
   let answer ← liftM (signer request)
   liftM (modify (fun signed => signed ++ [⟨request, answer⟩]) :
     StateT SigningLog (OracleComp OracleWorld) Unit)
-  return answer
+  return answer⟩
 
 theorem run_recordedSigningOracle
     (signer : Message → OracleComp OracleWorld (Option Bytes)) (request : Message)
@@ -185,6 +185,7 @@ theorem run_signingOracle_map
     (StrippedGame.signingOracleWith signer request).run =
       (fun step => (step.1, forget step.2)) <$> (recordedSigningOracle signer request).run := by
   funext log
+  rw [stateT_map_apply]
   show ((StrippedGame.signingOracleWith signer request).run).run log =
     (fun step : (Option Bytes × Multiplicative Tally) × SigningLog =>
       ((step.1.1, forget step.1.2), step.2)) <$>

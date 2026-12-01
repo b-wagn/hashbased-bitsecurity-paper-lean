@@ -116,6 +116,6 @@ theorem forgetsAlong_counted (pk : PublicKey)
     rw [← step_counted pk rightKeep queried state]
     simp only [map_eq_bind_pure_comp, bind_assoc, pure_bind, Function.comp_def]
     refine bind_congr fun step => ?_
-    exact ih step.1 step.2
+    simpa only [map_eq_bind_pure_comp, Function.comp_def] using ih step.1 step.2
 
 end SlhDsaSecurity.CountedView

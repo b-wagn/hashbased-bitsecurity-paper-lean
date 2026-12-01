@@ -41,10 +41,10 @@ theorem expectedHashQueries_eq_filtered_trace {α : Type}
     (selected : HashInput → Prop) [DecidablePred selected]
     (computation : OracleComp OracleWorld α) (cache : QueryCache HashSpec) :
     expectedSimulatedQueryCount romImpl (Seeded.hashBad selected) computation cache =
-      ∑' result, Pr[= result | (simulateQ romImpl (Seeded.traceHashes computation)).run' cache] *
+      ∑' result, Pr{let x ← (simulateQ romImpl (Seeded.traceHashes computation)).run' cache}[x = result] *
         ((result.2.filter (fun input => decide (selected input))).length : ℝ≥0∞) := by
   rw [expectedSimulatedQueryCount_eq_counted, ← traceHashes_filter_length selected computation]
-  simp only [simulateQ_map, StateT.run_map, tsum_probOutput_map_mul,
+  simp only [simulateQ_map, StateT.run_map, OracleComp.tsum_prEvent_map_mul,
     StateT.run'_eq]
 
 /-- info: 'Xmss.TargetSum.Seeded.expectedHashQueries_eq_filtered_trace' depends on axioms: [propext, Classical.choice, Quot.sound] -/

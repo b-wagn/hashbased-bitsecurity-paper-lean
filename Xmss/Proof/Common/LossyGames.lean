@@ -55,13 +55,13 @@ answer. -/
 def lossySigningOracle (cost : spec.Domain → ℕ)
     (scheme : EpochBasedSignature spec PK SK Msg Sig L) (sk : SK) :
     QueryImpl (SigningSpec Msg Sig L) (LossyRun spec Msg Sig L) :=
-  fun request => do
+  ⟨fun request => do
     let (answer, signerCounts) ← liftM (countQueries (fun t => QueryCounts.single .signer (cost t))
       (scheme.sign sk request.epoch request.message))
     AddWriterT.addTell (M := WriterT (QueryLog (SigningSpec Msg Sig L)) (OracleComp spec))
       (QueryCounts.single .sign 1 + signerCounts)
     liftM (tell [⟨request, answer⟩] : WriterT (QueryLog (SigningSpec Msg Sig L)) (OracleComp spec) Unit)
-    return answer
+    return answer⟩
 
 /-- The lossy experiment for the freshness condition `Fresh`: key generation, the adversary with
 the ambient oracles and the signing oracle, and verification of the forgery. The adversary wins

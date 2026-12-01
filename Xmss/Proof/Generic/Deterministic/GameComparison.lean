@@ -7,8 +7,6 @@ namespace Xmss.Generic.Seeded
 
 variable [Code]
 
-set_option backward.isDefEq.respectTransparency false
-
 abbrev SigningMaterial := Digest × ChainSecrets × RandomizerOutputs
 
 noncomputable def drawSigningMaterial : ProbComp SigningMaterial := do
@@ -21,18 +19,19 @@ noncomputable def independentTableGame (adversary : Adversary) : ProbComp Bool :
   let material ← drawSigningMaterial
   (simulateQ romImpl (tableGameAfterSecrets adversary (material.1) (material.2.1) material.2.2)).run' ∅
 
-theorem evalDist_programmedDeterministicGame_seed_last (adversary : Adversary) :
-    𝒟[programmedDeterministicGame adversary] = 𝒟[do
+theorem evalDistEq_programmedDeterministicGame_seed_last (adversary : Adversary) :
+    programmedDeterministicGame adversary =ᵈ (do
       let material ← drawSigningMaterial
       let seed ← sampleMasterSeed
       (simulateQ romImpl (tableGameAfterSecrets adversary (material.1) (material.2.1) material.2.2)).run'
-        (signingDerivationCache seed material.1 material.2.1 material.2.2)] := by
+        (signingDerivationCache seed material.1 material.2.1 material.2.2) : ProbComp Bool) := by
   have heq : programmedDeterministicGame adversary = (do
       let seed ← sampleMasterSeed
       let material ← drawSigningMaterial
       (simulateQ romImpl (tableGameAfterSecrets adversary (material.1) (material.2.1) material.2.2)).run'
         (signingDerivationCache seed material.1 material.2.1 material.2.2)) := by
     simp only [programmedDeterministicGame, drawSigningMaterial, bind_assoc, pure_bind]
-  rw [heq, evalDist_bind_bind_swap]
+  rw [heq]
+  exact OracleComp.EvalDistEq.bind_bind_swap _ _ _
 
 end Xmss.Generic.Seeded

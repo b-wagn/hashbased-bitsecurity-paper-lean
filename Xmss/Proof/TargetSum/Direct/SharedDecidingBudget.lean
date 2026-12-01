@@ -24,11 +24,9 @@ theorem prehit_add_decidingSecondLane_le (adversary : Adversary) (D : ℕ)
         prefixResult.2 (CacheView.encodingInput keyResult.1.2.parameter
           prefixResult.1.1.epoch
           (prefixResult.1.1.message, prefixResult.1.1.signature.randomness)) ≠ none) :
-    Pr[WinningEncodingPrehitOccurs | cappedDetailedGameWithEncodingTrace adversary] +
-      Pr[fun execution : GameOutcome × QueryCache HashSpec =>
-        execution.1.won = true ∧ ¬ OutcomeBadEventOccurs execution.2 execution.1 .encoding ∧
-          ¬ Deciding.DecidingChainValueRevealed execution.2 execution.1 |
-        detailedGameWithCache precomputedScheme adversary] ≤
+    Pr{let x ← cappedDetailedGameWithEncodingTrace adversary}[WinningEncodingPrehitOccurs x] +
+      Pr{let execution ← detailedGameWithCache precomputedScheme adversary}[execution.1.won = true ∧ ¬ OutcomeBadEventOccurs execution.2 execution.1 .encoding ∧
+          ¬ Deciding.DecidingChainValueRevealed execution.2 execution.1] ≤
       ((D + 48 : ℕ) : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞) := by
   refine (add_le_add (winningEncodingPrehit_probability_le_prehitRate adversary D hsmall
     (isEncodingQueryBound_of_direct hD))

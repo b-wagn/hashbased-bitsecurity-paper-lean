@@ -10,8 +10,6 @@ variable [Code]
 
 open DeterministicSigning
 
-set_option backward.isDefEq.respectTransparency false
-
 noncomputable def memoAdversary (adversary : Adversary) : Adversary where
   main := fun publicKey => memoize (adversary.main publicKey) ∅
 
@@ -49,7 +47,8 @@ theorem runSigning_sourceGame (randomizers : RandomizerOutputs) (secretKey : Xms
       gameRest (tableScheme randomizers) adversary publicKey secretKey := by
   simp only [sourceGame, runSigning, simulateQ_bind, simulateQ_baseLift, simulateQ_ofLift_eq_self]
   rw [show simulateQ (QueryImpl.ofLift OracleWorld (OracleComp OracleWorld) +
-      fun (request : SignRequest) => liftM (tableSign randomizers secretKey request.epoch request.message : OracleComp HashSpec (Option Signature)))
+      (⟨fun (request : SignRequest) => liftM (tableSign randomizers secretKey request.epoch request.message : OracleComp HashSpec (Option Signature))⟩ :
+        QueryImpl SigningSpec (OracleComp OracleWorld)))
       (withRequestLog (adversary.main publicKey)) =
         loggedRun (fun (request : SignRequest) => liftM (tableSign randomizers secretKey request.epoch request.message : OracleComp HashSpec (Option Signature)))
           (adversary.main publicKey) from runSigning_withRequestLog _ _]

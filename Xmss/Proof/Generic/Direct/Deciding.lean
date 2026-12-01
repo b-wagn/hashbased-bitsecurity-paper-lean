@@ -24,7 +24,7 @@ namespace Xmss.Generic.Deciding
 
 variable [Code]
 
-open Hashing Wots Merkle Verify Keygen Signing
+open Xmss.Generic.Hashing Xmss.Generic.Wots Xmss.Generic.Merkle Xmss.Generic.Verify Xmss.Generic.Keygen Xmss.Generic.Signing
 
 /-- The request and signature the signer returned at `leafIndex`, if any. A valid transcript has
 at most one request per leaf index. -/
@@ -133,7 +133,7 @@ theorem decidingTargetInput_eq_structural_of_isDecidingInput (secretKey : Secret
     decidingTargetInput secretKey cache leafIndex chain input =
       keygenStructuralTargetInput secretKey cache input := by
   unfold decidingTargetInput
-  rw [if_pos h]
+  rw [ite_eq_left h]
 
 /-- A collision with the deciding map is a collision with the structural map. -/
 theorem adaptiveFreshDigestCollisionWith_structural_of_deciding

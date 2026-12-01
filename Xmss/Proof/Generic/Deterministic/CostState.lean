@@ -11,9 +11,9 @@ set_option backward.isDefEq.respectTransparency false
 
 abbrev CostState := QueryCache HashSpec × Nat
 
-noncomputable def costHash : QueryImpl HashSpec (StateT CostState ProbComp) := fun input state => do
+noncomputable def costHash : QueryImpl HashSpec (StateT CostState ProbComp) := ⟨fun input state => do
   let result ← (randomOracle input).run state.1
-  return (result.1, result.2, state.2 + 1)
+  return (result.1, result.2, state.2 + 1)⟩
 
 def queryCost (input : OracleWorld.Domain) : Nat := if input matches .inr _ then 1 else 0
 

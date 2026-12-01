@@ -7,7 +7,6 @@ import Xmss.Proof.TargetSum.EncodingProbability
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 1000
 
 open Xmss.Generic
@@ -17,7 +16,7 @@ namespace Xmss.TargetSum.Attack
 open Hashing Wots Merkle Verify Keygen Signing
 
 def worldPrivateSamples {α : Type} (computation : ProbComp α) : OracleComp OracleWorld α :=
-  simulateQ (fun input => liftM (OracleWorld.query (.inl input))) computation
+  simulateQ ⟨fun input => liftM (OracleWorld.query (.inl input))⟩ computation
 
 theorem liftPrivateSamples_logged {Key α : Type} (scheme : Scheme Key) (secretKey : Key)
     (computation : ProbComp α) :
@@ -28,7 +27,7 @@ theorem liftPrivateSamples_logged {Key α : Type} (scheme : Scheme Key) (secretK
   | pure value => simp [Attack.liftPrivateSamples, worldPrivateSamples]
   | query_bind input next ih =>
       simp only [Attack.liftPrivateSamples, worldPrivateSamples, simulateQ_bind, simulateQ_spec_query] at ih ⊢
-      simp only [QueryImpl.add_apply_inl, forwardOracles, WriterT.run_bind]
+      simp only [QueryImpl.add_apply_inl, forwardOracles, WriterT.run_bind] at ih ⊢
       have hquery : (liftM (OracleWorld.query (.inl input)) :
           WriterT (QueryLog SigningSpec) (OracleComp OracleWorld) (unifSpec.Range input)).run =
           (fun value => (value, [])) <$> (liftM (OracleWorld.query (.inl input)) : OracleComp OracleWorld _) := rfl
@@ -41,10 +40,10 @@ theorem worldPrivateSamples_run {α : Type} (computation : ProbComp α) (cache :
       (fun value => (value, cache)) <$> computation := by
   unfold worldPrivateSamples
   rw [← QueryImpl.simulateQ_compose]
-  have hcompose : romImpl ∘ₛ (fun input => liftM (OracleWorld.query (.inl input))) =
-      unifFwdImpl HashSpec := by
-    funext input
-    simp only [QueryImpl.apply_compose, simulateQ_spec_query, romImpl, QueryImpl.add_apply_inl]
+  have hcompose : romImpl ∘ₛ (⟨fun input => liftM (OracleWorld.query (.inl input))⟩ :
+      QueryImpl unifSpec (OracleComp OracleWorld)) = unifFwdImpl HashSpec := by
+    ext input : 1
+    simp only [QueryImpl.apply_compose, simulateQ_spec_query, Generic.romImpl, QueryImpl.add_apply_inl]
   rw [hcompose]
   exact unifFwdImpl.simulateQ_run computation cache
 
@@ -129,22 +128,23 @@ theorem chainMutation_referenceRest_run (publicKey : PublicKey) (secretKey : Gen
 local instance : Nonempty ChainIndex := ⟨⟨0, by decide⟩⟩
 noncomputable local instance : SampleableType ChainIndex := SampleableType.ofFintype ChainIndex
 
-theorem evalDist_bind_mutationChoice {α : Type} (next : ChainIndex × Digest → ProbComp α) :
-    evalDist (Attack.mutationChoice >>= next) = evalDist (do
+theorem evalDistEq_bind_mutationChoice {α : Type} (next : ChainIndex × Digest → ProbComp α) :
+    (Attack.mutationChoice >>= next) =ᵈ (do
       let chain ← $ᵗ ChainIndex
       let value ← $ᵗ Digest
       next (chain, value)) := by
-  have hchoice : evalDist Attack.mutationChoice = evalDist (do
+  have hunif : (Attack.mutationChoice : ProbComp (ChainIndex × Digest)) =ᵈ
+      ($ᵗ (ChainIndex × Digest) : ProbComp (ChainIndex × Digest)) :=
+    EvalDistEq.of_evalDist_eq (Attack.mutationChoice_evalDist.trans
+      (SampleableType.evalDist_uniformSample (β := ChainIndex × Digest)).symm)
+  have hpair : (do
       let chain ← $ᵗ ChainIndex
       let value ← $ᵗ Digest
-      pure (chain, value)) := by
-    calc
-      _ = evalDist ($ᵗ (ChainIndex × Digest)) := by
-        rw [Attack.mutationChoice_evalDist, evalDist_uniformSample]
-        rfl
-      _ = _ := evalDist_independent_uniform_pair.symm
-  rw [evalDist_bind, hchoice, ← evalDist_bind]
-  congr 1
+      pure (chain, value) : ProbComp (ChainIndex × Digest)) =ᵈ
+      ($ᵗ (ChainIndex × Digest) : ProbComp (ChainIndex × Digest)) :=
+    SampleableType.evalDistEq_uniformSample_pair_of_bijective (f := Prod.mk) Function.bijective_id
+  have hchoice := hunif.trans hpair.symm
+  simpa only [bind_assoc, pure_bind] using hchoice.bind_left next
 
 theorem mutationOutcome_some (publicKey : PublicKey) (signature : Generic.Signature) (choice : ChainIndex × Digest) :
     mutationOutcome publicKey (some signature) choice = (do
@@ -170,40 +170,37 @@ noncomputable def mutationOutcomeRun (publicKey : PublicKey) (answer : Option Ge
 
 theorem mutationOutcomeRun_some_probability (publicKey : PublicKey) (signature : Generic.Signature)
     (cache : QueryCache HashSpec) :
-    Pr[fun result => result.1 = true | mutationOutcomeRun publicKey (some signature) cache] =
-      Pr[= true | uniformChainVerification publicKey Attack.mutationRequest signature cache] := by
+    Pr{let result ← mutationOutcomeRun publicKey (some signature) cache}[result.1 = true] =
+      Pr{let x ← uniformChainVerification publicKey Attack.mutationRequest signature cache}[x = true] := by
   unfold mutationOutcomeRun
-  rw [probEvent_def, evalDist_bind_mutationChoice, ← probEvent_def]
+  refine ((evalDistEq_bind_mutationChoice _).prEvent_eq
+    (fun result : Bool × QueryCache HashSpec => result.1 = true)).trans ?_
   unfold uniformChainVerification Attack.randomMutationVerification
-  rw [← probEvent_eq_eq_probOutput]
   simp only [mutationOutcome_some, bind_pure_comp, simulateQ_map, StateT.run_map,
-    probEvent_bind_eq_tsum, probEvent_map, Function.comp_def,
+    OracleComp.prEvent_bind_eq_tsum, prEvent_map,
     Bool.and_eq_true, decide_eq_true_eq]
 
 theorem signedMutationExperiment_le_referenceRest
     (keyResult : (PublicKey × Generic.SecretKey) × QueryCache HashSpec) :
-    Pr[= true | signedMutationExperiment keyResult Attack.mutationRequest] ≤
-      Pr[fun result => result.1 = true |
-        (simulateQ romImpl (Seeded.gameRest precomputedScheme Attack.chainMutationAdversary
-          keyResult.1.1 keyResult.1.2)).run keyResult.2] := by
+    Pr{let x ← signedMutationExperiment keyResult Attack.mutationRequest}[x = true] ≤
+      Pr{let result ← (simulateQ romImpl (Seeded.gameRest precomputedScheme Attack.chainMutationAdversary
+          keyResult.1.1 keyResult.1.2)).run keyResult.2}[result.1 = true] := by
   unfold signedMutationExperiment
-  rw [probOutput_bind_eq_tsum, chainMutation_referenceRest_run, probEvent_bind_eq_tsum]
-  apply ENNReal.tsum_le_tsum
-  rintro ⟨answer, finalCache⟩
+  rw [OracleComp.prEvent_bind_eq_tsum, chainMutation_referenceRest_run, OracleComp.prEvent_bind_eq_tsum]
+  refine tsum_le_tsum fun result => ?_
+  obtain ⟨answer, finalCache⟩ := result
   cases answer with
   | none => simp
   | some signature =>
-      change _ ≤ _ * Pr[fun result => result.1 = true |
-        mutationOutcomeRun keyResult.1.1 (some signature) finalCache]
+      change _ ≤ _ * Pr{let result ← mutationOutcomeRun keyResult.1.1 (some signature) finalCache}[result.1 = true]
       rw [mutationOutcomeRun_some_probability]
 
 theorem chainMutation_referenceRest_lower
     (keyResult : (PublicKey × Generic.SecretKey) × QueryCache HashSpec)
     (hkey : keyResult ∈ support ((simulateQ romImpl precomputedScheme.keygen).run ∅)) :
     (31 / 32 : ℝ≥0∞) * ((1174 / ((2 ^ digestBits : ℕ) : ℝ≥0∞)) / numChains) ≤
-      Pr[fun result => result.1 = true |
-        (simulateQ romImpl (Seeded.gameRest precomputedScheme Attack.chainMutationAdversary
-          keyResult.1.1 keyResult.1.2)).run keyResult.2] :=
+      Pr{let result ← (simulateQ romImpl (Seeded.gameRest precomputedScheme Attack.chainMutationAdversary
+          keyResult.1.1 keyResult.1.2)).run keyResult.2}[result.1 = true] :=
   (signedMutationExperiment_probability_lower keyResult hkey Attack.mutationRequest).trans
     (signedMutationExperiment_le_referenceRest keyResult)
 
@@ -212,20 +209,19 @@ theorem chainMutation_reference_advantage_lower :
       forgeAdvantage precomputedScheme Attack.chainMutationAdversary := by
   let lower : ℝ≥0∞ := (31 / 32) * ((1174 / ((2 ^ digestBits : ℕ) : ℝ≥0∞)) / numChains)
   let keys := (simulateQ romImpl precomputedScheme.keygen).run ∅
-  have hmass : ∑' keyResult, Pr[= keyResult | keys] = 1 := tsum_probOutput_eq_one' (by simp)
+  have hmass : ∑' keyResult, Pr{let x ← keys}[x = keyResult] = 1 := OracleComp.tsum_prEvent_eq_one keys
   rw [forgeAdvantage_eq_gameWithCache]
   unfold gameWithCache gameCore
-  rw [simulateQ_bind, StateT.run_bind, probEvent_bind_eq_tsum]
+  rw [simulateQ_bind, StateT.run_bind, OracleComp.prEvent_bind_eq_tsum]
   calc
-    _ = ∑' keyResult, Pr[= keyResult | keys] * lower := by
+    _ = ∑' keyResult, Pr{let x ← keys}[x = keyResult] * lower := by
       rw [ENNReal.tsum_mul_right, hmass, one_mul]
     _ ≤ _ := by
-      apply ENNReal.tsum_le_tsum
-      intro keyResult
+      refine tsum_le_tsum fun keyResult => ?_
       by_cases hkey : keyResult ∈ support keys
       · exact mul_le_mul_right (chainMutation_referenceRest_lower keyResult hkey) _
-      · have hzero := probOutput_eq_zero_of_not_mem_support hkey
-        change _ ≤ Pr[= keyResult | keys] * _
+      · have hzero := prEvent_eq_zero_of_not_mem_support _ hkey
+        change _ ≤ Pr{let x ← keys}[x = keyResult] * _
         rw [hzero]
         simp
 

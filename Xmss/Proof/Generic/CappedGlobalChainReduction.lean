@@ -35,7 +35,7 @@ noncomputable def globalDirectOracleImpl
       (StateT GlobalCausalHashState
         (OracleComp
           (RevealProbeOracleSimulation.World GlobalChainValueIndex))) :=
-  fun input state => globalDirectOracleExecution keyView input state
+  ⟨fun input state => globalDirectOracleExecution keyView input state⟩
 
 noncomputable def globalDirectSigningImpl
     (keyView : ProgrammedGlobalChainKeygenView) :
@@ -43,7 +43,7 @@ noncomputable def globalDirectSigningImpl
       (StateT GlobalCausalHashState
         (OracleComp
           (RevealProbeOracleSimulation.World GlobalChainValueIndex))) :=
-  fun request state => globalFilteredCausalSigningQuery keyView request state
+  ⟨fun request state => globalFilteredCausalSigningQuery keyView request state⟩
 
 noncomputable def globalDirectBaseMappedAdversaryImpl
     (keyView : ProgrammedGlobalChainKeygenView) :
@@ -186,6 +186,7 @@ theorem map_globalMonitored_uniform_erased_projection
           herase
     _ = _ := by
       unfold globalMonitoredBaseMappedAdversaryImpl
+      rw [QueryImpl.mk_apply]
       exact map_monitorGlobalCausalTrace_projection _ state
 
 theorem map_globalMonitored_hash_erased_projection
@@ -225,6 +226,7 @@ theorem map_globalMonitored_hash_erased_projection
           herase
     _ = _ := by
       unfold globalMonitoredBaseMappedAdversaryImpl
+      rw [QueryImpl.mk_apply]
       exact map_monitorGlobalCausalTrace_projection _ state
 
 theorem map_globalMonitored_sign_erased_projection
@@ -263,17 +265,11 @@ theorem map_globalMonitored_sign_erased_projection
           herase
     _ = _ := by
       unfold globalMonitoredBaseMappedAdversaryImpl
+      rw [QueryImpl.mk_apply]
       exact map_monitorGlobalCausalTrace_projection _ state
 
 set_option maxRecDepth 1000000
 set_option maxHeartbeats 2000000
-
-omit [Code] in
-theorem evalDist_map_congr_of_evalDist_eq
-    (project : α → β) (left right : ProbComp α)
-    (hdist : evalDist left = evalDist right) :
-    evalDist (project <$> left) = evalDist (project <$> right) := by
-  rw [evalDist_map, evalDist_map, hdist]
 
 abbrev GlobalDirectTracedState :=
   GlobalCausalHashState × AttackerActionTrace
@@ -284,11 +280,11 @@ noncomputable def globalDirectTracedMappedAdversaryImpl
       (StateT GlobalDirectTracedState
         (OracleComp
           (RevealProbeOracleSimulation.World GlobalChainValueIndex))) :=
-  fun input => StateT.mk fun state => do
+  ⟨fun input => StateT.mk fun state => do
     let result ←
       (globalDirectBaseMappedAdversaryImpl keyView input).run state.1
     pure (result.1,
-      (result.2, state.2 ++ attackerActionFragment input result.1))
+      (result.2, state.2 ++ attackerActionFragment input result.1))⟩
 
 theorem globalMonitoredMappedAdversaryImpl_support_actionTrace_eq
     (right : ProgrammedGlobalChainKeygenView ×

@@ -26,8 +26,6 @@ because the coverage charge needs two tape coordinates to be *distinct*.
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
-
 namespace SlhDsaSecurity.DigestTape
 
 /-! ## The recording oracle -/
@@ -46,7 +44,7 @@ open scoped Classical in
 coordinate. -/
 noncomputable def recorder (keep : Bytes → Prop) :
     QueryImpl OracleWorld (StateT RecordState ProbComp) :=
-  fun queried state =>
+  ⟨fun queried state =>
     match queried with
     | Sum.inl coin => do
         let value ← ($ᵗ (OracleWorld.Range (Sum.inl coin)) : ProbComp _)
@@ -55,7 +53,7 @@ noncomputable def recorder (keep : Bytes → Prop) :
         let step ← (randomOracle input).run state.1
         pure (step.1, (step.2,
           if keep input ∧ state.1 input = none then state.2 ++ [(input, step.1)]
-          else state.2))
+          else state.2))⟩
 
 open scoped Classical in
 /-- On a private uniform sample the recording oracle draws and leaves the state alone. -/
@@ -197,22 +195,12 @@ theorem padding_length (trials : Nat) (pad : List HashOutput)
     rw [support_pure, Set.mem_singleton_iff] at hpure
     rw [hpure, List.length_cons, ih rest hrestMem]
 
-/-- Padding never fails. -/
-theorem padding_neverFails (trials : Nat) : Pr[⊥ | padding trials] = 0 := by
-  induction trials with
-  | zero => rw [padding]; simp
-  | succ remaining ih =>
-    rw [show padding (remaining + 1) =
-      ($ᵗ HashOutput : ProbComp HashOutput) >>= fun value =>
-        padding remaining >>= fun rest => (pure (value :: rest) : ProbComp _) from rfl]
-    simp
-
 /-- Coordinatewise, a uniform word of answers has a uniform tape of parsed views. -/
 theorem viewTape_uniform (trials : Nat) :
-    𝒟[(fun word index => MessageDigest.parse (word index)) <$>
-        ($ᵗ (Fin trials → HashOutput) : ProbComp (Fin trials → HashOutput))] =
-      𝒟[($ᵗ (ForsDisclosureTape.Tape trials) :
-        ProbComp (ForsDisclosureTape.Tape trials))] := by
+    ((fun word index => MessageDigest.parse (word index)) <$>
+        ($ᵗ (Fin trials → HashOutput) : ProbComp (Fin trials → HashOutput))) =ᵈ
+      ($ᵗ (ForsDisclosureTape.Tape trials) :
+        ProbComp (ForsDisclosureTape.Tape trials)) := by
   classical
   let coordinate : HashOutput ≃ MessageDigest.View × (BitVec 2 × BitVec 7) :=
     Equiv.ofBijective MessageDigest.split MessageDigest.split_bijective
@@ -228,14 +216,12 @@ theorem viewTape_uniform (trials : Nat) :
         ProbComp (Fin trials → HashOutput))) := by
     rw [Functor.map_map]
     rfl
-  have hinner : 𝒟[regroup <$> ($ᵗ (Fin trials → HashOutput) :
-        ProbComp (Fin trials → HashOutput))] =
-      𝒟[($ᵗ (ForsDisclosureTape.Tape trials × (Fin trials → BitVec 2 × BitVec 7)) :
-        ProbComp (ForsDisclosureTape.Tape trials × (Fin trials → BitVec 2 × BitVec 7)))] :=
-    evalDist_map_bijective_uniform_cross (α := (Fin trials → HashOutput))
-      (β := ForsDisclosureTape.Tape trials × (Fin trials → BitVec 2 × BitVec 7))
-      regroup regroup.bijective
-  rw [hmap, evalDist_map, hinner, ← evalDist_map]
-  exact evalDist_map_fst_uniformSample_prod
+  have hinner : regroup <$> ($ᵗ (Fin trials → HashOutput) :
+        ProbComp (Fin trials → HashOutput)) =ᵈ
+      ($ᵗ (ForsDisclosureTape.Tape trials × (Fin trials → BitVec 2 × BitVec 7)) :
+        ProbComp (ForsDisclosureTape.Tape trials × (Fin trials → BitVec 2 × BitVec 7))) :=
+    SampleableType.map_uniformSample_evalDistEq_of_bijective regroup.bijective
+  rw [hmap]
+  exact (hinner.map Prod.fst).trans KeygenUniform.map_fst_uniformSample
 
 end SlhDsaSecurity.DigestTape

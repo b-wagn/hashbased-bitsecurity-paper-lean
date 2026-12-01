@@ -134,7 +134,7 @@ theorem paperImpl_sign_signed (request : SignRequest Msg L)
   show (countedSigningOracle cost scheme sk request).run.run signed = _
   unfold countedSigningOracle
   simp only [WriterT.run_bind, StateT.run_bind, StateT.run_map, paperRun_addTell, paperRun_get,
-    pure_bind, map_pure, hsigned, if_true, WriterT.run_pure, StateT.run_pure]
+    pure_bind, map_pure, hsigned, ite_true, WriterT.run_pure, StateT.run_pure]
   simp
 
 theorem paperImpl_sign_fresh (request : SignRequest Msg L)
@@ -151,7 +151,7 @@ theorem paperImpl_sign_fresh (request : SignRequest Msg L)
   show (countedSigningOracle cost scheme sk request).run.run signed = _
   unfold countedSigningOracle
   simp only [WriterT.run_bind, StateT.run_bind, StateT.run_map, paperRun_addTell, paperRun_get,
-    pure_bind, map_pure, hsigned, Bool.false_eq_true, if_false, paperRun_liftM, paperRun_set,
+    pure_bind, map_pure, hsigned, Bool.false_eq_true, ite_false, paperRun_liftM, paperRun_set,
     WriterT.run_pure, StateT.run_pure, map_bind, bind_map_left, Functor.map_map]
   simp [ofAdd_add, mul_comm]
 
@@ -272,18 +272,18 @@ variable (spec Msg Sig L) in
 /-- Forward every query, except a signing request for an epoch requested before, which is
 answered by `⊥` without a query and counted. -/
 def filterImpl : QueryImpl (spec + SigningSpec Msg Sig L) (FilterRun spec Msg Sig L) :=
-  fun input => match input with
-  | .inl t => liftM ((spec + SigningSpec Msg Sig L).query (.inl t))
-  | .inr request => do
-      let seen ← liftM (get : StateT (List (Fin L)) (OracleComp (spec + SigningSpec Msg Sig L)) _)
-      if request.epoch ∈ seen then
-        AddWriterT.addTell (M := StateT (List (Fin L)) (OracleComp (spec + SigningSpec Msg Sig L)))
-          1
-        return none
-      else
-        liftM (set (seen ++ [request.epoch]) :
-          StateT (List (Fin L)) (OracleComp (spec + SigningSpec Msg Sig L)) PUnit)
-        liftM ((spec + SigningSpec Msg Sig L).query (.inr request))
+  ⟨fun
+    | .inl t => liftM ((spec + SigningSpec Msg Sig L).query (.inl t))
+    | .inr request => do
+        let seen ← liftM (get : StateT (List (Fin L)) (OracleComp (spec + SigningSpec Msg Sig L)) _)
+        if request.epoch ∈ seen then
+          AddWriterT.addTell (M := StateT (List (Fin L)) (OracleComp (spec + SigningSpec Msg Sig L)))
+            1
+          return none
+        else
+          liftM (set (seen ++ [request.epoch]) :
+            StateT (List (Fin L)) (OracleComp (spec + SigningSpec Msg Sig L)) PUnit)
+          liftM ((spec + SigningSpec Msg Sig L).query (.inr request))⟩
 
 /-- The adversary that answers its own repeated requests by `⊥`. It never requests an epoch
 twice. -/
@@ -329,7 +329,7 @@ theorem filterImpl_sign_seen (request : SignRequest Msg L) (seen : List (Fin L))
         liftM ((spec + SigningSpec Msg Sig L).query (.inr request)) :
         FilterRun spec Msg Sig L (Option Sig)).run.run seen = _
   simp only [WriterT.run_bind, StateT.run_bind, StateT.run_map, writerState_run_get, pure_bind,
-    hseen, if_true, AddWriterT.run_addTell]
+    hseen, ite_true, AddWriterT.run_addTell]
   simp
 
 theorem filterImpl_sign_fresh (request : SignRequest Msg L) (seen : List (Fin L))
@@ -351,7 +351,7 @@ theorem filterImpl_sign_fresh (request : SignRequest Msg L) (seen : List (Fin L)
         liftM ((spec + SigningSpec Msg Sig L).query (.inr request)) :
         FilterRun spec Msg Sig L (Option Sig)).run.run seen = _
   simp only [WriterT.run_bind, StateT.run_bind, StateT.run_map, writerState_run_get, pure_bind,
-    hseen, if_false, writerState_run_set, writerState_run_lift,
+    hseen, ite_false, writerState_run_set, writerState_run_lift,
     Functor.map_map]
   simp
 
@@ -586,7 +586,7 @@ theorem hasClassicalSecurityBound_of_lossy
     (Z : Finset QueryKind) (workFactor : ℝ≥0∞)
     (h : (lossyGameWith (PK := PK) (SK := SK) Fresh).HasClassicalSecurityBound scheme Z workFactor) :
     (gameWith (PK := PK) (SK := SK) Fresh).HasClassicalSecurityBound scheme Z workFactor := by
-  intro q hq adversary hbound
+  intro q hq (adversary : Adversary (RandomOracleModel.World Input Output) PK Msg Sig L) hbound
   let joint := RandomOracleModel.run
     (jointRun (RandomOracleModel.hashCost Input Output) scheme adversary)
   have hvalid : ∀ result ∈ support joint, SigningTranscript.Valid result.log := fun result hr =>
@@ -605,15 +605,15 @@ theorem hasClassicalSecurityBound_of_lossy
     rw [lossyExperiment_filtered_eq_jointRun, randomOracle_run_map]
   have hadv : (gameWith (PK := PK) (SK := SK) Fresh).advantage scheme adversary =
       (lossyGameWith (PK := PK) (SK := SK) Fresh).advantage scheme (filtered adversary) := by
-    simp only [SecurityGame.advantage, hpaper, hlossy, probEvent_map]
-    refine probEvent_ext fun result hr => ?_
-    simp [Function.comp, hvalid result hr]
+    simp only [SecurityGame.advantage, hpaper, hlossy, prEvent_map]
+    refine prEvent_congr_of_support _ _ _ fun result hr => ?_
+    simp [hvalid result hr]
   have hboundLossy : (lossyGameWith (PK := PK) (SK := SK) Fresh).HasQueryBound scheme Z
       (filtered adversary) q := by
     unfold SecurityGame.HasQueryBound at hbound ⊢
-    rw [hpaper, probEvent_map] at hbound
-    rw [hlossy, probEvent_map]
-    refine le_antisymm probEvent_le_one (hbound ▸ probEvent_mono fun result _ hr => ?_)
+    rw [hpaper, prEvent_map] at hbound
+    rw [hlossy, prEvent_map]
+    refine le_antisymm (prEvent_le_one _) (hbound ▸ prEvent_mono_of_support _ _ _ fun result _ hr => ?_)
     exact le_trans (Finset.sum_le_sum fun kind _ => result.lossyCounts_le kind) hr
   rw [hadv]
   exact h q hq _ hboundLossy
@@ -624,7 +624,7 @@ theorem hasClassicalSecurityBits_of_lossy
     (Z : Finset QueryKind) (bits : ℕ)
     (h : (lossyGameWith (PK := PK) (SK := SK) Fresh).HasClassicalSecurityBits scheme Z bits) :
     (gameWith (PK := PK) (SK := SK) Fresh).HasClassicalSecurityBits scheme Z bits := by
-  intro q hq adversary hbound
+  intro q hq (adversary : Adversary (RandomOracleModel.World Input Output) PK Msg Sig L) hbound
   let joint := RandomOracleModel.run
     (jointRun (RandomOracleModel.hashCost Input Output) scheme adversary)
   have hvalid : ∀ result ∈ support joint, SigningTranscript.Valid result.log := fun result hr =>
@@ -643,15 +643,15 @@ theorem hasClassicalSecurityBits_of_lossy
     rw [lossyExperiment_filtered_eq_jointRun, randomOracle_run_map]
   have hadv : (gameWith (PK := PK) (SK := SK) Fresh).advantage scheme adversary =
       (lossyGameWith (PK := PK) (SK := SK) Fresh).advantage scheme (filtered adversary) := by
-    simp only [SecurityGame.advantage, hpaper, hlossy, probEvent_map]
-    refine probEvent_ext fun result hr => ?_
-    simp [Function.comp, hvalid result hr]
+    simp only [SecurityGame.advantage, hpaper, hlossy, prEvent_map]
+    refine prEvent_congr_of_support _ _ _ fun result hr => ?_
+    simp [hvalid result hr]
   have hboundLossy : (lossyGameWith (PK := PK) (SK := SK) Fresh).HasQueryBound scheme Z
       (filtered adversary) q := by
     unfold SecurityGame.HasQueryBound at hbound ⊢
-    rw [hpaper, probEvent_map] at hbound
-    rw [hlossy, probEvent_map]
-    refine le_antisymm probEvent_le_one (hbound ▸ probEvent_mono fun result _ hr => ?_)
+    rw [hpaper, prEvent_map] at hbound
+    rw [hlossy, prEvent_map]
+    refine le_antisymm (prEvent_le_one _) (hbound ▸ prEvent_mono_of_support _ _ _ fun result _ hr => ?_)
     exact le_trans (Finset.sum_le_sum fun kind _ => result.lossyCounts_le kind) hr
   rw [hadv]
   exact h q hq _ hboundLossy
@@ -695,12 +695,11 @@ theorem notion_oneRequest_bound_factor [DecidableEq Sig] (Z : Finset QueryKind)
   have hadv : (SUFCMA.securityGame (PK := PK) (SK := SK)).advantage scheme adversary =
       (notion (modeOf Z)).advantage scheme adversary := by
     simp only [SecurityGame.advantage, SecurityNotion.advantage, hexp]
-    simp only [SUFCMA.lossyGame, notion_experiment_eq Z hZ scheme adversary, probEvent_map]
-    rfl
+    simp only [SUFCMA.lossyGame, notion_experiment_eq Z hZ scheme adversary, prEvent_map]
   have hbound' : (SUFCMA.securityGame (PK := PK) (SK := SK)).HasQueryBound scheme Z adversary q := by
     simp only [SecurityGame.HasQueryBound, hexp]
     simpa only [SecurityNotion.HasQueryBound, notion_experiment_eq Z hZ scheme adversary,
-      probEvent_eq_one_iff, probFailure_eq_zero, true_and, support_map, Set.mem_image,
+      OracleComp.prEvent_eq_one_iff, OracleComp.prFail_eq_zero, true_and, support_map, Set.mem_image,
       forall_exists_index, and_imp, forall_apply_eq_imp_iff₂] using hbound
   rw [← hadv]
   exact h q hq adversary hbound'
@@ -720,12 +719,11 @@ theorem notion_oneRequest_bound [DecidableEq Sig] (Z : Finset QueryKind)
   have hadv : (SUFCMA.securityGame (PK := PK) (SK := SK)).advantage scheme adversary =
       (notion (modeOf Z)).advantage scheme adversary := by
     simp only [SecurityGame.advantage, SecurityNotion.advantage, hexp]
-    simp only [SUFCMA.lossyGame, notion_experiment_eq Z hZ scheme adversary, probEvent_map]
-    rfl
+    simp only [SUFCMA.lossyGame, notion_experiment_eq Z hZ scheme adversary, prEvent_map]
   have hbound' : (SUFCMA.securityGame (PK := PK) (SK := SK)).HasQueryBound scheme Z adversary q := by
     simp only [SecurityGame.HasQueryBound, hexp]
     simpa only [SecurityNotion.HasQueryBound, notion_experiment_eq Z hZ scheme adversary,
-      probEvent_eq_one_iff, probFailure_eq_zero, true_and, support_map, Set.mem_image,
+      OracleComp.prEvent_eq_one_iff, OracleComp.prFail_eq_zero, true_and, support_map, Set.mem_image,
       forall_exists_index, and_imp, forall_apply_eq_imp_iff₂] using hbound
   rw [← hadv]
   exact h q hq adversary hbound'
@@ -744,12 +742,11 @@ theorem eufNotion_oneRequest_bound_factor (Z : Finset QueryKind) (hZ : QueryKind
   have hadv : (EUFCMA.securityGame (PK := PK) (SK := SK)).advantage scheme adversary =
       (EUFCMA.notion (modeOf Z)).advantage scheme adversary := by
     simp only [SecurityGame.advantage, SecurityNotion.advantage, hexp]
-    simp only [EUFCMA.lossyGame, eufNotion_experiment_eq Z hZ scheme adversary, probEvent_map]
-    rfl
+    simp only [EUFCMA.lossyGame, eufNotion_experiment_eq Z hZ scheme adversary, prEvent_map]
   have hbound' : (EUFCMA.securityGame (PK := PK) (SK := SK)).HasQueryBound scheme Z adversary q := by
     simp only [SecurityGame.HasQueryBound, hexp]
     simpa only [SecurityNotion.HasQueryBound, eufNotion_experiment_eq Z hZ scheme adversary,
-      probEvent_eq_one_iff, probFailure_eq_zero, true_and, support_map, Set.mem_image,
+      OracleComp.prEvent_eq_one_iff, OracleComp.prFail_eq_zero, true_and, support_map, Set.mem_image,
       forall_exists_index, and_imp, forall_apply_eq_imp_iff₂] using hbound
   rw [← hadv]
   exact h q hq adversary hbound'
@@ -768,12 +765,11 @@ theorem eufNotion_oneRequest_bound (Z : Finset QueryKind) (hZ : QueryKind.hash �
   have hadv : (EUFCMA.securityGame (PK := PK) (SK := SK)).advantage scheme adversary =
       (EUFCMA.notion (modeOf Z)).advantage scheme adversary := by
     simp only [SecurityGame.advantage, SecurityNotion.advantage, hexp]
-    simp only [EUFCMA.lossyGame, eufNotion_experiment_eq Z hZ scheme adversary, probEvent_map]
-    rfl
+    simp only [EUFCMA.lossyGame, eufNotion_experiment_eq Z hZ scheme adversary, prEvent_map]
   have hbound' : (EUFCMA.securityGame (PK := PK) (SK := SK)).HasQueryBound scheme Z adversary q := by
     simp only [SecurityGame.HasQueryBound, hexp]
     simpa only [SecurityNotion.HasQueryBound, eufNotion_experiment_eq Z hZ scheme adversary,
-      probEvent_eq_one_iff, probFailure_eq_zero, true_and, support_map, Set.mem_image,
+      OracleComp.prEvent_eq_one_iff, OracleComp.prFail_eq_zero, true_and, support_map, Set.mem_image,
       forall_exists_index, and_imp, forall_apply_eq_imp_iff₂] using hbound
   rw [← hadv]
   exact h q hq adversary hbound'
@@ -787,7 +783,7 @@ theorem securityGame_hasClassicalSecurityBits_mono {Scheme Kind : Type}
   intro q hq adversary hbound
   refine h q hq adversary ?_
   unfold SecurityGame.HasQueryBound at hbound ⊢
-  refine le_antisymm probEvent_le_one (hbound ▸ probEvent_mono fun result _ hr => ?_)
+  refine le_antisymm (prEvent_le_one _) (hbound ▸ prEvent_mono_of_support _ _ _ fun result _ hr => ?_)
   exact le_trans (Finset.sum_le_sum_of_subset hsub) hr
 
 end Xmss.Modes

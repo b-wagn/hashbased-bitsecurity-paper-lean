@@ -14,7 +14,7 @@ set_option backward.isDefEq.respectTransparency false
 namespace Xmss.TargetSum.EUFCMA
 open Xmss.EUFCMA
 
-open Hashing Wots Merkle Verify Keygen Signing Generic.CappedExecution
+open Hashing Wots Merkle Verify Xmss.TargetSum.Keygen Signing Generic.CappedExecution
 
 def HasFreshAcceptedEncoding (parameter : PublicParameter) (state : Generic.CappedExecution.SourceTracedState) : Prop :=
   ∃ forgery : Generic.Forgery, ∃ output : Digest,
@@ -79,15 +79,14 @@ theorem hasFreshAcceptedEncoding_signing (secretKey : Generic.SecretKey) (reques
 theorem hasFreshAcceptedEncoding_query_le (publicKey : PublicKey) (secretKey : Generic.SecretKey)
     (input : (OracleWorld + Generic.SigningSpec).Domain) (state : Generic.CappedExecution.SourceTracedState)
     (hstate : ¬ HasFreshAcceptedEncoding secretKey.parameter state) :
-    Pr[fun result => HasFreshAcceptedEncoding secretKey.parameter result.2 |
-      (Generic.CappedExecution.sourceDirectTracedMappedAdversaryImpl publicKey secretKey input).run state] ≤
+    Pr{let result ← (Generic.CappedExecution.sourceDirectTracedMappedAdversaryImpl publicKey secretKey input).run state}[HasFreshAcceptedEncoding secretKey.parameter result.2] ≤
       if IsDirectEncodingQuery secretKey.parameter input then TargetSum.acceptanceProbability else 0 := by
   classical
   rcases state with ⟨cache, trace⟩
   rcases input with (uniformInput | hashInput) | request
-  · rw [if_neg (by simp [IsDirectEncodingQuery, Generic.CappedEncodingMonitor.IsEncodingHashQuery])]
+  · rw [ite_eq_right (by simp [IsDirectEncodingQuery, Generic.CappedEncodingMonitor.IsEncodingHashQuery])]
     apply le_of_eq
-    apply probEvent_eq_zero
+    apply prEvent_eq_zero_of_forall_mem_support
     intro result hresult hevent
     rw [Generic.CappedExecution.sourceDirectTracedMappedAdversaryImpl, Generic.CappedExecution.actionTracedStateImpl, StateT.run_mk,
       mem_support_bind_iff] at hresult
@@ -105,29 +104,29 @@ theorem hasFreshAcceptedEncoding_query_le (publicKey : PublicKey) (secretKey : G
       simp only [Generic.CappedExecution.sourceDirectTracedMappedAdversaryImpl, Generic.CappedExecution.actionTracedStateImpl, StateT.run_mk,
         bind_pure_comp]
       rfl
-    rw [hrun, probEvent_map]
-    simp only [Function.comp_def, hasFreshAcceptedEncoding_append_hash]
+    rw [hrun, prEvent_map]
+    simp only [hasFreshAcceptedEncoding_append_hash]
     cases hcached : cache hashInput with
     | some output =>
         rw [QueryImpl.withCaching_run_some _ hcached]
-        simp only [probEvent_pure, if_neg hstate]
+        simp only [prEvent_pure, ite_eq_right hstate]
         exact zero_le
     | none =>
-        rw [Generic.randomOracle_run_none_eq_uniformHashOutput _ _ hcached, probEvent_map]
+        rw [Generic.randomOracle_run_none_eq_uniformHashOutput _ _ hcached, prEvent_map]
         by_cases hencoding : (Generic.encodingInputLeafIndex? secretKey.parameter hashInput).isSome
-        · rw [if_pos (by exact hencoding)]
+        · rw [ite_eq_left (by exact hencoding)]
           apply le_trans _ TargetSum.probEvent_validDigest_uniform.le
-          apply probEvent_mono''
+          apply prEvent_mono
           intro output hnew
           exact (hasFreshAcceptedEncoding_cacheQuery _ _ _ _ _ hstate hnew).2
-        · rw [if_neg (by exact hencoding)]
+        · rw [ite_eq_right (by exact hencoding)]
           apply le_of_eq
-          apply probEvent_eq_zero
+          apply prEvent_eq_zero_of_forall_mem_support
           intro output _ hnew
           exact hencoding (hasFreshAcceptedEncoding_cacheQuery _ _ _ _ _ hstate hnew).1
-  · rw [if_neg (by simp [IsDirectEncodingQuery])]
+  · rw [ite_eq_right (by simp [IsDirectEncodingQuery])]
     apply le_of_eq
-    apply probEvent_eq_zero
+    apply prEvent_eq_zero_of_forall_mem_support
     intro result hresult hevent
     rw [Generic.CappedExecution.sourceDirectTracedMappedAdversaryImpl, Generic.CappedExecution.actionTracedStateImpl, StateT.run_mk,
       mem_support_bind_iff] at hresult
@@ -139,12 +138,11 @@ theorem hasFreshAcceptedEncoding_query_le (publicKey : PublicKey) (secretKey : G
 theorem probEvent_freshAccepted_le_expected_directEncoding (publicKey : PublicKey) (secretKey : Generic.SecretKey)
     {α : Type} (computation : OracleComp (OracleWorld + Generic.SigningSpec) α) (state : Generic.CappedExecution.SourceTracedState)
     (hstate : ¬ HasFreshAcceptedEncoding secretKey.parameter state) :
-    Pr[fun result => HasFreshAcceptedEncoding secretKey.parameter result.2 |
-      (simulateQ (Generic.CappedExecution.sourceDirectTracedMappedAdversaryImpl publicKey secretKey) computation).run state] ≤
+    Pr{let result ← (simulateQ (Generic.CappedExecution.sourceDirectTracedMappedAdversaryImpl publicKey secretKey) computation).run state}[HasFreshAcceptedEncoding secretKey.parameter result.2] ≤
       TargetSum.acceptanceProbability * expectedSimulatedQueryCount
         (Generic.CappedExecution.sourceDirectTracedMappedAdversaryImpl publicKey secretKey)
         (IsDirectEncodingQuery secretKey.parameter) computation state := by
-  simpa only [if_neg hstate, zero_add] using
+  simpa only [ite_eq_right hstate, zero_add] using
     probEvent_state_le_initial_add_expectedQueryCount (Generic.CappedExecution.sourceDirectTracedMappedAdversaryImpl publicKey secretKey)
       (IsDirectEncodingQuery secretKey.parameter) (HasFreshAcceptedEncoding secretKey.parameter)
       TargetSum.acceptanceProbability (hasFreshAcceptedEncoding_query_le publicKey secretKey)
@@ -183,8 +181,7 @@ theorem probEvent_freshAccepted_le_direct_budget (publicKey : PublicKey) (secret
     {α : Type} (computation : OracleComp (OracleWorld + Generic.SigningSpec) α) (cache : QueryCache HashSpec)
     (hempty : ∀ leaf payload, cache (Generic.CacheView.encodingInput secretKey.parameter leaf payload) = none)
     (D : ℕ) (hD : computation.IsQueryBoundP Generic.Direct.IsDirectHashQuery D) :
-    Pr[fun result => HasFreshAcceptedEncoding secretKey.parameter result.2 |
-      (simulateQ (Generic.CappedExecution.sourceDirectTracedMappedAdversaryImpl publicKey secretKey) computation).run (cache, [])] ≤
+    Pr{let result ← (simulateQ (Generic.CappedExecution.sourceDirectTracedMappedAdversaryImpl publicKey secretKey) computation).run (cache, [])}[HasFreshAcceptedEncoding secretKey.parameter result.2] ≤
       TargetSum.acceptanceProbability * (D : ℝ≥0∞) := by
   apply (probEvent_freshAccepted_le_expected_directEncoding publicKey secretKey computation (cache, [])
     (no_freshAcceptedEncoding_of_no_encodingInputs _ _ _ hempty)).trans

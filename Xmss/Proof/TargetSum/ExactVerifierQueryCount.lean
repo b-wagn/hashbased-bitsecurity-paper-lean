@@ -9,7 +9,6 @@ set_option linter.constructorNameAsVariable false
 
 open OracleComp OracleSpec
 
-set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 1000
 
 open Xmss.Generic
@@ -43,7 +42,7 @@ theorem authenticationNodeHash (parameter : PublicParameter) (leafIndex : LeafIn
     ExactQueryCount (Generic.Verify.authenticationNodeHash parameter leafIndex level current sibling :
       OracleComp HashSpec Digest) 1 := by
   unfold Generic.Verify.authenticationNodeHash
-  simp only [hlevel, dif_pos]
+  simp only [hlevel, dite_eq_left]
   split <;> exact ExactQueryCount.tweakableHash _ _ _
 
 theorem authenticationRoot (parameter : PublicParameter) (leafIndex : LeafIndex)
@@ -62,6 +61,7 @@ theorem verifyAfterLeaf (publicKey : PublicKey) (leafIndex : LeafIndex)
     ExactQueryCount (Generic.Verify.verifyAfterLeaf publicKey leafIndex signature leaf :
       OracleComp HashSpec Bool) treeHeight := by
   unfold Generic.Verify.verifyAfterLeaf
+  rw [bind_pure_comp]
   exact (authenticationRoot publicKey.parameter leafIndex signature treeHeight le_rfl leaf).map _
 
 end ExactQueryCount

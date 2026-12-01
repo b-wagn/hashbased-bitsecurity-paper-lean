@@ -9,14 +9,12 @@ Charge this loss to signing requests instead of the signer's internal hash calls
 open OracleComp OracleSpec ENNReal
 open scoped Classical
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.TargetSum.EUFCMA.Requests
 open Xmss.EUFCMA
 
-open Hashing Wots Merkle Verify Keygen Signing CappedExecution Deciding
+open Hashing Wots Merkle Verify Xmss.TargetSum.Keygen Xmss.Generic.Keygen Xmss.TargetSum.Signing Xmss.Generic.Signing CappedExecution Deciding
 
 theorem sourcePrefixFinish_encoding_requires_request (adversary : Adversary)
     (key : CappedExecution.ProgrammedGlobalChainKeygenView)
@@ -43,17 +41,16 @@ theorem sourcePrefixFinish_fresh_encoding_probability_le_request (adversary : Ad
     (prefixResult : Forgery × CappedExecution.SourceExactTracedState)
     (hprefix : prefixResult ∈ support (Deciding.sourcePrefixExecution adversary key))
     (hfresh : SourcePrefixForgedEncodingFresh (key, prefixResult)) :
-    Pr[fun result => SourceWinningEncodingEvent (key, result) | Deciding.sourcePrefixFinish key prefixResult] ≤
+    Pr{let result ← Deciding.sourcePrefixFinish key prefixResult}[SourceWinningEncodingEvent (key, result)] ≤
       if 0 < prefixResult.2.2.toSigningLog.length
         then ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹ else 0 := by
   by_cases hactive : 0 < prefixResult.2.2.toSigningLog.length
-  · rw [if_pos hactive]
+  · rw [ite_eq_left hactive]
     apply (sourcePrefixFinish_fresh_encoding_probability_le adversary key hkey prefixResult hprefix hfresh).trans
     split_ifs <;> simp
-  · rw [if_neg hactive]
+  · rw [ite_eq_right hactive]
     apply le_of_eq
-    apply probEvent_eq_zero
-    intro result hresult hevent
+    refine prEvent_eq_zero_of_forall_mem_support _ _ fun result hresult hevent => ?_
     exact hactive (sourcePrefixFinish_encoding_requires_request adversary key prefixResult hprefix result hresult hevent)
 
 theorem freshSourceEncodingProbability_le_requests (adversary : Adversary) :
@@ -61,27 +58,27 @@ theorem freshSourceEncodingProbability_le_requests (adversary : Adversary) :
       expectedSigningRequests adversary / ((2 ^ digestBits : ℕ) : ℝ≥0∞) := by
   let rate := ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹
   unfold freshSourceEncodingProbability
-  rw [probEvent_bind_eq_tsum]
+  rw [OracleComp.prEvent_bind_eq_tsum]
   calc
-    _ ≤ ∑' pair, Pr[= pair | Deciding.sourcePrefixProgram adversary] *
+    _ ≤ ∑' pair, Pr{let x ← Deciding.sourcePrefixProgram adversary}[x = pair] *
         (if 0 < pair.2.2.2.toSigningLog.length then rate else 0) := by
-      apply ENNReal.tsum_le_tsum
+      apply tsum_le_tsum
       intro pair
+      beta_reduce
       by_cases hpair : pair ∈ support (Deciding.sourcePrefixProgram adversary)
       · apply mul_le_mul' le_rfl
-        simp only [bind_pure_comp, probEvent_map, Function.comp_def]
+        simp only [bind_pure_comp, prEvent_map]
         by_cases hfresh : SourcePrefixForgedEncodingFresh pair
         · simp only [hfresh, true_and]
           unfold Deciding.sourcePrefixProgram at hpair
           simp only [mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hpair
           obtain ⟨key, hkey, prefixResult, hprefix, rfl⟩ := hpair
           exact sourcePrefixFinish_fresh_encoding_probability_le_request adversary key hkey prefixResult hprefix hfresh
-        · simp only [hfresh, false_and, probEvent_False]
+        · simp only [hfresh, false_and, prEvent_false]
           exact zero_le
-      · rw [probOutput_eq_zero_of_not_mem_support hpair, zero_mul, zero_mul]
-    _ = Pr[fun result => 0 < result.2.2.2.toSigningLog.length |
-        Deciding.sourcePrefixProgram adversary] * rate := by
-      rw [probEvent_eq_tsum_ite, ← ENNReal.tsum_mul_right]
+      · rw [prEvent_eq_zero_of_not_mem_support _ hpair, zero_mul, zero_mul]
+    _ = Pr{let result ← Deciding.sourcePrefixProgram adversary}[0 < result.2.2.2.toSigningLog.length] * rate := by
+      rw [OracleComp.prEvent_eq_tsum_ite, ← ENNReal.tsum_mul_right]
       apply tsum_congr
       intro pair
       split_ifs <;> simp only [mul_zero, zero_mul]

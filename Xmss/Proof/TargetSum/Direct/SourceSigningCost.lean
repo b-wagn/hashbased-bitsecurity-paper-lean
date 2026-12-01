@@ -46,7 +46,7 @@ theorem precomputedCappedSign_count_positive (secretKey : Generic.SecretKey)
 
 namespace CappedExecution
 
-open Seeded
+open Xmss.TargetSum.Seeded Xmss.Generic.Seeded
 
 theorem countedSourceImpl_signing_charge_growth (secretKey : Generic.SecretKey) (request : SignRequest)
     (state : CountedSourceState) (result : Option Generic.Signature × CountedSourceState)

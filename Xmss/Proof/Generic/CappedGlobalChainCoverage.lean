@@ -83,7 +83,7 @@ noncomputable def globalMonitoredBaseMappedAdversaryImpl
     (right : ProgrammedGlobalChainKeygenView ×
       (GlobalChainValueIndex → Digest)) :
     QueryImpl (OracleWorld + SigningSpec)
-      (StateT GlobalMonitoredCausalState ProbComp) := fun input =>
+      (StateT GlobalMonitoredCausalState ProbComp) := ⟨fun input =>
   match input with
   | .inl (.inl n) =>
       monitorGlobalCausalTrace fun causalState =>
@@ -98,7 +98,7 @@ noncomputable def globalMonitoredBaseMappedAdversaryImpl
       monitorGlobalCausalTrace fun causalState =>
         (simulateQ (RevealProbeOracleSimulation.eagerTraceImpl right.2)
           (globalFilteredCausalSigningQuery right.1 request
-            causalState)).run
+            causalState)).run⟩
 
 noncomputable def globalMonitoredMappedAdversaryImpl
     (right : ProgrammedGlobalChainKeygenView ×
@@ -322,8 +322,7 @@ theorem GlobalCausalRevealsCovered.revealResultState
 noncomputable def GlobalReturnedChainValueCovered
     (cache : QueryCache HashSpec) (secretKey : SecretKey)
     (log : QueryLog SigningSpec) : Set GlobalChainValueIndex :=
-  fun index =>
-    index.2 ∈ ReturnedChainValueCovered cache secretKey log index.1
+  {index | index.2 ∈ ReturnedChainValueCovered cache secretKey log index.1}
 
 theorem globalReturnedChainValueCovered_forwardClosed
     (cache : QueryCache HashSpec) (secretKey : SecretKey)
@@ -421,7 +420,7 @@ theorem globalFilteredCausalUncachedHashPlan_reveal_has_predecessor
           · subst target
             by_cases hnext : predecessor.2.2.val + 1 < chainLength
             · simp only [globalFilteredCausalUncachedAttackerHashPlan,
-                hrevealed, dif_pos hnext] at hplan
+                hrevealed, dite_eq_left hnext] at hplan
               have hindex :
                   (predecessor.1, predecessor.2.1,
                     ⟨predecessor.2.2.val + 1, hnext⟩) = index :=
@@ -429,10 +428,10 @@ theorem globalFilteredCausalUncachedHashPlan_reveal_has_predecessor
               subst index
               exact ⟨predecessor, value, hrevealed, rfl, rfl, rfl⟩
             · simp only [globalFilteredCausalUncachedAttackerHashPlan,
-                hrevealed, dif_neg hnext] at hplan
+                hrevealed, dite_eq_right hnext] at hplan
               cases hplan
           · simp only [globalFilteredCausalUncachedAttackerHashPlan,
-              hrevealed, if_neg htarget] at hplan
+              hrevealed, ite_eq_right htarget] at hplan
             cases hplan
 
 theorem globalFilteredCausalAttackerHashPlan_reveal_has_predecessor
@@ -615,14 +614,16 @@ theorem simulate_eagerTrace_globalFilteredCausalSigningAttempt_support_covered_o
   simp only [List.nil_append] at hresult
   cases hdecode : Code.decodeDigest encoded.1 with
   | none =>
-      simp only [hdecode, simulateQ_pure, WriterT.run_pure] at hresult
+      simp only [hdecode, simulateQ_pure, WriterT.run_pure, map_pure, support_pure,
+        Set.mem_singleton_iff] at hresult
       subst result
       exact ⟨hcovered.setCache encoded.2,
         by simp [GlobalCausalTraceRevealsCovered]⟩
   | some encoding =>
       rw [hdecode, simulateQ_bind, WriterT.run_bind',
         simulate_eagerTrace_revealGlobalSignatureChains] at hresult
-      simp only [pure_bind, simulateQ_pure, WriterT.run_pure] at hresult
+      simp only [pure_bind, simulateQ_pure, WriterT.run_pure, map_pure, support_pure,
+        Set.mem_singleton_iff] at hresult
       subst result
       let initialSignature := CacheReplay.signWithEncoding
         keyView.cache keyView.secretKey request.epoch randomness encoding
@@ -922,7 +923,7 @@ theorem globalMonitoredBaseMappedAdversaryImpl_support_covered_of_final_if_hash
       ((globalMonitoredBaseMappedAdversaryImpl right input).run state)) :
     GlobalMonitoredCausalStateCovered covered result.2 := by
   rcases input with (n | hashInput) | request
-  · unfold globalMonitoredBaseMappedAdversaryImpl at hresult
+  · rw [globalMonitoredBaseMappedAdversaryImpl, QueryImpl.mk_apply] at hresult
     apply monitorGlobalCausalTrace_support_covered _ state covered
       hcovered result hresult
     intro raw hraw
@@ -932,7 +933,7 @@ theorem globalMonitoredBaseMappedAdversaryImpl_support_covered_of_final_if_hash
     constructor
     · simpa [hstate.1] using hcovered.1
     · simp [hstate.2, GlobalCausalTraceRevealsCovered]
-  · unfold globalMonitoredBaseMappedAdversaryImpl at hresult
+  · rw [globalMonitoredBaseMappedAdversaryImpl, QueryImpl.mk_apply] at hresult
     apply monitorGlobalCausalTrace_support_covered _ state covered
       hcovered result hresult
     intro raw hraw
@@ -1236,7 +1237,7 @@ theorem globalRunObserved_eq_true_of_probe_mem_of_no_reveal
           | none =>
               by_cases hearly : table candidate ∈ state.pending candidate
               · simp [hearly]
-              · rw [if_neg hearly]
+              · rw [ite_eq_right hearly]
                 apply ih (state.install candidate (table candidate))
                 · simpa [AdaptiveRevealMonitor.State.install,
                     Function.update_of_ne (Ne.symm hne)] using hhidden

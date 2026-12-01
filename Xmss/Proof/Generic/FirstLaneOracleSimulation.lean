@@ -44,7 +44,7 @@ def revealQuery (index : Index) : OracleComp (World Index) Digest :=
   liftM ((World Index).query (.reveal index))
 
 def uniformForwardImpl : QueryImpl unifSpec (OracleComp (World Index)) :=
-  fun n => uniformQuery n
+  ⟨fun n => uniformQuery n⟩
 
 def liftProbComp (computation : ProbComp α) : OracleComp (World Index) α :=
   simulateQ uniformForwardImpl computation
@@ -72,7 +72,7 @@ noncomputable instance : DecidablePred (IsSpecialQuery (Index := Index)) :=
 noncomputable instance : DecidablePred (IsHazardQuery (Index := Index)) :=
   Classical.decPred _
 
-noncomputable instance : IsUniformSpec (World Index) :=
-  IsUniformSpec.ofFintypeInhabited _
+noncomputable instance : UniformAnswerMeasure (World Index) :=
+  UniformAnswerMeasure.ofFiniteNonempty _
 
 end Xmss.Generic.FirstLaneOracleSimulation

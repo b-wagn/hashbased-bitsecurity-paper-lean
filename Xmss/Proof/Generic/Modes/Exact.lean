@@ -50,10 +50,10 @@ theorem exactStatement_of_basis
     (ha127 : ¬(SUFCMA.notion Unforgeability.CountingMode.everything).HasClassicalSecurityBits xmss (127 + 1)) : (∀ mode : Unforgeability.CountingMode, (SUFCMA.notion mode).HasExactClassicalSecurityBits xmss (if mode.keygen || mode.signer || mode.verifier then 127 else 122)) := by
   intro mode
   by_cases h : (mode.keygen || mode.signer || mode.verifier) = true
-  · rw [if_pos h]
+  · rw [ite_eq_left h]
     exact ⟨secure_127_of_minimal_modes hk hs hv mode h,
       not_hasClassicalSecurityBits_of_le (le_everything mode) xmss 128 ha127⟩
-  · rw [if_neg h]
+  · rw [ite_eq_right h]
     have hnone : mode.keygen = false ∧ mode.signer = false ∧ mode.verifier = false := by
       simpa only [Bool.or_eq_true, not_or, Bool.not_eq_true, and_assoc] using h
     exact ⟨hasClassicalSecurityBits_of_le (direct_le mode) xmss 122 hd,

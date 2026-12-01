@@ -304,7 +304,7 @@ theorem authenticationRoot_query_cached_as_in_largerCache
                 Hashing.nodePayload (Verify.signaturePath signature levels) current
               else Hashing.nodePayload current
                 (Verify.signaturePath signature levels))) = some output
-          rw [if_pos hbit]
+          rw [ite_eq_left hbit]
           exact hcached
         · have hbitFalse : leafIndex.val.testBit levels = false :=
             Bool.eq_false_of_not_eq_true hbit
@@ -323,7 +323,7 @@ theorem authenticationRoot_query_cached_as_in_largerCache
                 Hashing.nodePayload (Verify.signaturePath signature levels) current
               else Hashing.nodePayload current
                 (Verify.signaturePath signature levels))) = some output
-          rw [if_neg hbit]
+          rw [ite_eq_right hbit]
           exact hcached
       · have htargetLt : target.val < levels := by omega
         obtain ⟨output, hcached⟩ := ih htargetLt (Nat.le_of_succ_le hlevels)

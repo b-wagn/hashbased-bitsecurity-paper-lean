@@ -4,7 +4,6 @@ import Xmss.Proof.Generic.CappedEncodingRejection
 
 open OracleComp ENNReal
 
-set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 1000
 
 namespace Xmss.Generic.Code
@@ -16,10 +15,10 @@ noncomputable def acceptanceProbability : ℝ≥0∞ :=
   (validDigests.card : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞)
 
 theorem probEvent_validDigest_uniform :
-    Pr[ValidDigest | $ᵗ Digest] = acceptanceProbability := by
-  rw [probEvent_uniformSample]
+    Pr{let x ← $ᵗ Digest}[ValidDigest x] = acceptanceProbability := by
+  rw [SampleableType.prEvent_uniformSample]
   change (validDigests.card : ℝ≥0∞) / Fintype.card Digest = _
-  rw [card_bitVec]
+  rw [Fintype.card_bitVec]
   rfl
 
 theorem acceptanceProbability_ne_top : acceptanceProbability ≠ ⊤ := by

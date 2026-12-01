@@ -1,6 +1,6 @@
 import «SLH-DSA-SHAKE-128s».Proof.ChargedProbe
-import «SLH-DSA-SHAKE-128s».Proof.LazyBridge
 import «SLH-DSA-SHAKE-128s».Proof.AddressBounds
+import VCVio.EvalDist.Monad.UniformTable
 
 /-!
 # A cell a run cannot read may be drawn after it
@@ -8,7 +8,7 @@ import «SLH-DSA-SHAKE-128s».Proof.AddressBounds
 `evalDist_redraw_coordinate` says that if altering one coordinate of the cell table leaves a
 run's law alone, then the joint law of the run's result and that coordinate is the law of the
 result together with an *independently* drawn cell: the coordinate may be redrawn.
-`evalDist_uniformSample_bind_update` is what makes it short: a uniform table is a uniform table
+`evalDist_bind_bind_update_map` is what makes it short: a uniform table is a uniform table
 with one coordinate overwritten by a fresh uniform value, so the overwriting value can be
 substituted for the coordinate everywhere and then commuted past the run.
 
@@ -19,8 +19,6 @@ signature reads only the cells it discloses.
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
-
 namespace SlhDsaSecurity.RedrawCell
 
 open CanonicalGraph SensitiveQuery
@@ -30,71 +28,77 @@ theorem evalDist_redraw_coordinate {γ Aux : Type} (index : CanonicalGraph.Node)
     (auxiliary : ProbComp Aux) (run : Cells → Aux → ProbComp γ)
     (hcongr : ∀ (cells other : Cells) (aux : Aux),
       (∀ node, node ≠ index → cells node = other node) →
-        𝒟[run cells aux] = 𝒟[run other aux]) :
-    𝒟[do
+        run cells aux =ᵈ run other aux) :
+    (do
         let cells ← ($ᵗ Cells : ProbComp Cells)
         let aux ← auxiliary
         let result ← run cells aux
-        pure (result, cells index)] =
-      𝒟[do
+        pure (result, cells index) : ProbComp (γ × Cell)) =ᵈ
+      (do
         let cells ← ($ᵗ Cells : ProbComp Cells)
         let aux ← auxiliary
         let result ← run cells aux
         let cell ← ($ᵗ Cell : ProbComp Cell)
-        pure (result, cell)] := by
+        pure (result, cell) : ProbComp (γ × Cell)) := by
   classical
-  have hupdate := evalDist_uniformSample_bind_update
-    (D := CanonicalGraph.Node) (R := Cell) index
-  calc 𝒟[do
+  have hupdate : (do
+      let cell ← ($ᵗ Cell : ProbComp Cell)
+      let cells ← ($ᵗ Cells : ProbComp Cells)
+      pure (Function.update cells index cell) : ProbComp Cells) =ᵈ ($ᵗ Cells : ProbComp Cells) := by
+    let _ : MeasurableSpace Cell := ⊤
+    exact EvalDistEq.of_evalDist_eq (by
+      simpa only [id, bind_pure] using evalDist_bind_bind_update_map ($ᵗ Cell) ($ᵗ Cells)
+        SampleableType.evalDist_uniformSample SampleableType.evalDist_uniformSample index id)
+  calc (do
         let cells ← ($ᵗ Cells : ProbComp Cells)
         let aux ← auxiliary
         let result ← run cells aux
-        pure (result, cells index)]
-      = 𝒟[(do
+        pure (result, cells index) : ProbComp (γ × Cell))
+      =ᵈ ((do
             let cell ← ($ᵗ Cell : ProbComp Cell)
             let cells ← ($ᵗ Cells : ProbComp Cells)
             pure (Function.update cells index cell)) >>= fun cells => do
           let aux ← auxiliary
           let result ← run cells aux
-          pure (result, cells index)] :=
-        (LazyBridge.evalDist_bind_congr_right hupdate _).symm
-    _ = 𝒟[do
+          pure (result, cells index) : ProbComp (γ × Cell)) :=
+        (hupdate.bind_left _).symm
+    _ = (do
           let cell ← ($ᵗ Cell : ProbComp Cell)
           let cells ← ($ᵗ Cells : ProbComp Cells)
           let aux ← auxiliary
           let result ← run (Function.update cells index cell) aux
-          pure (result, cell)] := by
+          pure (result, cell) : ProbComp (γ × Cell)) := by
         simp only [bind_assoc, pure_bind, Function.update_self]
-    _ = 𝒟[do
+    _ =ᵈ (do
           let cell ← ($ᵗ Cell : ProbComp Cell)
           let cells ← ($ᵗ Cells : ProbComp Cells)
           let aux ← auxiliary
           let result ← run cells aux
-          pure (result, cell)] := by
-        refine OracleComp.DeferredSampling.evalDist_bind_congr_left _ _ _ fun cell => ?_
-        refine OracleComp.DeferredSampling.evalDist_bind_congr_left _ _ _ fun cells => ?_
-        refine OracleComp.DeferredSampling.evalDist_bind_congr_left _ _ _ fun aux => ?_
-        refine LazyBridge.evalDist_bind_congr_right ?_ _
+          pure (result, cell) : ProbComp (γ × Cell)) := by
+        refine EvalDistEq.bind_right _ fun cell => ?_
+        refine EvalDistEq.bind_right _ fun cells => ?_
+        refine EvalDistEq.bind_right _ fun aux => ?_
+        refine EvalDistEq.bind_left ?_ _
         exact hcongr _ _ aux fun node hnode => Function.update_of_ne hnode _ _
-    _ = 𝒟[do
+    _ =ᵈ (do
           let cells ← ($ᵗ Cells : ProbComp Cells)
           let cell ← ($ᵗ Cell : ProbComp Cell)
           let aux ← auxiliary
           let result ← run cells aux
-          pure (result, cell)] :=
-        OracleComp.DeferredSampling.evalDist_bind_comm _ _ _
-    _ = 𝒟[do
+          pure (result, cell) : ProbComp (γ × Cell)) :=
+        OracleComp.EvalDistEq.bind_bind_swap _ _ _
+    _ =ᵈ (do
           let cells ← ($ᵗ Cells : ProbComp Cells)
           let aux ← auxiliary
           let cell ← ($ᵗ Cell : ProbComp Cell)
           let result ← run cells aux
-          pure (result, cell)] := by
-        refine OracleComp.DeferredSampling.evalDist_bind_congr_left _ _ _ fun cells => ?_
-        exact OracleComp.DeferredSampling.evalDist_bind_comm _ _ _
-    _ = _ := by
-        refine OracleComp.DeferredSampling.evalDist_bind_congr_left _ _ _ fun cells => ?_
-        refine OracleComp.DeferredSampling.evalDist_bind_congr_left _ _ _ fun aux => ?_
-        exact OracleComp.DeferredSampling.evalDist_bind_comm _ _ _
+          pure (result, cell) : ProbComp (γ × Cell)) := by
+        refine EvalDistEq.bind_right _ fun cells => ?_
+        exact OracleComp.EvalDistEq.bind_bind_swap _ _ _
+    _ =ᵈ _ := by
+        refine EvalDistEq.bind_right _ fun cells => ?_
+        refine EvalDistEq.bind_right _ fun aux => ?_
+        exact OracleComp.EvalDistEq.bind_bind_swap _ _ _
 
 open ChargedProbe
 
@@ -145,16 +149,19 @@ theorem splitTable_fullOutput (table : Cells × Padding) :
 /-- The programmed entries, with whatever the handler has drawn beside them. -/
 noncomputable def unionCache (publicSeed : Digest) (table : Cells × Padding)
     (cache : QueryCache HashSpec) : QueryCache HashSpec :=
-  fun input =>
+  ⟨fun input =>
     match openCache publicSeed (fun _ => True) table input with
     | some answer => some answer
-    | none => cache input
+    | none => cache input⟩
 
 theorem unionCache_of_open (publicSeed : Digest) (table : Cells × Padding)
     (cache : QueryCache HashSpec) (input : Bytes) (answer : HashOutput)
     (hopen : openCache publicSeed (fun _ => True) table input = some answer) :
     unionCache publicSeed table cache input = some answer := by
-  rw [unionCache, hopen]
+  change (match openCache publicSeed (fun _ => True) table input with
+    | some answer => some answer
+    | none => cache input) = some answer
+  rw [hopen]
 
 /-- **The cells the union cache computes are the table's own.** The programmed entries answer
 every canonical input, so replaying the graph through this cache returns the cells it was

@@ -38,8 +38,6 @@ state where cell `i` is unavailable, the entries this handler may serve do not m
 
 open OracleComp OracleSpec
 
-set_option backward.isDefEq.respectTransparency false
-
 namespace SlhDsaSecurity.OpenCache
 
 open CanonicalGraph CanonicalGraph.Programming
@@ -156,7 +154,7 @@ open scoped Classical in
 read, which is answered from the table. -/
 noncomputable def lazyProgram (availableAt : HandlerCarrier.State → Node → Prop)
     (table : Cells × Padding) : QueryImpl OracleWorld (StateT HandlerState ProbComp) :=
-  fun queried state =>
+  ⟨fun queried state =>
     match queried with
     | Sum.inl coin => do
         let value ← ($ᵗ (OracleWorld.Range (Sum.inl coin)) : ProbComp _)
@@ -171,6 +169,6 @@ noncomputable def lazyProgram (availableAt : HandlerCarrier.State → Node → P
               | none =>
                 (fun answer => (answer, HandlerCarrier.cacheAnswer state.1 input answer)) <$>
                   ($ᵗ HashOutput : ProbComp HashOutput))
-        pure (step.1, (step.2, state.2.1 ++ [(input, state.1)], state.2.2 + 1))
+        pure (step.1, (step.2, state.2.1 ++ [(input, state.1)], state.2.2 + 1))⟩
 
 end SlhDsaSecurity.OpenCache

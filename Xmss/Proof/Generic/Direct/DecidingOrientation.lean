@@ -18,7 +18,7 @@ namespace Xmss.Generic.Deciding
 
 variable [Code]
 
-open Hashing Wots Merkle Verify Keygen Signing
+open Xmss.Generic.Hashing Xmss.Generic.Wots Xmss.Generic.Merkle Xmss.Generic.Verify Xmss.Generic.Keygen Xmss.Generic.Signing
 
 /-! ### The two phases after key generation -/
 
@@ -207,10 +207,10 @@ theorem returned_of_returnedAt (log : QueryLog SigningSpec) (leafIndex : LeafInd
   | some entrySignature =>
       simp only [hsig] at hentry
       by_cases hepoch : entry.1.epoch = leafIndex
-      · rw [if_pos hepoch] at hentry
+      · rw [ite_eq_left hepoch] at hentry
         cases hentry
         exact ⟨⟨entry, hmem, rfl, hsig⟩, hepoch⟩
-      · rw [if_neg hepoch] at hentry
+      · rw [ite_eq_right hepoch] at hentry
         cases hentry
 
 end Xmss.Generic.Deciding

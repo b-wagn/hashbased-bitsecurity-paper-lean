@@ -36,7 +36,7 @@ open Security CanonicalGraph ShareGame
 open scoped Classical in
 /-- **The blind game's step, flag dropped.** -/
 noncomputable def blindStep (setup : Setup) : QueryImpl ShareSpec (StateT St ProbComp) :=
-  fun queried state => match queried with
+  ⟨fun queried state => match queried with
     | Sum.inl (Sum.inl (Sum.inl (Sum.inl coin))) => do
         let value ← ($ᵗ (OracleWorld.Range (Sum.inl coin)) : ProbComp _)
         pure (value, state)
@@ -66,7 +66,7 @@ noncomputable def blindStep (setup : Setup) : QueryImpl ShareSpec (StateT St Pro
     | Sum.inr forgery =>
         pure ((), { state with
           record := state.record ++ (unfiled state.record state.served
-            (claimsOf setup state forgery)).map fun candidate => (candidate, state.served) })
+            (claimsOf setup state forgery)).map fun candidate => (candidate, state.served) })⟩
 
 /-- **Forgetting the flag of the blind handler is its flag-free step**, from a lowered flag. -/
 theorem map_handler_run (setup : Setup) (queried : ShareSpec.Domain) (state : St) :
@@ -96,8 +96,8 @@ step from a lowered flag, the flag kept up once it is up. It parts from `handler
 claims made with the flag already up, so the flag has the same law in both
 (`probEvent_filing_eq`), and with the flag forgotten it is `blindStep` from every state. -/
 noncomputable def filing (setup : Setup) : QueryImpl ShareSpec (StateT (St × Bool) ProbComp) :=
-  fun queried state => (fun z => (z.1, (z.2.1, state.2 || z.2.2))) <$>
-    ((handler false setup) queried).run (state.1, false)
+  ⟨fun queried state => (fun z => (z.1, (z.2.1, state.2 || z.2.2))) <$>
+    ((handler false setup) queried).run (state.1, false)⟩
 
 theorem filing_run (setup : Setup) (queried : ShareSpec.Domain) (state : St × Bool) :
     ((filing setup) queried).run state = (fun z => (z.1, (z.2.1, state.2 || z.2.2))) <$>
@@ -160,15 +160,16 @@ theorem filing_mono (setup : Setup) (queried : ShareSpec.Domain) (state : St × 
 /-- **The flag has the same law in the blind game and its filing form.** -/
 theorem probEvent_filing_eq (setup : Setup) {α : Type} (computation : OracleComp ShareSpec α)
     (start : St) :
-    Pr[fun z : α × St × Bool => z.2.2 = true |
-        (simulateQ (filing setup) computation).run (start, false)] =
-      Pr[fun z : α × St × Bool => z.2.2 = true |
-        (simulateQ (handler false setup) computation).run (start, false)] :=
-  OracleComp.ProgramLogic.Relational.probEvent_output_bad_eq' _ _
-    (fun queried state answer next => by rw [filing_run_false])
+    Pr{let z ← (simulateQ (filing setup) computation).run (start, false)}[z.2.2 = true] =
+      Pr{let z ← (simulateQ (handler false setup) computation).run (start, false)}[z.2.2 = true] :=
+  OracleComp.ProgramLogic.Relational.prEvent_simulateQ_run_bad_eq _ _ (fun p => p.2 = true)
+    (fun queried state hgood q => by
+      obtain ⟨state, flag⟩ := state
+      obtain rfl : flag = false := by simpa using hgood
+      rw [filing_run_false])
     (fun queried state hbad z hz => filing_mono setup queried state hbad z hz)
     (fun queried state hbad z hz => ShareUntilBad.mono false setup queried state hbad z hz)
-    computation start
+    computation (start, false)
 
 /-- **A raised flag of the filing handler is witnessed by its record.** -/
 theorem filing_witness (setup : Setup) {α : Type} (computation : OracleComp ShareSpec α)
@@ -301,8 +302,8 @@ theorem blindStep_congr (publicSeed : Digest) (index : Node) (cells other : Cell
     (aux : Digest × Padding) (hagree : BlindCharge.AgreeOff index cells other)
     (queried : ShareSpec.Domain) (state : St)
     (hindex : ¬ available (setupOf publicSeed cells aux) state.served index) :
-    𝒟[((blindStep (setupOf publicSeed cells aux)) queried).run state] =
-      𝒟[((blindStep (setupOf publicSeed other aux)) queried).run state] := by
+    ((blindStep (setupOf publicSeed cells aux)) queried).run state =ᵈ
+      ((blindStep (setupOf publicSeed other aux)) queried).run state := by
   classical
   have hnot := not_alwaysAvailable_of_unavailable _ state.served index hindex
   have hpk := pk_congr publicSeed index hnot cells other aux hagree
@@ -311,24 +312,24 @@ theorem blindStep_congr (publicSeed : Digest) (index : Node) (cells other : Cell
         route false (setupOf publicSeed other aux) st input := by
     intro st input hst
     unfold route
-    rw [if_neg Bool.false_ne_true, if_neg Bool.false_ne_true, hst,
+    rw [ite_eq_right Bool.false_ne_true, ite_eq_right Bool.false_ne_true, hst,
       openAt_congr publicSeed index cells other aux hagree state.served hindex]
     rfl
   rcases queried with ((world | request) | ⟨request, drawn⟩) | forgery
   · rcases world with coin | input
     · rfl
-    · show 𝒟[(do
+    · show (do
           let step ← route false (setupOf publicSeed cells aux) state input
-          pure (step.1, { step.2 with record := state.record ++ [(input, state.served)] }))] =
-        𝒟[(do
+          pure (step.1, { step.2 with record := state.record ++ [(input, state.served)] })) =ᵈ
+        (do
           let step ← route false (setupOf publicSeed other aux) state input
-          pure (step.1, { step.2 with record := state.record ++ [(input, state.served)] }))]
+          pure (step.1, { step.2 with record := state.record ++ [(input, state.served)] }))
       rw [hroute state input rfl]
   · cases hframe : request.frame with
     | none => simp [blindStep, StateT.run, hframe]
     | some framed =>
       simp only [blindStep, StateT.run, hframe, hpk]
-      refine CapComp.evalDist_bind_congr_support _ _ _ fun seed hseed => ?_
+      refine OracleComp.EvalDistEq.bind_congr_of_support _ fun seed hseed => ?_
       obtain ⟨hserved, -, -⟩ := ShareFlag.prfAt_mem_support state framed seed hseed
       rw [hroute seed.2 _ hserved]
   · cases drawn with
@@ -346,13 +347,16 @@ theorem blindStep_congr (publicSeed : Digest) (index : Node) (cells other : Cell
           · exact hagree node fun heq => hindex (heq ▸ hnode)
           · simp only [disclosed, Finset.mem_filter, Finset.mem_univ, true_and]
             exact ⟨digest, hserved, rfl, tree, Fin.ext rfl⟩
-        simp only [blindStep, StateT.run, if_pos hserved, hsig]
-      · simp only [blindStep, StateT.run, if_neg hserved]
+        simp only [blindStep, StateT.run, ite_eq_left hserved, hsig]
+        exact EvalDistEq.rfl
+      · simp only [blindStep, StateT.run, ite_eq_right hserved]
+        exact EvalDistEq.rfl
   · have hclaims : claimsOf (setupOf publicSeed cells aux) state forgery =
         claimsOf (setupOf publicSeed other aux) state forgery := by
       unfold claimsOf
       rw [visible_congr publicSeed index cells other aux hagree state hindex, hpk]
       rfl
     simp only [blindStep, StateT.run, hclaims]
+    exact EvalDistEq.rfl
 
 end SlhDsaSecurity.ShareBlindFacts

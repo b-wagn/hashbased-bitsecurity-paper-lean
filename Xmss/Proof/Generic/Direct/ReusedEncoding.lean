@@ -10,7 +10,7 @@ namespace Xmss.Generic.Deciding
 
 variable [Code]
 
-open Hashing Wots Merkle Verify Keygen Signing
+open Xmss.Generic.Hashing Xmss.Generic.Wots Xmss.Generic.Merkle Xmss.Generic.Verify Xmss.Generic.Keygen Xmss.Generic.Signing
 
 /-- Every signature returned at the forgery's epoch used its encoding input. -/
 def ReusesEncodingInput (log : QueryLog SigningSpec) (forgery : Forgery) : Prop :=

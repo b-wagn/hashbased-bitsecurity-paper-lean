@@ -69,24 +69,22 @@ theorem digestCollisionRate_le_one : digestCollisionRate ≤ 1 := by
   norm_num [digestCollisionRate, digestBits]
 
 theorem replayScore_average (target : Digest) :
-    (∑' output, Pr[= output | $ᵗ Digest] * replayScore target output) = replayCollisionRate := by
+    (∑' output, Pr{let x ← $ᵗ Digest}[x = output] * replayScore target output) = replayCollisionRate := by
   classical
   have hindicator (predicate : Digest → Prop) [DecidablePred predicate] (rate : ℝ≥0∞) :
-      (∑' output, Pr[= output | $ᵗ Digest] * (if predicate output then rate else 0)) =
-        Pr[predicate | $ᵗ Digest] * rate := by
-    rw [probEvent_eq_tsum_ite, ← ENNReal.tsum_mul_right]
+      (∑' output, Pr{let x ← $ᵗ Digest}[x = output] * (if predicate output then rate else 0)) =
+        Pr{let x ← $ᵗ Digest}[predicate x] * rate := by
+    rw [OracleComp.prEvent_eq_tsum_ite, ← ENNReal.tsum_mul_right]
     apply tsum_congr
     intro output
     split <;> simp only [*, mul_zero, zero_mul]
-  have hvalid : Pr[fun output : Digest => Code.ValidDigest (output) |
-      $ᵗ Digest] = TargetSum.acceptanceProbability := by
-    change Pr[Code.ValidDigest | $ᵗ Digest] = _
+  have hvalid : Pr{let output ← $ᵗ Digest}[Code.ValidDigest (output)] = TargetSum.acceptanceProbability := by
     exact TargetSum.probEvent_validDigest_uniform
-  have heq : Pr[fun output : Digest => output = target | $ᵗ Digest] =
+  have heq : Pr{let output ← $ᵗ Digest}[output = target] =
       digestCollisionRate := RandomOracle.uniform_eq_probability target
   unfold replayScore
   simp_rw [mul_add]
-  rw [ENNReal.tsum_add, hindicator, hindicator, hvalid, heq]
+  rw [tsum_add, hindicator, hindicator, hvalid, heq]
   rfl
 
 theorem replayScore_le_cached_verification
@@ -98,12 +96,11 @@ theorem replayScore_le_cached_verification
     (hfresh : cache (CacheView.encodingInput keyResult.1.2.parameter leafIndex (message, randomness)) = none)
     (output : Digest) :
     replayScore (digestOfEncoding encoding) output ≤
-      Pr[fun result : Bool × QueryCache HashSpec => result.1 = true |
-        (simulateQ randomOracle (Generic.Verify.verify keyResult.1.1 leafIndex message
+      Pr{let result ← ((simulateQ randomOracle (Generic.Verify.verify keyResult.1.1 leafIndex message
           (CacheReplay.signWithEncoding keyResult.2 keyResult.1.2 leafIndex randomness encoding) :
             OracleComp HashSpec Bool)).run
               (cache.cacheQuery (CacheView.encodingInput keyResult.1.2.parameter leafIndex
-                (message, randomness)) output)] := by
+                (message, randomness)) output))}[result.1 = true] := by
   classical
   let updated := cache.cacheQuery (CacheView.encodingInput keyResult.1.2.parameter leafIndex
     (message, randomness)) output
@@ -119,10 +116,10 @@ theorem replayScore_le_cached_verification
     have hv : Code.ValidDigest (output) := by
       rw [Code.ValidDigest, heq, digestOfEncoding_decode encoding hvalid]
       simp
-    simp only [replayScore, if_pos hv, if_pos heq,
-      add_tsub_cancel_of_le digestCollisionRate_le_one, probEvent_pure, if_true, le_refl]
+    simp only [replayScore, ite_eq_left hv, ite_eq_left heq,
+      add_tsub_cancel_of_le digestCollisionRate_le_one, prEvent_pure, ite_true, le_refl]
   · unfold replayScore
-    rw [if_neg heq, add_zero]
+    rw [ite_eq_right heq, add_zero]
     split
     · rename_i haccepted
       obtain ⟨acceptedEncoding, hdecode⟩ := haccepted
@@ -160,16 +157,16 @@ theorem verify_fresh_replay_probability_ge
     (hroot : RootCache keyResult.1.2.parameter leafIndex keyResult.1.1.root cache)
     (hfresh : cache (CacheView.encodingInput keyResult.1.2.parameter leafIndex (message, randomness)) = none) :
     replayCollisionRate ≤
-      Pr[fun result : Bool × QueryCache HashSpec => result.1 = true |
-        (simulateQ randomOracle (Generic.Verify.verify keyResult.1.1 leafIndex message
+      Pr{let result ← (simulateQ randomOracle (Generic.Verify.verify keyResult.1.1 leafIndex message
           (CacheReplay.signWithEncoding keyResult.2 keyResult.1.2 leafIndex randomness encoding) :
-            OracleComp HashSpec Bool)).run cache] := by
+            OracleComp HashSpec Bool)).run cache}[result.1 = true] := by
   have hparameter := Deciding.keygen_publicKey_parameter_eq keyResult hkey
   rw [verify_fresh_run _ _ _ _ _ (by change cache (CacheView.encodingInput keyResult.1.1.parameter
-    leafIndex (message, randomness)) = none; rwa [hparameter]), probEvent_bind_eq_tsum,
+    leafIndex (message, randomness)) = none; rwa [hparameter]), OracleComp.prEvent_bind_eq_tsum,
     ← replayScore_average (digestOfEncoding encoding)]
-  apply ENNReal.tsum_le_tsum
+  apply tsum_le_tsum
   intro output
+  beta_reduce
   apply mul_le_mul' le_rfl
   rw [hparameter]
   exact replayScore_le_cached_verification keyResult hkey leafIndex message encoding hvalid randomness

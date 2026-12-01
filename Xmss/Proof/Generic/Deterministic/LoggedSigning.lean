@@ -9,14 +9,14 @@ variable [Code]
 
 open DeterministicSigning
 
-set_option backward.isDefEq.respectTransparency false
-
 variable {Request Answer : Type} [DecidableEq Request]
 
 def loggedRun {α : Type} (sign : Request → OracleComp OracleWorld Answer)
     (computation : OracleComp (OracleWorld + (Request →ₒ Answer)) α) :
     OracleComp OracleWorld (α × QueryLog (Request →ₒ Answer)) :=
-  (simulateQ ((fun input => liftM (liftM (OracleWorld.query input) : OracleComp OracleWorld _)) + QueryImpl.withLogging sign) computation).run
+  (simulateQ ((⟨fun input => liftM (liftM (OracleWorld.query input) : OracleComp OracleWorld _)⟩ :
+      QueryImpl OracleWorld (WriterT (QueryLog (Request →ₒ Answer)) (OracleComp OracleWorld))) +
+    QueryImpl.withLogging ⟨sign⟩) computation).run
 
 omit [DecidableEq Request] in
 omit [Code] in

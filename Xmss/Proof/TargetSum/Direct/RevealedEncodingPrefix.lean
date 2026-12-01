@@ -13,7 +13,7 @@ attribute [local irreducible] Xmss.TargetSum.decodeDigest
 
 namespace Xmss.TargetSum.Deciding
 
-open Hashing Wots Merkle Verify Keygen Signing CappedExecution Direct FirstLaneOracleSimulation
+open Hashing Wots Merkle Verify Xmss.TargetSum.Keygen Xmss.TargetSum.Signing CappedExecution Direct FirstLaneOracleSimulation
 
 def RevealedEncodingPrefixEvent (key : Generic.CappedExecution.ProgrammedGlobalChainKeygenView)
     (result : Generic.Forgery × Generic.CappedExecution.SourceExactTracedState) (encoding : Encoding) : Prop :=

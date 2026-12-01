@@ -128,10 +128,10 @@ noncomputable def openAt (setup : Setup) (served : List HashOutput) : QueryCache
 /-- The cache the claims are read off: the open table, and then the oracle's entries. The open
 table comes first, as it does in the blind router (`route false`): an input the oracle cached
 while it was closed and that has since opened reads as the table answers it now. -/
-noncomputable def visible (setup : Setup) (state : St) : QueryCache HashSpec := fun input =>
+noncomputable def visible (setup : Setup) (state : St) : QueryCache HashSpec := ⟨fun input =>
   match openAt setup state.served input with
   | some value => some value
-  | none => state.cache input
+  | none => state.cache input⟩
 
 /-! ## Answering a hash query -/
 
@@ -191,14 +191,14 @@ def worldQuery (queried : OracleWorld.Domain) : ShareSpec.Domain :=
 
 /-- **A signing request, split.** -/
 noncomputable def splitter : QueryImpl (OracleWorld + SigningSpec) (OracleComp ShareSpec) :=
-  fun queried => match queried with
+  ⟨fun queried => match queried with
     | Sum.inl world => (query (spec := ShareSpec) (worldQuery world) :
         OracleComp ShareSpec (OracleWorld.Range world))
     | Sum.inr request => do
         let drawn ← (query (spec := ShareSpec) (Sum.inl (Sum.inl (Sum.inr request))) :
           OracleComp ShareSpec (Option (Digest × HashOutput)))
         (query (spec := ShareSpec) (Sum.inl (Sum.inr (request, drawn))) :
-          OracleComp ShareSpec (Option Bytes))
+          OracleComp ShareSpec (Option Bytes))⟩
 
 /-- The weight the cap counts: one per hash call, one per framed signing request. -/
 def weight : (OracleWorld + SigningSpec).Domain → Nat
@@ -211,8 +211,9 @@ def fallbackForgery : Forgery := { message := { context := [], message := [] }, 
 
 /-- The verifier, as world queries of the game. -/
 noncomputable def verifyShare (pk : PublicKey) (forgery : Forgery) : OracleComp ShareSpec Bool :=
-  simulateQ (fun world => (query (spec := ShareSpec) (worldQuery world) :
-      OracleComp ShareSpec (OracleWorld.Range world)))
+  simulateQ (⟨fun world => (query (spec := ShareSpec) (worldQuery world) :
+      OracleComp ShareSpec (OracleWorld.Range world))⟩ :
+      QueryImpl OracleWorld (OracleComp ShareSpec))
     (Scheme.verify (m := OracleComp OracleWorld) pk forgery.message forgery.signature)
 
 /-- **The computation both games run.** -/
@@ -251,7 +252,7 @@ open scoped Classical in
 /-- **The handler**, lenient or blind, with the sticky flag beside its state. -/
 noncomputable def handler (lenient : Bool) (setup : Setup) :
     QueryImpl ShareSpec (StateT (St × Bool) ProbComp) :=
-  fun queried state => match queried with
+  ⟨fun queried state => match queried with
     | Sum.inl (Sum.inl (Sum.inl (Sum.inl coin))) => do
         let value ← ($ᵗ (OracleWorld.Range (Sum.inl coin)) : ProbComp _)
         pure (value, state)
@@ -288,6 +289,6 @@ noncomputable def handler (lenient : Bool) (setup : Setup) :
             state.1.record ++ (unfiled state.1.record state.1.served candidates).map
               fun candidate => (candidate, state.1.served) },
           state.2 || decide (¬ setup.Good ∨
-            ∃ candidate ∈ candidates, Guess setup state.1.served candidate)))
+            ∃ candidate ∈ candidates, Guess setup state.1.served candidate)))⟩
 
 end SlhDsaSecurity.ShareGame

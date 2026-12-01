@@ -28,16 +28,16 @@ def GoodWalk (walk : ((Digest × Digest × Digest) × Cells) × QueryCache HashS
 
 /-- **Both of the walk's own coincidences, charged together.** -/
 theorem prob_bad_walk :
-    Pr[fun walk => ¬ GoodWalk walk | graphWalk] ≤
+    Pr{let walk ← graphWalk}[¬ GoodWalk walk] ≤
       1 / ((2 ^ 128 : Nat) : ℝ≥0∞) + 1 / ((2 ^ 165 : Nat) : ℝ≥0∞) := by
   classical
-  refine le_trans (probEvent_mono (q := fun walk => walk.1.1.2.1 = walk.1.1.2.2 ∨
+  refine le_trans (prEvent_mono _ _ (fun walk => walk.1.1.2.1 = walk.1.1.2.2 ∨
     HashSeparation.Possible (walk.1.1.2.2, walk.1.2 (.structural WalkDefects.topNode)))
-    fun walk _ hbad => ?_) ?_
+    fun walk hbad => ?_) ?_
   · by_cases hseeds : walk.1.1.2.1 = walk.1.1.2.2
     · exact Or.inl hseeds
     · exact Or.inr (by_contra fun hpossible => hbad ⟨hseeds, hpossible⟩)
-  · exact le_trans (probEvent_or_le _ _ _)
+  · exact le_trans (prEvent_or_le _ _ _)
       (add_le_add WalkDefects.prob_prf_eq_publicSeed_walk WalkDefects.prob_possible_walk)
 
 /-! ## The walk and the game together
@@ -99,7 +99,7 @@ noncomputable def pairedFused {γ : Type}
 /-- **The walk's own coincidences, read at the refined paired run.** -/
 theorem prob_bad_walk_pairedFused {γ : Type}
     (fused : (((Digest × Digest × Digest) × Cells) × QueryCache HashSpec) → ProbComp γ) :
-    Pr[fun pair => ¬ GoodWalk pair.1 | pairedFused fused] ≤
+    Pr{let pair ← pairedFused fused}[¬ GoodWalk pair.1] ≤
       1 / ((2 ^ 128 : Nat) : ℝ≥0∞) + 1 / ((2 ^ 165 : Nat) : ℝ≥0∞) := by
   classical
   refine le_trans (WalkDefects.probEvent_bind_pair_split_le graphWalk fused

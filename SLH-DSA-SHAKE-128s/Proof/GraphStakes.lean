@@ -97,7 +97,7 @@ theorem locate_inputOf (node : SensitiveNode) (cell : Cell) :
   classical
   have hsome : ∃ other : SensitiveNode, ∃ value : Cell,
       inputOf publicSeed other value = inputOf publicSeed node cell := ⟨node, cell, rfl⟩
-  rw [locate, dif_pos hsome]
+  rw [locate, dite_eq_left hsome]
   obtain ⟨value, hvalue⟩ := hsome.choose_spec
   exact congrArg some (inputOf_inj publicSeed hvalue).1
 
@@ -288,7 +288,7 @@ chain consults its canonical input at the chain's own partial value. -/
 def forsLeafNode (key : ForsKey) (index : Fin (forsTrees * 2 ^ forsHeight)) : SensitiveNode :=
   ⟨.forsTree key ⟨0, by omega⟩ ⟨index.val, by simp [index.isLt]⟩,
     .structural (.forsPrf key index), by
-      rw [StructuralNode.children, dif_pos rfl]⟩
+      rw [StructuralNode.children, dite_eq_left rfl]⟩
 
 omit [HasQuery HashSpec Id] in
 /-- **A claim at an unavailable cell is a sensitive candidate.** -/

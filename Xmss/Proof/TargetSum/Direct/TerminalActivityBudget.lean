@@ -25,10 +25,10 @@ theorem limitEncodingAction_counter_shape {Index α : Type}
       result.1.2 = (counters.credit direct encoding).addSamples samples := by
   let credited := counters.credit direct encoding
   by_cases hcredit : credited.charge ≤ limit
-  · rw [limitEncodingAction, if_pos hcredit, simulateQ_map, WriterT.run_map, support_map] at hresult
+  · rw [limitEncodingAction, ite_eq_left hcredit, simulateQ_map, WriterT.run_map, support_map] at hresult
     obtain ⟨limited, _hlimited, rfl⟩ := hresult
     exact Or.inr ⟨_, rfl⟩
-  · rw [limitEncodingAction, if_neg hcredit] at hresult
+  · rw [limitEncodingAction, ite_eq_right hcredit] at hresult
     simp only [simulateQ_pure, WriterT.run_pure, support_pure, Set.mem_singleton_iff] at hresult
     subst result
     exact Or.inl rfl
@@ -86,7 +86,7 @@ theorem limitedFirstLaneAction_last_unit_requires_activity
               by_cases hencoding : CappedEncodingMonitor.IsEncodingHashQuery key.secretKey.parameter (.inr hashInput)
               · right
                 simp only [EncodingBudgetCounters.credit, EncodingBudgetCounters.addSamples,
-                  directEncodingActionCost, if_pos hencoding]
+                  directEncodingActionCost, ite_eq_left hencoding]
                 omega
               · left
                 have hroom : counters.charge + 1 < limit := by
@@ -118,10 +118,10 @@ theorem terminalPrunedFirstLanePrefix_last_unit_requires_activity {α : Type}
   | query_bind input next ih =>
       rw [terminalPrunedFirstLanePrefix_query_bind] at hresult
       by_cases hcut : TerminalPrefixCut limit key input state counters
-      · simp only [if_pos hcut, simulateQ_pure, WriterT.run_pure, support_pure, Set.mem_singleton_iff] at hresult
+      · simp only [ite_eq_left hcut, simulateQ_pure, WriterT.run_pure, support_pure, Set.mem_singleton_iff] at hresult
         subst result
         exact hprevious
-      · rw [if_neg hcut, simulateQ_bind, WriterT.run_bind', mem_support_bind_iff] at hresult
+      · rw [ite_eq_right hcut, simulateQ_bind, WriterT.run_bind', mem_support_bind_iff] at hresult
         obtain ⟨head, hhead, htail⟩ := hresult
         rw [support_map] at htail
         obtain ⟨tail, htail, rfl⟩ := htail

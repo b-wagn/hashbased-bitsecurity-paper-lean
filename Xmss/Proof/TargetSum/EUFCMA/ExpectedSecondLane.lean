@@ -8,14 +8,12 @@ query and preserves the complete final execution. -/
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.TargetSum.EUFCMA
 open Xmss.EUFCMA
 
-open Hashing Wots Merkle Verify Keygen Signing Deciding Direct
+open Hashing Wots Merkle Verify Xmss.TargetSum.Keygen Xmss.Generic.Keygen Signing Deciding Direct
 
 theorem expectedEncodingQueries_withForgedEncodingQuery_eq (adversary : Adversary)
     (publicKey : PublicKey) (secretKey : Generic.SecretKey) (cache : QueryCache HashSpec)
@@ -29,15 +27,15 @@ theorem expectedEncodingQueries_withForgedEncodingQuery_eq (adversary : Adversar
   rw [expectedSimulatedQueryCount_bind]
   simp only [expectedSimulatedQueryCount_query_bind, expectedSimulatedQueryCount_pure,
     mul_zero, tsum_zero, add_zero, Direct.IsDirectEncodingQuery, hparameter,
-    encodingInputLeafIndex?_encodingInput, Option.isSome_some, if_true,
-    mul_one, tsum_probOutput_eq_one' (probFailure_of_liftM_PMF _)]
+    encodingInputLeafIndex?_encodingInput, Option.isSome_some, ite_true,
+    mul_one, OracleComp.tsum_prEvent_eq_one]
 
 theorem expectedDirectEncodingQueries_withForgedEncodingQuery (adversary : Adversary) :
     Direct.expectedDirectEncodingQueries (Direct.withForgedEncodingQuery adversary) =
       Direct.expectedDirectEncodingQueries adversary + 1 := by
   unfold Direct.expectedDirectEncodingQueries
   calc
-    _ = ∑' key, Pr[= key | (simulateQ romImpl precomputedScheme.keygen).run ∅] *
+    _ = ∑' key, Pr{let x ← (simulateQ romImpl precomputedScheme.keygen).run ∅}[x = key] *
         (expectedSimulatedQueryCount (cappedUnloggedMappedAdversaryImpl key.1.1 key.1.2)
           (Direct.IsDirectEncodingQuery key.1.2.parameter) (adversary.main key.1.1) key.2 + 1) := by
       apply tsum_congr
@@ -45,14 +43,13 @@ theorem expectedDirectEncodingQueries_withForgedEncodingQuery (adversary : Adver
       by_cases hkey : key ∈ support ((simulateQ romImpl precomputedScheme.keygen).run ∅)
       · rw [expectedEncodingQueries_withForgedEncodingQuery_eq adversary key.1.1 key.1.2 key.2
           (Deciding.keygen_publicKey_parameter_eq key hkey)]
-      · rw [probOutput_eq_zero_of_not_mem_support hkey, zero_mul, zero_mul]
-    _ = _ := by simp only [mul_add, mul_one, ENNReal.tsum_add, tsum_probOutput_eq_one' (probFailure_of_liftM_PMF _)]
+      · rw [prEvent_eq_zero_of_not_mem_support _ hkey, zero_mul, zero_mul]
+    _ = _ := by simp only [mul_add, mul_one, tsum_add, OracleComp.tsum_prEvent_eq_one]
 
 theorem decidingSecondLane_probability_le_expected (adversary : Adversary) :
-    Pr[fun execution : GameOutcome × QueryCache HashSpec => standardWon execution.1 = true ∧
+    Pr{let execution ← detailedGameWithCache precomputedScheme adversary}[standardWon execution.1 = true ∧
         ¬ OutcomeBadEventOccurs execution.2 execution.1 .encoding ∧
-        ¬ Deciding.DecidingChainValueRevealed execution.2 execution.1 |
-      detailedGameWithCache precomputedScheme adversary] ≤
+        ¬ Deciding.DecidingChainValueRevealed execution.2 execution.1] ≤
       Direct.expectedDirectStructuralQueries adversary / ((2 ^ digestBits : ℕ) : ℝ≥0∞) +
         (Direct.expectedDirectEncodingQueries adversary + 1) *
           (TargetSum.acceptanceProbability * ((48 : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞))) := by

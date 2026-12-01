@@ -14,22 +14,22 @@ depend on `hidden`, which is what the no-signature bound uses for the key-genera
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.Checksum.HiddenSibling
 
 /-- The entries of `hidden`, and those of `cache` at the other inputs. -/
 def unionCache (hidden cache : QueryCache HashSpec) : QueryCache HashSpec :=
-  fun input => match hidden input with
+  ⟨fun input => match hidden input with
     | some output => some output
-    | none => cache input
+    | none => cache input⟩
 
 theorem unionCache_empty (hidden : QueryCache HashSpec) :
     unionCache hidden ∅ = hidden := by
-  funext input
-  unfold unionCache
+  ext input : 1
+  change (match hidden input with
+    | some output => some output
+    | none => none) = hidden input
   cases hidden input <;> rfl
 
 theorem unionCache_of_none (hidden cache : QueryCache HashSpec) (input : HashInput)
@@ -40,7 +40,7 @@ theorem unionCache_cacheQuery (hidden cache : QueryCache HashSpec) (input : Hash
     (output : Digest) (hnone : hidden input = none) :
     (unionCache hidden cache).cacheQuery input output =
       unionCache hidden (cache.cacheQuery input output) := by
-  funext candidate
+  ext candidate : 1
   by_cases heq : candidate = input
   · subst candidate
     simp [unionCache, hnone]
@@ -56,14 +56,12 @@ theorem probEvent_run_unionCache_le {α : Type} (computation : OracleComp Oracle
     (hidden cache : QueryCache HashSpec)
     (hdisjoint : ∀ input, hidden input ≠ none → cache input = none)
     (event : α → Prop) :
-    Pr[fun result => event result.1 |
-        (simulateQ romImpl computation).run (unionCache hidden cache)] ≤
-      Pr[fun result => event result.1 ∨ HitsCache hidden result.2 |
-        (simulateQ romImpl computation).run cache] := by
+    Pr{let result ← (simulateQ romImpl computation).run (unionCache hidden cache)}[event result.1] ≤
+      Pr{let result ← (simulateQ romImpl computation).run cache}[event result.1 ∨ HitsCache hidden result.2] := by
   classical
   induction computation using OracleComp.inductionOn generalizing cache with
   | pure value =>
-      simp only [simulateQ_pure, StateT.run_pure, probEvent_pure]
+      simp only [simulateQ_pure, StateT.run_pure, prEvent_pure]
       split_ifs with hleft hright
       · exact le_rfl
       · exact absurd (Or.inl hleft) hright
@@ -78,11 +76,10 @@ theorem probEvent_run_unionCache_le {α : Type} (computation : OracleComp Oracle
             ((unifSpec.query uniformIndex : ProbComp _) >>= fun sampled =>
               (simulateQ romImpl (next sampled)).run start) := by
           intro start
-          simp [StateT.run_bind, romImpl, unifFwdImpl,
-            QueryImpl.liftTarget_apply, HasQuery.toQueryImpl_apply]
-        rw [hrun, hrun, probEvent_bind_eq_tsum, probEvent_bind_eq_tsum]
-        exact ENNReal.tsum_le_tsum fun sampled =>
-          mul_le_mul' le_rfl (ih sampled cache hdisjoint)
+          simp [StateT.run_bind, Generic.romImpl, unifFwdImpl,
+            QueryImpl.liftTarget_apply]
+        rw [hrun, hrun]
+        exact prEvent_bind_mono_of_forall_le _ _ _ _ _ fun sampled => ih sampled cache hdisjoint
       · change Digest → OracleComp OracleWorld α at next
         have hcachedRun : ∀ (start : QueryCache HashSpec) (output : Digest),
             start hashInput = some output →
@@ -119,10 +116,11 @@ theorem probEvent_run_unionCache_le {α : Type} (computation : OracleComp Oracle
         | some hiddenOutput =>
             -- The query hits `hidden`: the run from `cache` records it.
             have hnone : cache hashInput = none := hdisjoint hashInput (by simp [hhidden])
-            refine probEvent_le_one.trans (le_of_eq ?_)
+            refine (prEvent_le_one _).trans (le_of_eq ?_)
             symm
-            rw [hfreshRun cache hnone, probEvent_eq_one_iff]
-            refine ⟨by simp, fun result hresult => Or.inr ?_⟩
+            rw [hfreshRun cache hnone, OracleComp.prEvent_eq_one_iff]
+            intro result hresult
+            refine Or.inr ?_
             rw [mem_support_bind_iff] at hresult
             obtain ⟨output, _, hresult⟩ := hresult
             have hle := xmssRom_cache_le (next output) _ result hresult
@@ -138,8 +136,8 @@ theorem probEvent_run_unionCache_le {α : Type} (computation : OracleComp Oracle
                 exact ih output cache hdisjoint
             | none =>
                 rw [hfreshRun _ (by rw [unionCache_of_none _ _ _ hhidden, hcache]),
-                  hfreshRun _ hcache, probEvent_bind_eq_tsum, probEvent_bind_eq_tsum]
-                refine ENNReal.tsum_le_tsum fun output => mul_le_mul' le_rfl ?_
+                  hfreshRun _ hcache]
+                refine prEvent_bind_mono_of_forall_le _ _ _ _ _ fun output => ?_
                 rw [unionCache_cacheQuery _ _ _ _ hhidden]
                 refine ih output _ fun input hinput => ?_
                 have hne : input ≠ hashInput := by
@@ -152,9 +150,8 @@ theorem probEvent_run_unionCache_le {α : Type} (computation : OracleComp Oracle
 empty cache. -/
 theorem probEvent_run_le_empty {α : Type} (computation : OracleComp OracleWorld α)
     (hidden : QueryCache HashSpec) (event : α → Prop) :
-    Pr[fun result => event result.1 | (simulateQ romImpl computation).run hidden] ≤
-      Pr[fun result => event result.1 ∨ HitsCache hidden result.2 |
-        (simulateQ romImpl computation).run ∅] := by
+    Pr{let result ← (simulateQ romImpl computation).run hidden}[event result.1] ≤
+      Pr{let result ← (simulateQ romImpl computation).run ∅}[event result.1 ∨ HitsCache hidden result.2] := by
   have h := probEvent_run_unionCache_le computation hidden ∅ (fun _ _ => rfl) event
   rwa [unionCache_empty] at h
 

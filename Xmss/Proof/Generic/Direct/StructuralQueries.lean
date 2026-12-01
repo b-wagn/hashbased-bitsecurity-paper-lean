@@ -45,7 +45,7 @@ theorem expectedSimulatedQueryCount_mappedAdversary_eq
           rw [expectedSimulatedQueryCount_query_bind, expectedSimulatedQueryCount_query_bind]
           simp_rw [ih]
           by_cases h : predicate worldInput <;>
-            simp only [IsDirectWorldQuery, h, if_true, if_false] <;> rfl
+            simp only [IsDirectWorldQuery, h, ite_true, ite_false] <;> rfl
       | inr request =>
           change expectedSimulatedQueryCount romImpl predicate
               (precomputedScheme.sign secretKey request.epoch request.message >>= fun answer =>
@@ -53,7 +53,7 @@ theorem expectedSimulatedQueryCount_mappedAdversary_eq
                   (next answer)) cache = _
           rw [expectedSimulatedQueryCount_bind, hsign, zero_add,
             expectedSimulatedQueryCount_query_bind]
-          simp only [IsDirectWorldQuery, if_false, zero_add]
+          simp only [IsDirectWorldQuery, ite_false, zero_add]
           simp_rw [ih]
           rfl
 
@@ -127,7 +127,7 @@ theorem expectedStructuralQueries_adversaryPhase_eq (adversary : Adversary)
       request.epoch request.message) (adversary.main publicKey) initialCache
 
 noncomputable def expectedDirectStructuralQueries (adversary : Adversary) : ℝ≥0∞ :=
-  ∑' keyResult, Pr[= keyResult | (simulateQ romImpl precomputedScheme.keygen).run ∅] *
+  ∑' keyResult, Pr{let x ← (simulateQ romImpl precomputedScheme.keygen).run ∅}[x = keyResult] *
     expectedSimulatedQueryCount
       (cappedUnloggedMappedAdversaryImpl keyResult.1.1 keyResult.1.2)
       (IsDirectStructuralQuery keyResult.1.2 keyResult.2)
@@ -137,7 +137,7 @@ theorem expectedDirectEncodingQueries_add_structural_le (adversary : Adversary)
     (D : ℕ) (hD : IsDirectQueryBound adversary D) :
     expectedDirectEncodingQueries adversary + expectedDirectStructuralQueries adversary ≤ D := by
   unfold expectedDirectEncodingQueries expectedDirectStructuralQueries
-  rw [← ENNReal.tsum_add]
+  rw [← tsum_add]
   simp_rw [← mul_add]
   apply tsum_probOutput_mul_le
   intro keyResult

@@ -8,19 +8,17 @@ variable [Code]
 
 noncomputable def cappedSourceUnloggedMappedAdversaryImpl
     (_publicKey : PublicKey) (secretKey : SecretKey) :
-    QueryImpl (OracleWorld + SigningSpec) (OracleComp OracleWorld) := by
-  intro input
-  cases input with
-  | inl worldInput => exact liftM (OracleWorld.query worldInput)
-  | inr request =>
-      exact precomputedScheme.sign secretKey request.epoch request.message
+    QueryImpl (OracleWorld + SigningSpec) (OracleComp OracleWorld) :=
+  ⟨fun
+    | .inl worldInput => liftM (OracleWorld.query worldInput)
+    | .inr request => precomputedScheme.sign secretKey request.epoch request.message⟩
 
 theorem cappedSourceUnloggedMappedAdversaryImpl_withTraceAppend_eq
     (publicKey : PublicKey) (secretKey : SecretKey) :
     (cappedSourceUnloggedMappedAdversaryImpl publicKey secretKey).withTraceAppend
         signingLogFragment =
       (forwardOracles + signingOracle precomputedScheme secretKey) := by
-  funext input
+  ext input : 1
   cases input with
   | inl worldInput =>
       apply WriterT.ext

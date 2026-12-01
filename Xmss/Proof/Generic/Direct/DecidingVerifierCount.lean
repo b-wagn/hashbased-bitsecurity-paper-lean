@@ -21,7 +21,7 @@ namespace Xmss.Generic.Deciding
 
 variable [Code]
 
-open Hashing Wots Merkle Verify Keygen Signing
+open Xmss.Generic.Hashing Xmss.Generic.Wots Xmss.Generic.Merkle Xmss.Generic.Verify Xmss.Generic.Keygen Xmss.Generic.Signing
 
 set_option backward.isDefEq.respectTransparency false
 
@@ -172,9 +172,9 @@ theorem recoverChain_isQueryBoundP_deciding_remaining (c : ChainIndex) (digit : 
       (if c = chain then chainLength - 1 - digit.val else 0) := by
   unfold Verify.recoverChain
   by_cases hc : c = chain
-  · rw [if_pos hc]
+  · rw [ite_eq_left hc]
     exact chainWalk_isQueryBoundP_steps p _ _ _ _ _ _
-  · rw [if_neg hc]
+  · rw [ite_eq_right hc]
     exact chainWalk_isQueryBoundP_zero p _ _ _ _ _ _ fun step value h =>
       not_isDecidingInput_chain_ne parameter leafIndex chain leafIndex c step _ hc (hp _ h)
 
@@ -221,9 +221,9 @@ theorem recoverChain_isQueryBoundP_deciding (c : ChainIndex) (digit : Digit) (va
       OracleComp HashSpec Digest).IsQueryBoundP p (if c = chain then chainLength - 1 else 0) := by
   unfold Verify.recoverChain
   by_cases hc : c = chain
-  · rw [if_pos hc]
+  · rw [ite_eq_left hc]
     exact (chainWalk_isQueryBoundP_steps p _ _ _ _ _ _).mono (Nat.sub_le _ _)
-  · rw [if_neg hc]
+  · rw [ite_eq_right hc]
     exact chainWalk_isQueryBoundP_zero p _ _ _ _ _ _ fun step value h =>
       not_isDecidingInput_chain_ne parameter leafIndex chain leafIndex c step _ hc (hp _ h)
 

@@ -5,8 +5,6 @@ import Xmss.Proof.Generic.Direct.DecidingPrefixEvent
 open OracleComp OracleSpec ENNReal
 open OracleComp.ProgramLogic.Relational
 
-set_option backward.isDefEq.respectTransparency false
-
 namespace Xmss.Generic.Deciding
 
 variable [Code]
@@ -37,11 +35,11 @@ def coupledFirstLaneProjection
       ((ProgrammedGlobalChainKeygenView × α) × ActionTrace GlobalChainValueIndex) :=
   (result.1.2, ((result.1.1, result.2.1), result.2.2))
 
-theorem evalDist_coupledFirstLaneProgram_projection
+theorem evalDistEq_coupledFirstLaneProgram_projection
     (body : ProgrammedGlobalChainKeygenView →
       OracleComp GlobalFirstLaneWorld α) :
-    evalDist (coupledFirstLaneProjection <$> coupledFirstLaneProgram body) =
-      evalDist (eagerExperiment (publicFirstLaneProgram body)) := by
+    coupledFirstLaneProjection <$> coupledFirstLaneProgram body =ᵈ
+      eagerExperiment (publicFirstLaneProgram body) := by
   let continuation := fun parameter base => do
     let key ← globalDirectKeygenAfterParameter parameter
     let result ← (simulateQ (eagerTraceImpl base) (body key)).run
@@ -66,24 +64,19 @@ theorem evalDist_coupledFirstLaneProgram_projection
       body
   rw [hproject]
   calc
-    _ = evalDist (do
+    _ =ᵈ (do
         let base ← independentGlobalChainValueTable
         let parameter ← Keygen.samplePublicParameter
-        continuation parameter base) :=
-      OracleComp.DeferredSampling.evalDist_bind_comm
-        Keygen.samplePublicParameter independentGlobalChainValueTable _
-    _ = evalDist (do
+        continuation parameter base : ProbComp _) :=
+      OracleComp.EvalDistEq.bind_bind_swap _ _ _
+    _ = (do
         let base ← independentGlobalChainValueTable
         let result ← (simulateQ (eagerTraceImpl base) (publicFirstLaneProgram body)).run
-        pure (base, result)) := by
-      rw [evalDist_bind, evalDist_bind]
-      apply bind_congr
-      intro base
-      exact congrArg evalDist (hafter base)
+        pure (base, result)) :=
+      bind_congr fun base => hafter base
     _ = _ := by
-      unfold eagerExperiment
-      rw [evalDist_bind, evalDist_bind]
-      unfold independentGlobalChainValueTable RevealProbeOracleSimulation.eagerTableSample
+      unfold eagerExperiment independentGlobalChainValueTable
+        RevealProbeOracleSimulation.eagerTableSample
       rfl
 
 noncomputable def sourcePrefixExecution (adversary : Adversary)
@@ -131,11 +124,10 @@ theorem publicPrefixProbeExecution_eager (adversary : Adversary)
         (simulateQ (eagerTraceImpl base) (publicPrefixExecution adversary key)).run := by
   unfold publicPrefixProbeExecution
   simp only [simulateQ_bind, WriterT.run_bind']
-  apply bind_congr
-  intro result
+  rw [map_eq_bind_pure_comp]
+  refine bind_congr fun result => ?_
   rw [publicDecidingProbe_eager]
   simp [appendPrefixProbe, prefixProbeResult, Prod.map]
-  rfl
 
 theorem prefixFirstLaneEvent_probability_le_enforcedHit_afterKeygen
     (adversary : Adversary) (D : ℕ) (hD : Direct.IsDirectQueryBound adversary D)

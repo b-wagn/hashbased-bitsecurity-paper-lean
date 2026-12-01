@@ -8,7 +8,6 @@ import Xmss.Proof.Checksum.SigningSuccess
 open OracleComp OracleSpec ENNReal
 open scoped BigOperators
 
-set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 1000
 
 open Xmss.Generic
@@ -46,7 +45,7 @@ theorem sum_pathMutationProbability_lower (encoding : Encoding) (hvalid : Code.V
         ((2 ^ digestBits : ℕ) : ℝ≥0∞) := by simp only [div_eq_mul_inv, Finset.sum_mul]
     _ ≤ _ := Finset.sum_le_sum fun chain _ => Attack.pathMutationProbability_lower _ (Nat.sub_le _ _)
 
-open Hashing Wots Merkle Verify Keygen Signing
+open Hashing Wots Merkle Verify Keygen Xmss.Checksum.Signing Xmss.Generic.Signing
 
 local instance : Nonempty Generic.ChainIndex := ⟨⟨0, Code.numChains_pos⟩⟩
 noncomputable local instance : SampleableType Generic.ChainIndex :=
@@ -65,15 +64,15 @@ theorem uniformChainVerification_probability
     (hsign : (some signature, finalCache) ∈ support ((simulateQ romImpl
       (Signing.precomputedCappedSign keyResult.1.2 request.epoch request.message)).run keyResult.2)) :
     ∃ encoding, Code.Valid encoding ∧
-      Pr[= true | uniformChainVerification keyResult.1.1 request signature finalCache] =
+      Pr{let x ← uniformChainVerification keyResult.1.1 request signature finalCache}[x = true] =
         (∑ chain, Attack.pathMutationProbability (48 - (encoding chain).val)) / numChains := by
   obtain ⟨encoding, hdecode, hprob⟩ := Attack.mutationVerification_probability_after_successful_signing
     keyResult hkey request signature finalCache hsign
   refine ⟨encoding, (CacheView.decodedEncoding_valid hdecode), ?_⟩
   unfold uniformChainVerification
-  rw [← probEvent_eq_eq_probOutput, probEvent_bind_eq_tsum]
-  simp only [bind_pure_comp, probEvent_map, Function.comp_def, decide_eq_true_eq,
-    hprob, probOutput_uniformSample, Fintype.card_fin, code_numChains]
+  rw [OracleComp.prEvent_bind_eq_tsum]
+  simp only [bind_pure_comp, prEvent_map, decide_eq_true_eq,
+    hprob, SampleableType.prEvent_uniformSample_eq_singleton, Fintype.card_fin, code_numChains]
   rw [tsum_fintype, ← Finset.mul_sum]
   simp only [div_eq_mul_inv, mul_comm]
   rfl
@@ -85,7 +84,7 @@ theorem uniformChainVerification_lower
     (hsign : (some signature, finalCache) ∈ support ((simulateQ romImpl
       (Signing.precomputedCappedSign keyResult.1.2 request.epoch request.message)).run keyResult.2)) :
     (1165 / ((2 ^ digestBits : ℕ) : ℝ≥0∞)) / numChains ≤
-      Pr[= true | uniformChainVerification keyResult.1.1 request signature finalCache] := by
+      Pr{let x ← uniformChainVerification keyResult.1.1 request signature finalCache}[x = true] := by
   obtain ⟨encoding, hvalid, heq⟩ := uniformChainVerification_probability keyResult hkey
     request signature finalCache hsign
   rw [heq]
@@ -106,29 +105,30 @@ theorem signedMutationExperiment_probability_lower
     (hkey : keyResult ∈ support ((simulateQ romImpl precomputedScheme.keygen).run ∅))
     (request : SignRequest) :
     (127 / 128 : ℝ≥0∞) * ((1165 / ((2 ^ digestBits : ℕ) : ℝ≥0∞)) / numChains) ≤
-      Pr[= true | signedMutationExperiment keyResult request] := by
+      Pr{let x ← signedMutationExperiment keyResult request}[x = true] := by
   classical
   let lower : ℝ≥0∞ := (1165 / ((2 ^ digestBits : ℕ) : ℝ≥0∞)) / numChains
   let signing := (simulateQ romImpl
     (Signing.precomputedCappedSign keyResult.1.2 request.epoch request.message)).run keyResult.2
   calc
-    _ ≤ Pr[fun result => result.1 ≠ none | signing] * lower := by
+    _ ≤ Pr{let result ← signing}[result.1 ≠ none] * lower := by
       exact mul_le_mul_left (le_of_lt (Signing.precomputedCappedSign_success_after_keygen keyResult hkey
         request.epoch request.message)) lower
     _ ≤ _ := by
-      rw [probEvent_eq_tsum_ite, ← ENNReal.tsum_mul_right]
+      rw [OracleComp.prEvent_eq_tsum_ite, ← ENNReal.tsum_mul_right]
       unfold signedMutationExperiment
-      rw [probOutput_bind_eq_tsum]
-      apply ENNReal.tsum_le_tsum
+      rw [OracleComp.prEvent_bind_eq_tsum]
+      apply tsum_le_tsum
       rintro ⟨answer, finalCache⟩
+      beta_reduce
       by_cases hmem : (answer, finalCache) ∈ support signing
       · cases answer with
         | none => simp
         | some signature =>
-            simp only [ne_eq, Option.some_ne_none, not_false_eq_true, if_true]
+            simp only [ne_eq, Option.some_ne_none, not_false_eq_true, ite_true]
             exact mul_le_mul_right (uniformChainVerification_lower keyResult hkey request signature finalCache hmem) _
-      · have hzero := probOutput_eq_zero_of_not_mem_support hmem
-        change _ ≤ Pr[= (answer, finalCache) | signing] * _
+      · have hzero := prEvent_eq_zero_of_not_mem_support _ hmem
+        change _ ≤ Pr{let x ← signing}[x = (answer, finalCache)] * _
         rw [hzero]
         simp
 

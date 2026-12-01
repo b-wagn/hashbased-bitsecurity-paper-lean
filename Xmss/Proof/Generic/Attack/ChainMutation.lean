@@ -7,7 +7,6 @@ import Xmss.Proof.Common.QueryCounting
 
 open OracleComp OracleSpec
 
-set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 1000
 
 namespace Xmss.Generic.Attack
@@ -34,15 +33,15 @@ noncomputable local instance : SampleableType (ChainIndex × Digest) :=
 
 noncomputable def mutationChoice : ProbComp (ChainIndex × Digest) := $ᵗ (ChainIndex × Digest)
 
-theorem mutationChoice_evalDist : evalDist mutationChoice =
-    (liftM (PMF.uniformOfFintype (ChainIndex × Digest)) : SPMF (ChainIndex × Digest)) := by
-  exact evalDist_uniformSample (ChainIndex × Digest)
+theorem mutationChoice_evalDist :
+    𝒟[mutationChoice] = ProbabilityTheory.uniformOn (Set.univ : Set (ChainIndex × Digest)) :=
+  SampleableType.evalDist_uniformSample
 
 attribute [irreducible] mutationChoice
 
 def liftPrivateSamples {α : Type} (computation : ProbComp α) :
     OracleComp (OracleWorld + SigningSpec) α :=
-  simulateQ (fun input => liftM ((OracleWorld + SigningSpec).query (.inl (.inl input)))) computation
+  simulateQ ⟨fun input => liftM ((OracleWorld + SigningSpec).query (.inl (.inl input)))⟩ computation
 
 noncomputable def chainMutationMain : OracleComp (OracleWorld + SigningSpec) Forgery := do
   let answer ← liftM ((OracleWorld + SigningSpec).query (.inr mutationRequest))
@@ -75,7 +74,7 @@ theorem liftPrivateSamples_zero {α : Type} (computation : ProbComp α)
       unfold liftPrivateSamples at ih ⊢
       rw [simulateQ_bind, simulateQ_spec_query, OracleComp.isQueryBoundP_query_bind_iff]
       refine ⟨Or.inl (hfree input), fun answer => ?_⟩
-      simpa only [if_neg (hfree input), Nat.sub_zero] using ih answer
+      simpa only [ite_eq_right (hfree input), Nat.sub_zero] using ih answer
 
 private theorem mutationChoices_direct_zero :
     (liftPrivateSamples mutationChoice).IsQueryBoundP Direct.IsDirectHashQuery 0 :=
@@ -91,7 +90,7 @@ theorem chainMutation_direct_zero : Direct.IsDirectQueryBound chainMutationAdver
   unfold chainMutationMain
   rw [OracleComp.isQueryBoundP_query_bind_iff]
   refine ⟨Or.inl (Direct.not_isDirectHashQuery_sign _), fun answer => ?_⟩
-  simpa only [Direct.not_isDirectHashQuery_sign, if_false, Nat.sub_zero, bind_pure_comp,
+  simpa only [Direct.not_isDirectHashQuery_sign, ite_false, Nat.sub_zero, bind_pure_comp,
     OracleComp.isQueryBoundP_map_iff] using mutationChoices_direct_zero
 
 /-- Exactly one query is charged when both direct hashes and signing requests count. -/
@@ -109,7 +108,7 @@ theorem chainMutationForgery_distinct_iff (signature : Signature) (choice : Chai
     (chainMutationForgery (some signature) choice).signature ≠ signature ↔
       choice.2 ≠ signature.chainValue choice.1 := by
   constructor
-  · contrapose!
+  · contrapose
     intro heq
     simp [chainMutationForgery, CappedExecution.replaceSignatureChainValue, heq]
   · intro hvalue heq

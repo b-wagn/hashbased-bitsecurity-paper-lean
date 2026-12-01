@@ -147,7 +147,7 @@ theorem advanceObserved_append_of_some
               simp only at hleft ⊢
               by_cases hhit : table index ∈ state.pending index
               · simp [hhit] at hleft ⊢
-              · rw [if_neg hhit] at hleft ⊢
+              · rw [ite_eq_right hhit] at hleft ⊢
                 exact ih (state.install index (table index)) final hleft
 
 omit [Code] in

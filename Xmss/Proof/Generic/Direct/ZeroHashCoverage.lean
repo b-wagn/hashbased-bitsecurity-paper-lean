@@ -5,7 +5,6 @@ No closure under walking a chain forward is needed. -/
 
 open OracleComp OracleSpec
 
-set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 1000
 
 namespace Xmss.Generic.CappedExecution
@@ -14,12 +13,12 @@ variable [Code]
 
 /-- The actual chain coordinates sent in signatures, without their forward suffixes. -/
 def GlobalSentChainValueCovered (cache : QueryCache HashSpec) (secretKey : SecretKey)
-    (log : QueryLog SigningSpec) : Set GlobalChainValueIndex := fun index =>
+    (log : QueryLog SigningSpec) : Set GlobalChainValueIndex := {index |
   ∃ request signature encoding,
     SigningTranscript.Returned log request signature ∧
       CacheView.decodedEncoding cache secretKey.parameter request.epoch
         (request.message, signature.randomness) = some encoding ∧
-      index.2.1 = request.epoch ∧ index.2.2 = encoding index.1
+      index.2.1 = request.epoch ∧ index.2.2 = encoding index.1}
 
 theorem globalSentChainValueCovered_of_comparableCaches
     (parameter : PublicParameter) (leftCache rightCache : QueryCache HashSpec)

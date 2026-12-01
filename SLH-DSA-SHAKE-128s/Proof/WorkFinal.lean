@@ -34,7 +34,7 @@ blind flag.** -/
 theorem setupBound (adversary : Adversary) (limit : Nat) :
     ShareJointShared.SetupBound adversary limit := by
   intro setup hgood
-  refine le_trans (probEvent_le_of_relTriple_imp (Q := fun lenient => lenient.2.2 = true)
+  refine le_trans (prEvent_le_of_relTriple (q := fun lenient => lenient.2.2 = true)
     (relTriple_support_left (ShareJointCouple.couple_whole setup hgood adversary limit)) ?_) ?_
   · rintro real lenient ⟨hfinal, -⟩ ⟨hevent, hverified⟩
     obtain ⟨hforgery, -, stateV, hinv, hcache, hlog, hadv, hver, hacc⟩ := hfinal
@@ -62,11 +62,11 @@ theorem verifierFiles (setup : Setup) : ShareJointBound.VerifierFiles setup :=
 /-- The shared half on accepted forgeries, at the refined paired run. -/
 theorem hsharedFused (q : Nat) (adversary : Adversary) (hbudget : TailBudgetW adversary q)
     (hq : 569 ≤ q) :
-    Pr[fun pair => GoodWalk pair.1 ∧
+    Pr{let pair ← pairedFused (CarrierTail.carrierTail CarrierThin.keep127 adversary)}[
+        GoodWalk pair.1 ∧
         (InputBad ((pair.1.1, (FinalAssembly.forgetFused pair.2).1),
           (FinalAssembly.forgetFused pair.2).2) ∨ Target127.late pair) ∧
-        (FinalAssembly.forgetFused pair.2).1.1.verified = true |
-      pairedFused (CarrierTail.carrierTail CarrierThin.keep127 adversary)] ≤
+        (FinalAssembly.forgetFused pair.2).1.1.verified = true] ≤
       ((q - 8 : Nat) : ℝ≥0∞) / ((2 ^ 128 : Nat) : ℝ≥0∞) := by
   have hpaired : pairedFused (CarrierTail.carrierTail CarrierThin.keep127 adversary) =
       LateProbes.pairedOf (CarrierTail.carrierTail CarrierThin.keep127) adversary := rfl
@@ -95,13 +95,13 @@ theorem advantage_eq_zero (adversary : Adversary) (q : Nat) (hq : q < 569)
     (hbound : securityGame.HasQueryBound () adversaryWork adversary q) :
     securityGame.advantage () adversary = 0 := by
   unfold Xmss.SecurityGame.advantage
-  refine probEvent_eq_zero fun result hresult hwin => ?_
+  refine prEvent_eq_zero_of_forall_mem_support _ _ fun result hresult hwin => ?_
   change result ∈ support ((fun result => (decide (Wins result.1), result.2)) <$>
     runBySource adversary) at hresult
   rw [support_map] at hresult
   obtain ⟨bySource, hbySource, rfl⟩ := hresult
   have hwins : Wins bySource.1 := by simpa using hwin
-  have hsum := (probEvent_eq_one_iff.mp hbound).2 _ (by
+  have hsum := (OracleComp.prEvent_eq_one_iff _ _).mp hbound _ (by
     change _ ∈ support ((fun result => (decide (Wins result.1), result.2)) <$>
       runBySource adversary)
     rw [support_map]

@@ -174,7 +174,7 @@ theorem deviatingCollision_of_array {α : Type} {size : Nat} (publicSeed : Diges
   have hvalue : ∀ index, candidates (children index) = actual index := by
     intro index
     have hexists : ∃ probe, children probe = children index := ⟨index, rfl⟩
-    simp only [hcand, dif_pos hexists]
+    simp only [hcand, dite_eq_left hexists]
     rw [hinj hexists.choose_spec]
   refine ⟨candidates, parent, output, ?_, ?_, hcollision⟩
   · obtain ⟨index, hindex⟩ := hne

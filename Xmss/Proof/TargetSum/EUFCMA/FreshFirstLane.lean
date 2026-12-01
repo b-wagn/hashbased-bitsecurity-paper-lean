@@ -9,14 +9,12 @@ collision contribution on divergent executions cancels the extra probe charge. -
 open OracleComp OracleSpec ENNReal
 open OracleComp.ProgramLogic.Relational
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.TargetSum.EUFCMA
 open Xmss.EUFCMA
 
-open Hashing Wots Merkle Verify Keygen Signing CappedExecution Deciding FirstLaneOracleSimulation
+open Hashing Wots Merkle Verify Xmss.TargetSum.Keygen Xmss.Generic.Keygen Xmss.TargetSum.Signing Xmss.Generic.Signing CappedExecution Deciding FirstLaneOracleSimulation
 
 theorem sourcePublic_freshAccepted_iff
     (left : CappedExecution.ProgrammedGlobalChainKeygenView) (right : Deciding.BaseKey)
@@ -79,7 +77,7 @@ theorem freshPrefix_acceptance_coupling_afterKeygen
     constructor
     · intro hevent
       refine ⟨hevent.2, ?_⟩
-      rw [appendFreshPrefixProbe, if_pos (hacceptance.mp hevent.2),
+      rw [appendFreshPrefixProbe, ite_eq_left (hacceptance.mp hevent.2),
         FirstLaneOracleSimulation.enforceHazardTrace_eq_self_of_count_le _ D hcount]
       have hsupport := hresult.2.2
       rw [hpk] at hsupport
@@ -115,17 +113,16 @@ theorem freshPrefix_acceptance_coupling (adversary : Adversary) (D : ℕ)
 
 theorem sourcePrefixProgram_freshAccepted_probability_le (adversary : Adversary)
     (D : ℕ) (hD : Direct.IsDirectQueryBound adversary D) :
-    Pr[fun result => SourcePrefixFreshAccepted result.1 result.2 | Deciding.sourcePrefixProgram adversary] ≤
+    Pr{let result ← Deciding.sourcePrefixProgram adversary}[SourcePrefixFreshAccepted result.1 result.2] ≤
       TargetSum.acceptanceProbability * (D : ℝ≥0∞) := by
   unfold Deciding.sourcePrefixProgram
-  apply probEvent_bind_le_of_forall_le
-  intro key hkey
-  simp only [bind_pure_comp, probEvent_map, Function.comp_def]
+  refine prEvent_bind_le_of_forall_le_of_support _ _ _ fun key hkey => ?_
+  simp only [bind_pure_comp, prEvent_map]
   exact sourcePrefix_freshAccepted_probability_le adversary key hkey D hD
 
 theorem freshPrefixFirstLane_probability_le (adversary : Adversary) (D : ℕ)
     (hD : Direct.IsDirectQueryBound adversary D) :
-    Pr[fun result => FreshPrefixFirstLaneEvent result.1 result.2 | Deciding.sourcePrefixProgram adversary] ≤
+    Pr{let result ← Deciding.sourcePrefixProgram adversary}[FreshPrefixFirstLaneEvent result.1 result.2] ≤
       (D : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞) +
         (TargetSum.acceptanceProbability * D) / ((2 ^ digestBits : ℕ) : ℝ≥0∞) := by
   apply (accepted_event_probability_le_of_relTriple

@@ -15,13 +15,12 @@ open Xmss.Generic
 namespace Xmss.TargetSum.Modes
 open Xmss.Modes
 
-open Seeded Direct
+open Xmss.TargetSum.Seeded Xmss.Generic.Seeded Direct
 
 theorem signer_prehit_le (adversary : AdversaryBridge.StatementAdversary) (q : Nat)
     (hq : q + 1 ≤ 2 ^ 127)
     (hbound : (SUFCMA.notion ⟨false, true, false, false⟩).HasQueryBound Generic.xmss adversary q) :
-    Pr[WinningEncodingPrehitOccurs |
-        cappedDetailedGameWithEncodingTrace (Seeded.memoAdversary (AdversaryBridge.embed adversary))] ≤
+    Pr{let x ← cappedDetailedGameWithEncodingTrace (Seeded.memoAdversary (AdversaryBridge.embed adversary))}[WinningEncodingPrehitOccurs x] ≤
       prehitRate * Direct.expectedDirectEncodingQueries (Seeded.memoAdversary (AdversaryBridge.embed adversary)) := by
   have hsmall : q < 2 ^ 256 := by omega
   apply winningEncodingPrehit_probability_le_prehitRate_of_phaseBudget _ q hq

@@ -21,9 +21,8 @@ theorem path_verification_probability_le (adversary : Adversary)
       honestChainValue prefixResult.2 keyResult.1.2 prefixResult.1.1.epoch chain (encoding chain))
     (hcollision : ¬ RandomOracle.AdaptiveFreshDigestCollisionWith keyResult.2 prefixResult.2
       (keygenStructuralTargetInput keyResult.1.2 keyResult.2)) :
-    Pr[fun execution : GameOutcome × QueryCache HashSpec => execution.1.verified = true |
-      (simulateQ romImpl
-        (verificationPhase keyResult.1.1 keyResult.1.2 prefixResult.1)).run prefixResult.2] ≤
+    Pr{let execution ← (simulateQ romImpl
+        (verificationPhase keyResult.1.1 keyResult.1.2 prefixResult.1)).run prefixResult.2}[execution.1.verified = true] ≤
       ((decidingQueryBound - (encoding chain).val : ℕ) : ℝ≥0∞) /
         ((2 ^ digestBits : ℕ) : ℝ≥0∞) := by
   classical

@@ -8,8 +8,6 @@ answer or samples a fresh digest. Earlier verification steps avoid that address.
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.TargetSum.EUFCMA
@@ -139,70 +137,50 @@ theorem finalRootHash_probability_ge (parameter : PublicParameter) (leafIndex : 
     (root current sibling : Digest) (cache : QueryCache HashSpec)
     (hroot : RootCache parameter leafIndex root cache) :
     ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹ ≤
-      Pr[fun result : Digest × QueryCache HashSpec => result.1 = root |
-        (simulateQ randomOracle (Generic.Verify.authenticationNodeHash parameter leafIndex 31 current sibling :
-          OracleComp HashSpec Digest)).run cache] := by
+      Pr{let result ← (simulateQ randomOracle (Generic.Verify.authenticationNodeHash parameter leafIndex 31 current sibling :
+          OracleComp HashSpec Digest)).run cache}[result.1 = root] := by
   have hnode (left right : Digest) :
       ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹ ≤
-        Pr[fun result : Digest × QueryCache HashSpec => result.1 = root |
-          (simulateQ randomOracle (Generic.Hashing.nodeHash parameter finalRootLevel
-            (Generic.Merkle.nodeIndex leafIndex 31) left right : OracleComp HashSpec Digest)).run cache] := by
+        Pr{let result ← (simulateQ randomOracle (Generic.Hashing.nodeHash parameter finalRootLevel
+            (Generic.Merkle.nodeIndex leafIndex 31) left right : OracleComp HashSpec Digest)).run cache}[result.1 = root] := by
     let input := CacheView.merkleInput parameter finalRootLevel (Generic.Merkle.nodeIndex leafIndex 31) left right
     have haddress : AtHashAddress parameter (finalRootDomain leafIndex) input := by
       simp [input, CacheView.merkleInput, finalRootDomain, finalRootLevel]
-    change _ ≤ Pr[fun result : Digest × QueryCache HashSpec => result.1 = root |
-      (fun result : Digest × QueryCache HashSpec => (result.1, result.2)) <$>
-        (randomOracle input).run cache]
-    rw [probEvent_map]
+    rw [Generic.Hashing.nodeHash, Generic.Hashing.tweakableHash, Generic.Hashing.oracleHash,
+      simulateQ_HasQuery_query]
+    change _ ≤ Pr{let result ← (randomOracle input).run cache}[result.1 = root]
     cases hcached : cache input with
     | none =>
-        rw [randomOracle_run_none_eq_uniformHashOutput _ _ hcached, probEvent_map]
+        rw [randomOracle_run_none_eq_uniformHashOutput _ _ hcached, prEvent_map]
         simpa only [Function.comp_def, uniformHashOutput] using
           (RandomOracle.uniform_eq_probability root).ge
     | some output =>
         rw [QueryImpl.withCaching_run_some _ hcached]
-        simp only [Function.comp_def, probEvent_pure, hroot _ _ haddress hcached, if_true]
+        simp only [prEvent_pure, hroot _ _ haddress hcached, ite_true]
         norm_num [digestBits]
   unfold Generic.Verify.authenticationNodeHash
-  rw [dif_pos (by decide : 31 < treeHeight)]
+  rw [dite_eq_left (by decide : 31 < treeHeight)]
   split
   · exact hnode sibling current
   · exact hnode current sibling
-
-theorem le_probEvent_bind_of_forall_le {α β : Type} (first : ProbComp α)
-    (next : α → ProbComp β) (event : β → Prop) (bound : ℝ≥0∞)
-    (hbound : ∀ value ∈ support first, bound ≤ Pr[event | next value]) :
-    bound ≤ Pr[event | first >>= next] := by
-  have hmass : ∑' value, Pr[= value | first] = 1 := tsum_probOutput_eq_one' (by simp)
-  calc
-    bound = ∑' value, Pr[= value | first] * bound := by rw [ENNReal.tsum_mul_right, hmass, one_mul]
-    _ ≤ _ := by
-      rw [probEvent_bind_eq_tsum]
-      apply ENNReal.tsum_le_tsum
-      intro value
-      by_cases hmem : value ∈ support first
-      · exact mul_le_mul' le_rfl (hbound value hmem)
-      · rw [probOutput_eq_zero_of_not_mem_support hmem]
-        simp
 
 theorem verifyAfterLeaf_probability_ge (publicKey : PublicKey) (leafIndex : LeafIndex)
     (signature : Generic.Signature) (leaf : Digest) (cache : QueryCache HashSpec)
     (hroot : RootCache publicKey.parameter leafIndex publicKey.root cache) :
     ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹ ≤
-      Pr[fun result : Bool × QueryCache HashSpec => result.1 = true |
-        (simulateQ randomOracle (Generic.Verify.verifyAfterLeaf publicKey leafIndex signature leaf :
-          OracleComp HashSpec Bool)).run cache] := by
+      Pr{let result ← (simulateQ randomOracle (Generic.Verify.verifyAfterLeaf publicKey leafIndex signature leaf :
+          OracleComp HashSpec Bool)).run cache}[result.1 = true] := by
   rw [Generic.Verify.verifyAfterLeaf]
-  simp only [bind_pure_comp, simulateQ_map, StateT.run_map, probEvent_map,
-    Function.comp_def, decide_eq_true_eq]
+  simp only [bind_pure_comp, simulateQ_map, StateT.run_map, prEvent_map,
+    decide_eq_true_eq]
   rw [show treeHeight = 31 + 1 from rfl, Generic.Verify.authenticationRoot, simulateQ_bind, StateT.run_bind]
-  refine le_probEvent_bind_of_forall_le
+  refine le_prEvent_bind_of_forall_le_of_support
     ((simulateQ randomOracle (Generic.Verify.authenticationRoot publicKey.parameter leafIndex signature 31 leaf :
-      OracleComp HashSpec Digest)).run cache)
+      OracleComp HashSpec Digest)).run cache) (OracleComp.prEvent_true_eq_one _)
     (fun result : Digest × QueryCache HashSpec => (simulateQ randomOracle
       (Generic.Verify.authenticationNodeHash publicKey.parameter leafIndex 31 result.1 (Generic.Verify.signaturePath signature 31) :
         OracleComp HashSpec Digest)).run result.2)
-    (fun result => result.1 = publicKey.root) _ ?_
+    (fun result => result.1 = publicKey.root) ?_
   rintro ⟨current, middleCache⟩ hmem
   have havoid := authenticationRoot_avoids_finalRoot publicKey.parameter leafIndex signature 31
     (Nat.le_refl 31) leaf
@@ -220,19 +198,18 @@ theorem verify_cached_encoding_probability_ge (publicKey : PublicKey) (leafIndex
     (hdecode : Code.decodeDigest (CacheView.encodingHash cache publicKey.parameter
       leafIndex (message, signature.randomness)) = some encoding) :
     ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹ ≤
-      Pr[fun result : Bool × QueryCache HashSpec => result.1 = true |
-        (simulateQ randomOracle (Generic.Verify.verify publicKey leafIndex message signature :
-          OracleComp HashSpec Bool)).run cache] := by
+      Pr{let result ← (simulateQ randomOracle (Generic.Verify.verify publicKey leafIndex message signature :
+          OracleComp HashSpec Bool)).run cache}[result.1 = true] := by
   rw [Generic.Verify.verify, simulateQ_bind, StateT.run_bind,
     Attack.encodingHash_run_cached _ _ _ _ _ _
       (TargetSum.decodedEncoding_of_decodeDigest hdecode), pure_bind, hdecode]
   rw [simulateQ_bind, StateT.run_bind]
-  apply le_probEvent_bind_of_forall_le
+  refine le_prEvent_bind_of_forall_le_of_support _ (OracleComp.prEvent_true_eq_one _) _ _ ?_
   rintro ⟨endpoints, middleCache⟩ hmem
   have hmiddle := rootCache_preserved _ _ _ _ cache middleCache endpoints hroot
     (recoverEndpoints_avoids_finalRoot _ _ _ _) hmem
   rw [simulateQ_bind, StateT.run_bind]
-  apply le_probEvent_bind_of_forall_le
+  refine le_prEvent_bind_of_forall_le_of_support _ (OracleComp.prEvent_true_eq_one _) _ _ ?_
   rintro ⟨leaf, leafCache⟩ hleaf
   exact verifyAfterLeaf_probability_ge _ _ _ _ _
     (rootCache_preserved _ _ _ _ middleCache leafCache leaf hmiddle

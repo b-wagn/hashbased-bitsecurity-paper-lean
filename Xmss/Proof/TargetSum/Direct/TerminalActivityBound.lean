@@ -8,8 +8,6 @@ activity, retaining the one-query saving on paths with no such activity. -/
 open OracleComp OracleSpec ENNReal
 open scoped Classical
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.TargetSum.Deciding
@@ -48,7 +46,7 @@ theorem terminalAcceptedPrefixProbeExecution_eager (limit : Nat) (key : CappedEx
   | none => simp [appendLimitedAcceptedPrefixProbe, Prod.map]
   | some completed =>
       by_cases haccepted : (Deciding.forgedEncoding completed.2.causalState.cache key.secretKey.parameter completed.1).isSome
-      · simp only [haccepted, if_true, simulateQ_bind, WriterT.run_bind', Deciding.publicDecidingProbe_eager,
+      · simp only [haccepted, ite_true, simulateQ_bind, WriterT.run_bind', Deciding.publicDecidingProbe_eager,
           pure_bind, simulateQ_pure, WriterT.run_pure, map_pure]
         simp [appendLimitedAcceptedPrefixProbe, haccepted, Deciding.prefixProbeResult, Prod.map]
       · simp [haccepted, appendLimitedAcceptedPrefixProbe, Prod.map]
@@ -100,26 +98,25 @@ theorem terminalPrefix_probe_hazardCount_le (limit : Nat) (hpositive : 0 < limit
       (limit - 1) + if TerminalPrefixExtraCharge limit key result then 2 else 0 := by
   rw [hazardCount_appendLimitedAcceptedPrefixProbe]
   by_cases hextra : TerminalPrefixExtraCharge limit key result
-  · rw [if_pos hextra]
+  · rw [ite_eq_left hextra]
     split_ifs <;> omega
   · have hshort : FirstLaneOracleSimulation.hazardCount result.2 < limit := by
       exact Nat.lt_of_not_ge (fun h => hextra (Or.inl h))
     have hrejected : ¬LimitedPrefixForgedEncodingAccepted key result := fun h => hextra (Or.inr h)
-    rw [if_neg hextra, if_neg hrejected]
+    rw [ite_eq_right hextra, ite_eq_right hrejected]
     omega
 
 theorem expectedCoupledTerminalProbe_hazards_le (limit : Nat) (hpositive : 0 < limit)
     (adversary : Adversary) :
     expectedCoupledHazards (limit + 1) (publicTerminalAcceptedPrefixProbeExecution limit adversary) ≤
       ((limit - 1 : Nat) : ℝ≥0∞) + 2 *
-        Pr[CoupledTerminalExtraCharge limit | Deciding.coupledFirstLaneProgram (publicTerminalPrefixExecution limit adversary)] := by
+        Pr{let x ← Deciding.coupledFirstLaneProgram (publicTerminalPrefixExecution limit adversary)}[(CoupledTerminalExtraCharge limit) x] := by
   unfold expectedCoupledHazards
-  rw [coupledTerminalAcceptedProbe_eq_map, tsum_probOutput_map_mul, probEvent_eq_tsum_ite]
+  rw [coupledTerminalAcceptedProbe_eq_map, OracleComp.tsum_prEvent_map_mul, OracleComp.prEvent_eq_tsum_ite]
   calc
-    _ ≤ ∑' result, Pr[= result | Deciding.coupledFirstLaneProgram (publicTerminalPrefixExecution limit adversary)] *
+    _ ≤ ∑' result, Pr{let x ← Deciding.coupledFirstLaneProgram (publicTerminalPrefixExecution limit adversary)}[x = result] *
         (((limit - 1 : Nat) : ℝ≥0∞) + if CoupledTerminalExtraCharge limit result then 2 else 0) := by
-      apply ENNReal.tsum_le_tsum
-      intro result
+      refine tsum_le_tsum fun result => ?_
       by_cases hresult : result ∈ support (Deciding.coupledFirstLaneProgram (publicTerminalPrefixExecution limit adversary))
       · apply mul_le_mul' le_rfl
         have hcount := terminalPrefix_probe_hazardCount_le limit hpositive result.1.2 result.1.1 result.2
@@ -127,32 +124,29 @@ theorem expectedCoupledTerminalProbe_hazards_le (limit : Nat) (hpositive : 0 < l
         have hmin := (Nat.min_le_right (limit + 1)
           (FirstLaneOracleSimulation.hazardCount (appendLimitedAcceptedPrefixProbe result.1.2 result.1.1 result.2).2)).trans hcount
         exact_mod_cast hmin
-      · rw [probOutput_eq_zero_of_not_mem_support hresult, zero_mul, zero_mul]
+      · rw [prEvent_eq_zero_of_not_mem_support _ hresult, zero_mul, zero_mul]
     _ = _ := by
       simp_rw [mul_add]
-      rw [ENNReal.tsum_add, ENNReal.tsum_mul_right,
-        tsum_probOutput_eq_one' (probFailure_of_liftM_PMF _), one_mul, ← ENNReal.tsum_mul_left]
+      rw [tsum_add, ENNReal.tsum_mul_right,
+        OracleComp.tsum_prEvent_eq_one _, one_mul, ← ENNReal.tsum_mul_left]
       congr 1
       apply tsum_congr
       intro result
       split_ifs <;> simp [mul_comm]
 
 theorem coupledTerminalProbedHit_probability_le (adversary : Adversary) (limit : Nat) (hpositive : 0 < limit) :
-    Pr[CoupledLimitedProbedHit | Deciding.coupledFirstLaneProgram (publicTerminalPrefixExecution limit adversary)] ≤
+    Pr{let x ← Deciding.coupledFirstLaneProgram (publicTerminalPrefixExecution limit adversary)}[CoupledLimitedProbedHit x] ≤
       ((limit - 1 : Nat) : ℝ≥0∞) / ((2 ^ digestBits : Nat) : ℝ≥0∞) +
         (2 * ((2 ^ digestBits : Nat) : ℝ≥0∞)⁻¹) *
-          Pr[CoupledTerminalExtraCharge limit | Deciding.coupledFirstLaneProgram (publicTerminalPrefixExecution limit adversary)] := by
-  have hevent : Pr[CoupledLimitedProbedHit |
-      Deciding.coupledFirstLaneProgram (publicTerminalPrefixExecution limit adversary)] =
-      Pr[fun result => FirstLaneOracleSimulation.CombinedHit result.1.2 (FirstLaneOracleSimulation.enforceHazardTrace (limit + 1) result.2.2) |
-        Deciding.coupledFirstLaneProgram (publicTerminalAcceptedPrefixProbeExecution limit adversary)] := by
+          Pr{let x ← Deciding.coupledFirstLaneProgram (publicTerminalPrefixExecution limit adversary)}[(CoupledTerminalExtraCharge limit) x] := by
+  have hevent : Pr{let x ← Deciding.coupledFirstLaneProgram (publicTerminalPrefixExecution limit adversary)}[CoupledLimitedProbedHit x] =
+      Pr{let result ← Deciding.coupledFirstLaneProgram (publicTerminalAcceptedPrefixProbeExecution limit adversary)}[FirstLaneOracleSimulation.CombinedHit result.1.2 (FirstLaneOracleSimulation.enforceHazardTrace (limit + 1) result.2.2)] := by
     calc
-      _ = Pr[fun result => FirstLaneOracleSimulation.CombinedHit result.1.2 result.2.2 |
-          Deciding.coupledFirstLaneProgram (publicTerminalAcceptedPrefixProbeExecution limit adversary)] := by
-        rw [coupledTerminalAcceptedProbe_eq_map, probEvent_map]
+      _ = Pr{let result ← Deciding.coupledFirstLaneProgram (publicTerminalAcceptedPrefixProbeExecution limit adversary)}[FirstLaneOracleSimulation.CombinedHit result.1.2 result.2.2] := by
+        rw [coupledTerminalAcceptedProbe_eq_map, prEvent_map]
         rfl
       _ = _ := by
-        apply probEvent_congr' (fun result hresult => ?_) rfl
+        refine prEvent_congr_of_support _ _ _ fun result hresult => ?_
         rw [FirstLaneOracleSimulation.enforceHazardTrace_eq_self_of_count_le _ _
           (coupledTerminalAcceptedProbe_trace_bound limit adversary result hresult)]
   rw [hevent]
@@ -166,7 +160,7 @@ theorem sourceCountedPrefixFirstLane_probability_le_terminal_credit
     (hbudget : ∀ key ∈ support CappedExecution.trajectoryProgrammedGlobalChainKeygen,
       CountedSourceBudget (Keygen.materializePrecomputation key.cache key.secretKey)
         limit (adversary.main key.publicKey) (CountedSourceState.initial key.cache)) :
-    Pr[SourceCountedPrefixFirstLane | sourceCountedPrefixProgram adversary] ≤
+    Pr{let x ← sourceCountedPrefixProgram adversary}[SourceCountedPrefixFirstLane x] ≤
       ((limit - 1 : Nat) : ℝ≥0∞) / ((2 ^ digestBits : Nat) : ℝ≥0∞) +
         (2 * (Direct.expectedDirectEncodingQueries adversary + Direct.expectedSourceSignerHashes adversary)) /
           ((2 ^ digestBits : Nat) : ℝ≥0∞) := by
@@ -186,11 +180,11 @@ theorem acceptedPrefixFirstLane_probability_le_terminal_credit
     (hbudget : ∀ key ∈ support CappedExecution.trajectoryProgrammedGlobalChainKeygen,
       CountedSourceBudget (Keygen.materializePrecomputation key.cache key.secretKey)
         limit (adversary.main key.publicKey) (CountedSourceState.initial key.cache)) :
-    Pr[fun result => AcceptedPrefixFirstLaneEvent result.1 result.2 | Deciding.sourcePrefixProgram adversary] ≤
+    Pr{let result ← Deciding.sourcePrefixProgram adversary}[AcceptedPrefixFirstLaneEvent result.1 result.2] ≤
       ((limit - 1 : Nat) : ℝ≥0∞) / ((2 ^ digestBits : Nat) : ℝ≥0∞) +
         (2 * (Direct.expectedDirectEncodingQueries adversary + Direct.expectedSourceSignerHashes adversary)) /
           ((2 ^ digestBits : Nat) : ℝ≥0∞) := by
-  rw [← sourceCountedPrefixProgram_source_projection, probEvent_map]
+  rw [← sourceCountedPrefixProgram_source_projection, prEvent_map]
   exact sourceCountedPrefixFirstLane_probability_le_terminal_credit adversary limit hpositive hbudget
 
 /-- info: 'Xmss.TargetSum.Deciding.acceptedPrefixFirstLane_probability_le_terminal_credit' depends on axioms: [propext, Classical.choice, Quot.sound] -/

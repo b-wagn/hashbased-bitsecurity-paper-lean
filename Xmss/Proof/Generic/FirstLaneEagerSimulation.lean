@@ -74,13 +74,13 @@ theorem hazardCount_append (left right : ActionTrace Index) :
               Nat.add_left_comm]
 
 noncomputable def eagerImpl (table : Index → Digest) :
-    QueryImpl (World Index) ProbComp := fun input =>
+    QueryImpl (World Index) ProbComp := ⟨fun input =>
   match input with
   | .uniform n => liftM (unifSpec.query n)
   | .encodingQuery _ => uniformHashOutput
   | .encodingSignAttempt _ => uniformHashOutput
   | .probe _ _ => pure ()
-  | .reveal index => pure (table index)
+  | .reveal index => pure (table index)⟩
 
 def traceFragment
     (input : (World Index).Domain) (output : (World Index).Range input) :

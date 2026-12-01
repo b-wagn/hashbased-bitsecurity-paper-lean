@@ -14,7 +14,7 @@ open Xmss.Generic
 namespace Xmss.TargetSum.Modes
 open Xmss.Modes
 
-open Seeded DeterministicSigning
+open Xmss.TargetSum.Seeded Xmss.Generic.Seeded DeterministicSigning
 
 theorem signer_referencePhaseCounts_bound
     (adversary : AdversaryBridge.StatementAdversary) (q : Nat) (hsmall : q < 2 ^ 256)

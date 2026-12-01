@@ -7,8 +7,6 @@ open OracleComp OracleSpec
 
 namespace SlhDsaSecurity.Extraction.Merkle
 
-set_option backward.isDefEq.respectTransparency false
-
 variable [HasQuery HashSpec Id]
 
 def siblings (signature : XmssSignature) (height : Nat) : Digest :=
@@ -47,14 +45,14 @@ theorem root_eq_canonical_or_collision (secretSeed publicSeed message : Digest)
     simp only [SlhDsaSecurity.Merkle.publicKeyFromSignature, bind, Correctness.foldlM_id]
     congr 1
     funext current j
-    simp only [siblings, dif_pos j.isLt, BinaryPath.ordered]
+    simp only [siblings, dite_eq_left j.isLt, BinaryPath.ordered]
     split <;> rfl
   have hpath := BinaryPath.canonical_or_collision nodes combine (fun _ _ => rfl)
     index.val leaf (siblings signature) subtreeHeight (by
       rw [hfold, hroot, Nat.div_eq_of_lt index.isLt])
   rcases hpath with ⟨hleaf, hsiblings⟩ | hcollision
   · refine Or.inl ⟨hleaf, fun j => ?_⟩
-    simpa only [siblings, dif_pos j.isLt] using hsiblings j.val j.isLt
+    simpa only [siblings, dite_eq_left j.isLt] using hsiblings j.val j.isLt
   · exact Or.inr hcollision
 
 end SlhDsaSecurity.Extraction.Merkle

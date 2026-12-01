@@ -47,8 +47,8 @@ theorem map {computation : OracleComp spec α} {count : Nat}
     ExactQueryCount (f <$> computation) count := by
   convert hcomputation.bind
     (fun value => (Pure.pure (f value) : OracleComp spec β)) 0
-    (fun value => ExactQueryCount.pure (f value)) using 1 <;>
-    simp [map_eq_bind_pure_comp]
+    (fun value => ExactQueryCount.pure (f value)) using 1
+  simp [map_eq_bind_pure_comp]
 
 omit [Code] in
 theorem withQueryLog {computation : OracleComp spec α} {count : Nat}
@@ -65,6 +65,7 @@ theorem withQueryLog {computation : OracleComp spec α} {count : Nat}
 
 omit [Code] in
 theorem liftComp_predicate
+    {index : Type} {spec : OracleSpec index}
     {superIndex : Type} {superSpec : OracleSpec superIndex}
     [inclusion : spec ⊂ₒ superSpec]
     {computation : OracleComp spec α} {count : Nat}
@@ -99,7 +100,7 @@ theorem liftComp_predicate
         count (fun output => by
           simpa only [pure_bind] using ih (inclusion.onResponse input output)) using 1
       · simp
-      · rw [if_pos hp]
+      · rw [ite_eq_left hp]
 
 namespace ExactPredicateQueryCount
 

@@ -1,7 +1,7 @@
 import Xmss.Proof.Generic.Scheme.Types
 import Xmss.Proof.Generic.Scheme.Hashing
 import Xmss.Proof.Generic.Code
-import VCVio.OracleComp.QueryTracking.LoggingOracle
+import VCVio.OracleComp.QueryTracking.LoggingOracle.Core
 
 /-!
 # XMSS construction (proof copy)
@@ -24,7 +24,7 @@ namespace Xmss.Generic
 
 variable [Code]
 
-open Hashing Wots Merkle Verify Keygen Signing
+open Xmss.Generic.Hashing Xmss.Generic.Wots Xmss.Generic.Merkle Xmss.Generic.Verify Xmss.Generic.Keygen Xmss.Generic.Signing
 
 /-- Run the `n` computations in index order and collect their results. -/
 def sequenceFin {m : Type → Type} [Monad m] {n : Nat}
@@ -163,11 +163,11 @@ def extendHashCacheWithLog (initialCache : QueryCache HashSpec) :
 def hashCacheOfLog (log : QueryLog HashSpec) : QueryCache HashSpec :=
   extendHashCacheWithLog ∅ log
 
-open Hashing Wots Merkle Verify Keygen Signing
+open Xmss.Generic.Hashing Xmss.Generic.Wots Xmss.Generic.Merkle Xmss.Generic.Verify Xmss.Generic.Keygen Xmss.Generic.Signing
 
 /-- Answer a hash query from a recorded query cache, and by 0 for an unrecorded input. -/
 def Keygen.replayHash (cache : QueryCache HashSpec) : QueryImpl HashSpec Id :=
-  fun input => (cache input).getD 0
+  ⟨fun input => (cache input).getD 0⟩
 
 /-- Materialize the chain values and Merkle nodes into vectors during key generation.
 Replay is used only to fill the vectors; the resulting key stores digests, not replay functions. -/
@@ -210,7 +210,7 @@ end Seeded
 
 /-! ### Signing -/
 
-open Hashing Wots Merkle Verify Keygen Signing
+open Xmss.Generic.Hashing Xmss.Generic.Wots Xmss.Generic.Merkle Xmss.Generic.Verify Xmss.Generic.Keygen Xmss.Generic.Signing
 
 /-- `floor(idx / 2^level) xor 1`, the sibling on the path. -/
 def Merkle.authenticationPathNode (leafIndex : LeafIndex) (level : MerkleLevel) : MerkleNode :=
@@ -250,7 +250,7 @@ theorem sign_eq_signFrom (secretKey : SecretKey) (leafIndex : LeafIndex) (messag
 
 end Seeded
 
-open Hashing Wots Merkle Verify Keygen Signing
+open Xmss.Generic.Hashing Xmss.Generic.Wots Xmss.Generic.Merkle Xmss.Generic.Verify Xmss.Generic.Keygen Xmss.Generic.Signing
 
 variable {m : Type → Type} [Monad m] [HasQuery HashSpec m]
 

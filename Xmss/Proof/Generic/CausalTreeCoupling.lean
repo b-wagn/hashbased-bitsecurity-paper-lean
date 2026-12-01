@@ -24,15 +24,15 @@ noncomputable def programmedWarmedTrajectoryMaterial
   pure (secretView, trajectoryResult)
 
 set_option maxRecDepth 100000 in
-theorem evalDist_rootTree_run_eq_sequenceFin_chainWalk_then_rootTree
+theorem evalDistEq_rootTree_run_sequenceFin_chainWalk_then_rootTree
     (parameter : PublicParameter) (secret : LeafIndex → ChainIndex → Digest)
     (leafIndex : LeafIndex) :
     ∀ (count : Nat) (chainAt : Fin count → ChainIndex)
       (initialCache : QueryCache HashSpec),
-      𝒟[(simulateQ randomOracle
+      (simulateQ randomOracle
         (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-          OracleComp HashSpec Digest)).run initialCache] =
-      𝒟[(simulateQ randomOracle
+          OracleComp HashSpec Digest)).run initialCache =ᵈ
+      ((simulateQ randomOracle
         (sequenceFin fun index =>
           Wots.chainWalk parameter leafIndex (chainAt index) 0
             (chainLength - 1) (secret leafIndex (chainAt index)) :
@@ -40,7 +40,7 @@ theorem evalDist_rootTree_run_eq_sequenceFin_chainWalk_then_rootTree
           fun _warmResult =>
             (simulateQ randomOracle
               (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-                OracleComp HashSpec Digest)).run _warmResult.2] := by
+                OracleComp HashSpec Digest)).run _warmResult.2) := by
   intro count
   induction count with
   | zero =>
@@ -49,19 +49,19 @@ theorem evalDist_rootTree_run_eq_sequenceFin_chainWalk_then_rootTree
   | succ count ih =>
       intro chainAt initialCache
       calc
-        𝒟[(simulateQ randomOracle
+        (simulateQ randomOracle
             (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-              OracleComp HashSpec Digest)).run initialCache] =
-          𝒟[(simulateQ randomOracle
+              OracleComp HashSpec Digest)).run initialCache =ᵈ
+          ((simulateQ randomOracle
             (Wots.chainWalk parameter leafIndex (chainAt 0) 0
               (chainLength - 1) (secret leafIndex (chainAt 0)) :
               OracleComp HashSpec Digest)).run initialCache >>= fun headResult =>
                 (simulateQ randomOracle
                   (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-                    OracleComp HashSpec Digest)).run headResult.2] :=
-          evalDist_rootTree_run_eq_chainWalk_then_rootTree
+                    OracleComp HashSpec Digest)).run headResult.2) :=
+          evalDistEq_rootTree_run_chainWalk_then_rootTree
             parameter secret leafIndex (chainAt 0) (chainLength - 1) le_rfl initialCache
-        _ = 𝒟[(simulateQ randomOracle
+        _ =ᵈ ((simulateQ randomOracle
             (Wots.chainWalk parameter leafIndex (chainAt 0) 0
               (chainLength - 1) (secret leafIndex (chainAt 0)) :
               OracleComp HashSpec Digest)).run initialCache >>= fun headResult =>
@@ -73,11 +73,10 @@ theorem evalDist_rootTree_run_eq_sequenceFin_chainWalk_then_rootTree
                   fun tailResult =>
                     (simulateQ randomOracle
                       (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-                        OracleComp HashSpec Digest)).run tailResult.2] := by
-          apply evalDist_bind_congr
-          intro headResult _hheadResult
-          exact ih (fun index => chainAt index.succ) headResult.2
-        _ = 𝒟[(simulateQ randomOracle
+                        OracleComp HashSpec Digest)).run tailResult.2) :=
+          EvalDistEq.bind_right _ fun headResult =>
+            ih (fun index => chainAt index.succ) headResult.2
+        _ = ((simulateQ randomOracle
             (sequenceFin fun index =>
               Wots.chainWalk parameter leafIndex (chainAt index) 0
                 (chainLength - 1) (secret leafIndex (chainAt index)) :
@@ -85,51 +84,51 @@ theorem evalDist_rootTree_run_eq_sequenceFin_chainWalk_then_rootTree
                 fun warmResult =>
                   (simulateQ randomOracle
                     (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-                      OracleComp HashSpec Digest)).run warmResult.2] := by
+                      OracleComp HashSpec Digest)).run warmResult.2) := by
           rw [sequenceFin, simulateQ_bind, StateT.run_bind]
           simp only [bind_assoc]
-          apply evalDist_bind_congr
-          intro headResult _hheadResult
+          congr 1
+          funext headResult
           rw [simulateQ_bind, StateT.run_bind]
           simp
 
-theorem evalDist_rootTree_run_eq_oneTimePublicKey_then_rootTree
+theorem evalDistEq_rootTree_run_oneTimePublicKey_then_rootTree
     (parameter : PublicParameter) (secret : LeafIndex → ChainIndex → Digest)
     (leafIndex : LeafIndex) (initialCache : QueryCache HashSpec) :
-    𝒟[(simulateQ randomOracle
+    (simulateQ randomOracle
       (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-        OracleComp HashSpec Digest)).run initialCache] =
-    𝒟[(simulateQ randomOracle
+        OracleComp HashSpec Digest)).run initialCache =ᵈ
+    ((simulateQ randomOracle
       (Wots.oneTimePublicKey parameter secret leafIndex :
         OracleComp HashSpec (ChainIndex → Digest))).run initialCache >>=
           fun warmResult =>
             (simulateQ randomOracle
               (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-                OracleComp HashSpec Digest)).run warmResult.2] := by
+                OracleComp HashSpec Digest)).run warmResult.2) := by
   simpa [Wots.oneTimePublicKey] using
-    (evalDist_rootTree_run_eq_sequenceFin_chainWalk_then_rootTree
+    (evalDistEq_rootTree_run_sequenceFin_chainWalk_then_rootTree
       parameter secret leafIndex Code.numChains (fun chain => chain) initialCache)
 
 set_option maxHeartbeats 1600000 in
 set_option maxRecDepth 100000 in
-theorem evalDist_rootTree_run_eq_leafAt_then_rootTree
+theorem evalDistEq_rootTree_run_leafAt_then_rootTree
     (parameter : PublicParameter) (secret : LeafIndex → ChainIndex → Digest)
     (leafIndex : LeafIndex) (initialCache : QueryCache HashSpec) :
-    𝒟[(simulateQ randomOracle
+    (simulateQ randomOracle
       (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-        OracleComp HashSpec Digest)).run initialCache] =
-    𝒟[(simulateQ randomOracle
+        OracleComp HashSpec Digest)).run initialCache =ᵈ
+    ((simulateQ randomOracle
       (Merkle.leafAt parameter secret leafIndex : OracleComp HashSpec Digest)).run
         initialCache >>= fun warmResult =>
           (simulateQ randomOracle
             (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-              OracleComp HashSpec Digest)).run warmResult.2] := by
-  rw [evalDist_rootTree_run_eq_oneTimePublicKey_then_rootTree]
+              OracleComp HashSpec Digest)).run warmResult.2) := by
+  refine (evalDistEq_rootTree_run_oneTimePublicKey_then_rootTree
+    parameter secret leafIndex initialCache).trans ?_
   unfold Merkle.leafAt
   rw [simulateQ_bind, StateT.run_bind]
   simp only [bind_assoc]
-  apply evalDist_bind_congr
-  intro endpointsResult hendpointsResult
+  refine OracleComp.EvalDistEq.bind_congr_of_support _ fun endpointsResult hendpointsResult => ?_
   let target : HashInput := CacheView.leafInput parameter leafIndex endpointsResult.1
   have hcached : ∀ rootResult ∈ support
       ((simulateQ randomOracle
@@ -159,7 +158,7 @@ theorem evalDist_rootTree_run_eq_leafAt_then_rootTree
             unfold TreeCovers Merkle.rootNode
             constructor
             · simp
-            · simp [lifetime])
+            · simpa [lifetime] using leafIndex.isLt)
           endpointsResult.2 rootResult.2 rootResult.2 rootResult.1
             hrootResult le_rfl
     refine ⟨output, ?_⟩
@@ -167,30 +166,30 @@ theorem evalDist_rootTree_run_eq_leafAt_then_rootTree
     rw [← hreplay]
     exact houtput
   calc
-    𝒟[(simulateQ randomOracle
+    (simulateQ randomOracle
         (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-          OracleComp HashSpec Digest)).run endpointsResult.2] =
-      𝒟[(randomOracle (spec := HashSpec) target).run endpointsResult.2 >>=
+          OracleComp HashSpec Digest)).run endpointsResult.2 =ᵈ
+      ((randomOracle (spec := HashSpec) target).run endpointsResult.2 >>=
         fun queryResult =>
           (simulateQ randomOracle
             (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-              OracleComp HashSpec Digest)).run queryResult.2] :=
-        OracleComp.evalDist_randomOracle_run_eq_query_then_of_cached
+              OracleComp HashSpec Digest)).run queryResult.2) :=
+        OracleComp.evalDistEq_randomOracle_run_query_then_of_cached
           (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
             OracleComp HashSpec Digest)
           endpointsResult.2 target hcached
-    _ = 𝒟[(simulateQ randomOracle
+    _ = ((simulateQ randomOracle
         (Hashing.leafHash parameter leafIndex endpointsResult.1 :
           OracleComp HashSpec Digest)).run endpointsResult.2 >>= fun leafResult =>
             (simulateQ randomOracle
               (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-                OracleComp HashSpec Digest)).run leafResult.2] := by
+                OracleComp HashSpec Digest)).run leafResult.2) := by
       simp [Hashing.leafHash, Hashing.tweakableHash, Hashing.oracleHash,
         CacheView.leafInput, target]
 
 set_option maxHeartbeats 1600000 in
 set_option maxRecDepth 100000 in
-theorem evalDist_rootTree_run_eq_nodeHash_then_rootTree
+theorem evalDistEq_rootTree_run_nodeHash_then_rootTree
     (parameter : PublicParameter) (secret : LeafIndex → ChainIndex → Digest)
     (level : Nat) (node : MerkleNode) (hlevel : level < treeHeight)
     (hvalid : TreeSubtreeValid (level + 1) node)
@@ -206,16 +205,16 @@ theorem evalDist_rootTree_run_eq_nodeHash_then_rootTree
         (Merkle.treeNode parameter secret level
           (Merkle.childNode node true) : OracleComp HashSpec Digest)).run
             leftResult.2)) :
-    𝒟[(simulateQ randomOracle
+    (simulateQ randomOracle
       (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-        OracleComp HashSpec Digest)).run rightResult.2] =
-    𝒟[(simulateQ randomOracle
+        OracleComp HashSpec Digest)).run rightResult.2 =ᵈ
+    ((simulateQ randomOracle
       (Hashing.nodeHash parameter ⟨level, hlevel⟩ node
         leftResult.1 rightResult.1 : OracleComp HashSpec Digest)).run
           rightResult.2 >>= fun nodeResult =>
             (simulateQ randomOracle
               (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-                OracleComp HashSpec Digest)).run nodeResult.2] := by
+                OracleComp HashSpec Digest)).run nodeResult.2) := by
   let target : HashInput := CacheView.merkleInput parameter
     ⟨level, hlevel⟩ node leftResult.1 rightResult.1
   have hnode : node.val < 2 ^ (treeHeight - (level + 1)) := by
@@ -279,50 +278,50 @@ theorem evalDist_rootTree_run_eq_nodeHash_then_rootTree
     rw [hleftReplay, hrightReplay] at houtput
     exact houtput
   calc
-    𝒟[(simulateQ randomOracle
+    (simulateQ randomOracle
         (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-          OracleComp HashSpec Digest)).run rightResult.2] =
-      𝒟[(randomOracle (spec := HashSpec) target).run rightResult.2 >>=
+          OracleComp HashSpec Digest)).run rightResult.2 =ᵈ
+      ((randomOracle (spec := HashSpec) target).run rightResult.2 >>=
         fun queryResult =>
           (simulateQ randomOracle
             (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-              OracleComp HashSpec Digest)).run queryResult.2] :=
-        OracleComp.evalDist_randomOracle_run_eq_query_then_of_cached
+              OracleComp HashSpec Digest)).run queryResult.2) :=
+        OracleComp.evalDistEq_randomOracle_run_query_then_of_cached
           (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
             OracleComp HashSpec Digest)
           rightResult.2 target hcached
-    _ = 𝒟[(simulateQ randomOracle
+    _ = ((simulateQ randomOracle
         (Hashing.nodeHash parameter ⟨level, hlevel⟩ node
           leftResult.1 rightResult.1 : OracleComp HashSpec Digest)).run
             rightResult.2 >>= fun nodeResult =>
               (simulateQ randomOracle
                 (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-                  OracleComp HashSpec Digest)).run nodeResult.2] := by
+                  OracleComp HashSpec Digest)).run nodeResult.2) := by
       simp [Hashing.nodeHash, Hashing.tweakableHash, Hashing.oracleHash,
         CacheView.merkleInput, target]
 
 set_option maxHeartbeats 2400000 in
 set_option maxRecDepth 100000 in
-theorem evalDist_rootTree_run_eq_treeNode_then_rootTree
+theorem evalDistEq_rootTree_run_treeNode_then_rootTree
     (parameter : PublicParameter) (secret : LeafIndex → ChainIndex → Digest) :
     ∀ (levels : Nat) (node : MerkleNode), levels ≤ treeHeight →
       TreeSubtreeValid levels node →
       ∀ initialCache : QueryCache HashSpec,
-      𝒟[(simulateQ randomOracle
+      (simulateQ randomOracle
         (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-          OracleComp HashSpec Digest)).run initialCache] =
-      𝒟[(simulateQ randomOracle
+          OracleComp HashSpec Digest)).run initialCache =ᵈ
+      ((simulateQ randomOracle
         (Merkle.treeNode parameter secret levels node :
           OracleComp HashSpec Digest)).run initialCache >>= fun warmResult =>
             (simulateQ randomOracle
               (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-                OracleComp HashSpec Digest)).run warmResult.2] := by
+                OracleComp HashSpec Digest)).run warmResult.2) := by
   intro levels
   induction levels with
   | zero =>
       intro node _hlevels _hvalid initialCache
       simpa [Merkle.treeNode_zero_eq] using
-        (evalDist_rootTree_run_eq_leafAt_then_rootTree
+        (evalDistEq_rootTree_run_leafAt_then_rootTree
           parameter secret node initialCache)
   | succ levels ih =>
       intro node hlevels hvalid initialCache
@@ -330,19 +329,19 @@ theorem evalDist_rootTree_run_eq_treeNode_then_rootTree
       have hleftValid := childNode_subtreeValid levels node false hvalid
       have hrightValid := childNode_subtreeValid levels node true hvalid
       calc
-        𝒟[(simulateQ randomOracle
+        (simulateQ randomOracle
             (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-              OracleComp HashSpec Digest)).run initialCache] =
-          𝒟[(simulateQ randomOracle
+              OracleComp HashSpec Digest)).run initialCache =ᵈ
+          ((simulateQ randomOracle
             (Merkle.treeNode parameter secret levels
               (Merkle.childNode node false) : OracleComp HashSpec Digest)).run
                 initialCache >>= fun leftResult =>
               (simulateQ randomOracle
                 (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-                  OracleComp HashSpec Digest)).run leftResult.2] :=
+                  OracleComp HashSpec Digest)).run leftResult.2) :=
           ih (Merkle.childNode node false) (Nat.le_of_succ_le hlevels)
             hleftValid initialCache
-        _ = 𝒟[(simulateQ randomOracle
+        _ =ᵈ ((simulateQ randomOracle
             (Merkle.treeNode parameter secret levels
               (Merkle.childNode node false) : OracleComp HashSpec Digest)).run
                 initialCache >>= fun leftResult =>
@@ -352,12 +351,11 @@ theorem evalDist_rootTree_run_eq_treeNode_then_rootTree
                     leftResult.2 >>= fun rightResult =>
                 (simulateQ randomOracle
                   (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-                    OracleComp HashSpec Digest)).run rightResult.2] := by
-          apply evalDist_bind_congr
-          intro leftResult _hleftResult
-          exact ih (Merkle.childNode node true) (Nat.le_of_succ_le hlevels)
-            hrightValid leftResult.2
-        _ = 𝒟[(simulateQ randomOracle
+                    OracleComp HashSpec Digest)).run rightResult.2) :=
+          EvalDistEq.bind_right _ fun leftResult =>
+            ih (Merkle.childNode node true) (Nat.le_of_succ_le hlevels)
+              hrightValid leftResult.2
+        _ =ᵈ ((simulateQ randomOracle
             (Merkle.treeNode parameter secret levels
               (Merkle.childNode node false) : OracleComp HashSpec Digest)).run
                 initialCache >>= fun leftResult =>
@@ -371,30 +369,27 @@ theorem evalDist_rootTree_run_eq_treeNode_then_rootTree
                       rightResult.2 >>= fun nodeResult =>
                   (simulateQ randomOracle
                     (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-                      OracleComp HashSpec Digest)).run nodeResult.2] := by
-          apply evalDist_bind_congr
-          intro leftResult hleftResult
-          apply evalDist_bind_congr
-          intro rightResult hrightResult
-          exact evalDist_rootTree_run_eq_nodeHash_then_rootTree
-            parameter secret levels node hlevel hvalid initialCache
-              leftResult rightResult hleftResult hrightResult
-        _ = 𝒟[(simulateQ randomOracle
+                      OracleComp HashSpec Digest)).run nodeResult.2) :=
+          OracleComp.EvalDistEq.bind_congr_of_support _ fun leftResult hleftResult =>
+            OracleComp.EvalDistEq.bind_congr_of_support _ fun rightResult hrightResult =>
+              evalDistEq_rootTree_run_nodeHash_then_rootTree
+                parameter secret levels node hlevel hvalid initialCache
+                  leftResult rightResult hleftResult hrightResult
+        _ = ((simulateQ randomOracle
             (Merkle.treeNode parameter secret (levels + 1) node :
               OracleComp HashSpec Digest)).run initialCache >>= fun warmResult =>
                 (simulateQ randomOracle
                   (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-                    OracleComp HashSpec Digest)).run warmResult.2] := by
+                    OracleComp HashSpec Digest)).run warmResult.2) := by
           rw [Merkle.treeNode_succ_eq, simulateQ_bind, StateT.run_bind]
           simp only [bind_assoc]
-          apply evalDist_bind_congr
-          intro leftResult _hleftResult
+          congr 1
+          funext leftResult
           rw [simulateQ_bind, StateT.run_bind]
           simp only [bind_assoc]
-          apply evalDist_bind_congr
-          intro rightResult _hrightResult
+          congr 1
+          funext rightResult
           simp [hlevel]
-
 
 def TreeValueIndex :=
   (height : Fin (treeHeight + 1)) ×' Fin (2 ^ (treeHeight - height.val))
@@ -514,7 +509,7 @@ theorem treeValue_preserves_fresh_later
       · intro candidate heq
         subst candidate
         unfold TreeValueIndex.domain at hinput
-        rw [dif_pos htargetZero] at hinput
+        rw [dite_eq_left htargetZero] at hinput
         exact hinput
       · have hbound := Merkle.treeNode_queryBound_leafAddress
           parameter secret targetLeafIndex current.1.val current.node
@@ -535,7 +530,7 @@ theorem treeValue_preserves_fresh_later
       · intro candidate heq
         subst candidate
         unfold TreeValueIndex.domain at hinput
-        rw [dif_neg htargetZero] at hinput
+        rw [dite_eq_right htargetZero] at hinput
         exact hinput
       · have hbound := Merkle.treeNode_queryBound_merkleAddress
           parameter secret targetLevel target.node current.1.val current.node
@@ -605,16 +600,16 @@ theorem treeValues_cache_le
 
 set_option maxHeartbeats 1600000 in
 set_option maxRecDepth 1000000 in
-theorem evalDist_rootTree_run_eq_treeValues_then_rootTree
+theorem evalDistEq_rootTree_run_treeValues_then_rootTree
     (parameter : PublicParameter) (secret : LeafIndex → ChainIndex → Digest) :
     ∀ (indices : List TreeValueIndex) (initialCache : QueryCache HashSpec),
-    𝒟[(simulateQ randomOracle
+    (simulateQ randomOracle
       (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-        OracleComp HashSpec Digest)).run initialCache] =
-    𝒟[treeValues parameter secret indices initialCache >>= fun tree =>
+        OracleComp HashSpec Digest)).run initialCache =ᵈ
+    (treeValues parameter secret indices initialCache >>= fun tree =>
       (simulateQ randomOracle
         (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-          OracleComp HashSpec Digest)).run tree.2] := by
+          OracleComp HashSpec Digest)).run tree.2) := by
   intro indices
   induction indices with
   | nil =>
@@ -623,32 +618,30 @@ theorem evalDist_rootTree_run_eq_treeValues_then_rootTree
   | cons index indices ih =>
       intro initialCache
       calc
-        𝒟[(simulateQ randomOracle
+        (simulateQ randomOracle
             (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-              OracleComp HashSpec Digest)).run initialCache] =
-          𝒟[(simulateQ randomOracle
+              OracleComp HashSpec Digest)).run initialCache =ᵈ
+          ((simulateQ randomOracle
               (index.computation parameter secret)).run initialCache >>=
             fun head =>
               (simulateQ randomOracle
                 (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-                  OracleComp HashSpec Digest)).run head.2] :=
-          evalDist_rootTree_run_eq_treeNode_then_rootTree parameter secret
+                  OracleComp HashSpec Digest)).run head.2) :=
+          evalDistEq_rootTree_run_treeNode_then_rootTree parameter secret
             index.1.val index.node (by omega) index.subtreeValid initialCache
-        _ = 𝒟[(simulateQ randomOracle
+        _ =ᵈ ((simulateQ randomOracle
               (index.computation parameter secret)).run initialCache >>=
             fun head =>
               treeValues parameter secret indices head.2 >>= fun tree =>
                 (simulateQ randomOracle
                   (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-                    OracleComp HashSpec Digest)).run tree.2] := by
-          apply evalDist_bind_congr
-          intro head _hhead
-          exact ih head.2
-        _ = 𝒟[treeValues parameter secret (index :: indices) initialCache >>=
+                    OracleComp HashSpec Digest)).run tree.2) :=
+          EvalDistEq.bind_right _ fun head => ih head.2
+        _ = (treeValues parameter secret (index :: indices) initialCache >>=
             fun tree =>
               (simulateQ randomOracle
                 (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-                  OracleComp HashSpec Digest)).run tree.2] := by
+                  OracleComp HashSpec Digest)).run tree.2) := by
           rw [treeValues_cons]
           simp [bind_assoc]
 
@@ -837,38 +830,37 @@ theorem treeValues_rerun_root_eq_pure
 
 set_option maxHeartbeats 1600000 in
 set_option maxRecDepth 1000000 in
-theorem evalDist_rootTree_run_eq_treeValues_root_cache
+theorem evalDistEq_rootTree_run_treeValues_root_cache
     (parameter : PublicParameter) (secret : LeafIndex → ChainIndex → Digest)
     (initialCache : QueryCache HashSpec) :
-    𝒟[(simulateQ randomOracle
+    (simulateQ randomOracle
       (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-        OracleComp HashSpec Digest)).run initialCache] =
-    𝒟[(fun tree : List Digest × QueryCache HashSpec =>
+        OracleComp HashSpec Digest)).run initialCache =ᵈ
+    ((fun tree : List Digest × QueryCache HashSpec =>
       (CacheReplay.treeNode tree.2 parameter secret
         treeHeight Merkle.rootNode, tree.2)) <$>
-          treeValues parameter secret allTreeValueIndices initialCache] := by
+          treeValues parameter secret allTreeValueIndices initialCache) := by
   calc
-    𝒟[(simulateQ randomOracle
+    (simulateQ randomOracle
         (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-          OracleComp HashSpec Digest)).run initialCache] =
-      𝒟[treeValues parameter secret allTreeValueIndices initialCache >>=
+          OracleComp HashSpec Digest)).run initialCache =ᵈ
+      (treeValues parameter secret allTreeValueIndices initialCache >>=
         fun tree =>
           (simulateQ randomOracle
             (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-              OracleComp HashSpec Digest)).run tree.2] :=
-      evalDist_rootTree_run_eq_treeValues_then_rootTree parameter secret
+              OracleComp HashSpec Digest)).run tree.2) :=
+      evalDistEq_rootTree_run_treeValues_then_rootTree parameter secret
         allTreeValueIndices initialCache
-    _ = 𝒟[treeValues parameter secret allTreeValueIndices initialCache >>=
+    _ =ᵈ (treeValues parameter secret allTreeValueIndices initialCache >>=
         fun tree => pure
           (CacheReplay.treeNode tree.2 parameter secret
-            treeHeight Merkle.rootNode, tree.2)] := by
-      apply evalDist_bind_congr
-      intro tree htree
-      rw [treeValues_rerun_root_eq_pure parameter secret initialCache tree htree]
-    _ = 𝒟[(fun tree : List Digest × QueryCache HashSpec =>
+            treeHeight Merkle.rootNode, tree.2)) :=
+      OracleComp.EvalDistEq.bind_congr_of_support _ fun tree htree => by
+        rw [treeValues_rerun_root_eq_pure parameter secret initialCache tree htree]
+    _ = ((fun tree : List Digest × QueryCache HashSpec =>
         (CacheReplay.treeNode tree.2 parameter secret
           treeHeight Merkle.rootNode, tree.2)) <$>
-            treeValues parameter secret allTreeValueIndices initialCache] := by
+            treeValues parameter secret allTreeValueIndices initialCache) := by
       simp [map_eq_bind_pure_comp]
 
 theorem globalTreeValuesReplay_eq_treeNode
@@ -964,11 +956,11 @@ def CoupledWarmedKeygenView.toProgrammedView
 
 set_option maxHeartbeats 1600000 in
 set_option maxRecDepth 1000000 in
-theorem evalDist_coupledWarmedKeygen_toProgrammedView_eq
+theorem evalDistEq_coupledWarmedKeygen_toProgrammedView
     (parameter : PublicParameter) (chain : ChainIndex) :
-    𝒟[CoupledWarmedKeygenView.toProgrammedView parameter <$>
-      coupledWarmedKeygenExperiment parameter chain] =
-    𝒟[programmedWarmedTrajectoryMaterial parameter chain >>= fun material =>
+    (CoupledWarmedKeygenView.toProgrammedView parameter <$>
+      coupledWarmedKeygenExperiment parameter chain) =ᵈ
+    (programmedWarmedTrajectoryMaterial parameter chain >>= fun material =>
       (simulateQ randomOracle
         (Merkle.treeNode parameter (unflattenSecret material.1.2)
           treeHeight Merkle.rootNode : OracleComp HashSpec Digest)).run
@@ -979,12 +971,11 @@ theorem evalDist_coupledWarmedKeygen_toProgrammedView_eq
           (unflattenSecret material.1.2)
         cache := rootResult.2
         table := chainValueTableOfList material.2.1
-      } : ProgrammedFixedChainKeygenView)] := by
+      } : ProgrammedFixedChainKeygenView)) := by
   unfold coupledWarmedKeygenExperiment
   simp only [map_eq_bind_pure_comp, bind_assoc, pure_bind,
     Function.comp_apply]
-  apply evalDist_bind_congr
-  intro material _hmaterial
+  refine EvalDistEq.bind_right _ fun material => ?_
   let secret := unflattenSecret material.1.2
   let finish : Digest × QueryCache HashSpec →
       ProbComp ProgrammedFixedChainKeygenView := fun rootResult => pure {
@@ -995,24 +986,23 @@ theorem evalDist_coupledWarmedKeygen_toProgrammedView_eq
   }
   symm
   calc
-    𝒟[(simulateQ randomOracle
+    ((simulateQ randomOracle
           (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-            OracleComp HashSpec Digest)).run material.2.2 >>= finish] =
-      𝒟[((fun tree : List Digest × QueryCache HashSpec =>
+            OracleComp HashSpec Digest)).run material.2.2 >>= finish) =ᵈ
+      (((fun tree : List Digest × QueryCache HashSpec =>
           (CacheReplay.treeNode tree.2 parameter secret
             treeHeight Merkle.rootNode, tree.2)) <$>
             treeValues parameter secret allTreeValueIndices material.2.2) >>=
-              finish] := by
-        rw [evalDist_bind,
-          evalDist_rootTree_run_eq_treeValues_root_cache,
-          ← evalDist_bind]
-    _ = 𝒟[treeValues parameter secret allTreeValueIndices material.2.2 >>=
+              finish) :=
+        (evalDistEq_rootTree_run_treeValues_root_cache parameter secret
+          material.2.2).bind_left finish
+    _ = (treeValues parameter secret allTreeValueIndices material.2.2 >>=
           fun tree => pure (CoupledWarmedKeygenView.toProgrammedView parameter {
             secret
             table := chainValueTableOfList material.2.1
             values := tree.1
             cache := tree.2
-          })] := by
+          })) := by
       simp [finish, CoupledWarmedKeygenView.toProgrammedView,
         CoupledWarmedKeygenView.root, map_eq_bind_pure_comp, bind_assoc]
 
@@ -1024,15 +1014,13 @@ noncomputable def coupledWarmedFixedChainKeygen
 
 set_option maxHeartbeats 1600000 in
 set_option maxRecDepth 1000000 in
-theorem evalDist_coupledWarmedFixedChainKeygen_eq_programmed
+theorem evalDistEq_coupledWarmedFixedChainKeygen_programmed
     (chain : ChainIndex) :
-    𝒟[coupledWarmedFixedChainKeygen chain] =
-      𝒟[programmedWarmedFixedChainKeygen chain] := by
+    coupledWarmedFixedChainKeygen chain =ᵈ programmedWarmedFixedChainKeygen chain := by
   unfold coupledWarmedFixedChainKeygen programmedWarmedFixedChainKeygen
-  apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-  intro parameter
+  refine EvalDistEq.bind_right _ fun parameter => ?_
   simpa [programmedWarmedTrajectoryMaterial, map_eq_bind_pure_comp,
     bind_assoc] using
-      (evalDist_coupledWarmedKeygen_toProgrammedView_eq parameter chain)
+      (evalDistEq_coupledWarmedKeygen_toProgrammedView parameter chain)
 
 end Xmss.Generic

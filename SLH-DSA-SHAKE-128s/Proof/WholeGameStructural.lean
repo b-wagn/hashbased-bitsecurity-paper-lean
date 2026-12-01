@@ -14,8 +14,6 @@ one run. `mem_support_runAll_of_mem_support` ties its support back to `runAll`.
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
-
 namespace SlhDsaSecurity.WholeGameStructural
 
 open Security CanonicalGraph

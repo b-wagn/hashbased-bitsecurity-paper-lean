@@ -18,11 +18,12 @@ set_option linter.constructorNameAsVariable false
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 attribute [local irreducible] Xmss.TargetSum.decodeDigest
+
+/- Comparing a real `<` that mentions `realD` unfolds its literal value past `maxRecDepth`. -/
+attribute [local irreducible] Xmss.TargetSum.Direct.Collision.realD
 
 namespace Xmss.TargetSum.Direct.Collision
 
@@ -243,8 +244,10 @@ theorem raceBound_le_leafPotential (hq : q + 1 ≤ 2 ^ 127) (cache : QueryCache 
     have : (cached.card : ℝ) ≤ 2 ^ 127 := by
       have : cached.card ≤ 2 ^ 127 := by omega
       exact_mod_cast this
+    rw [sub_pos]
+    refine this.trans_lt ?_
     unfold realD
-    linarith
+    norm_num
   have hden : 0 < (W.card : ℝ) + realP * (realD - cached.card) :=
     add_pos_of_nonneg_of_pos (Nat.cast_nonneg _) (mul_pos realP_pos hDn)
   set w : ℝ := ((remaining : ℝ) + 1) / realN

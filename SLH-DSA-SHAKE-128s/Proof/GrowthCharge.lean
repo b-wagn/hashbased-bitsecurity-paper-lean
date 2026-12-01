@@ -9,8 +9,6 @@ its own input, and `CleanBad` is its negation at a cache. -/
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
-
 namespace SlhDsaSecurity.GrowthCharge
 
 /-- Cache entries are never *overwritten*: an installed answer persists verbatim.

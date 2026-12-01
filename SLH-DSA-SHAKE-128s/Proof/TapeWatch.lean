@@ -21,8 +21,6 @@ three-stage forms follow because the brackets do not touch the cache or the reco
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
-
 namespace SlhDsaSecurity.TapeWatch
 
 open DigestTape TapeFactor NoticingTape RecorderView PhaseFusion FusedTape
@@ -33,36 +31,37 @@ open DigestTape TapeFactor NoticingTape RecorderView PhaseFusion FusedTape
 theorem expect_run_le {ι : Type} {spec : OracleSpec ι} {S : Type}
     (impl : QueryImpl spec (StateT S ProbComp)) (value : S → ℝ≥0∞)
     (hstep : ∀ (queried : spec.Domain) (state : S),
-      ∑' z, Pr[= z | (impl queried).run state] * value z.2 ≤ value state)
+      ∑' z, Pr{let x ← (impl queried).run state}[x = z] * value z.2 ≤ value state)
     {α : Type} (computation : OracleComp spec α) (state : S) :
-    ∑' z, Pr[= z | (simulateQ impl computation).run state] * value z.2 ≤ value state := by
+    ∑' z, Pr{let x ← (simulateQ impl computation).run state}[x = z] * value z.2 ≤ value state := by
   induction computation using OracleComp.inductionOn generalizing state with
   | pure result =>
     rw [simulateQ_pure, StateT.run_pure]
-    exact le_of_eq (FiredCoverage.tsum_probOutput_pure (result, state) (fun z => value z.2))
+    exact le_of_eq (OracleComp.tsum_prEvent_pure_mul (result, state) (fun z => value z.2))
   | query_bind queried next ih =>
     rw [simulateQ_bind, simulateQ_spec_query, StateT.run_bind,
-      FiredCoverage.tsum_probOutput_bind]
-    calc ∑' step, Pr[= step | (impl queried).run state] *
-          ∑' z, Pr[= z | (simulateQ impl (next step.1)).run step.2] * value z.2
-        ≤ ∑' step, Pr[= step | (impl queried).run state] * value step.2 :=
-          ENNReal.tsum_le_tsum fun step => mul_le_mul' le_rfl (ih step.1 step.2)
+      OracleComp.tsum_prEvent_bind_mul]
+    calc ∑' step, Pr{let x ← (impl queried).run state}[x = step] *
+          ∑' z, Pr{let x ← (simulateQ impl (next step.1)).run step.2}[x = z] * value z.2
+        ≤ ∑' step, Pr{let x ← (impl queried).run state}[x = step] * value step.2 :=
+          tsum_le_tsum fun step => mul_le_mul' le_rfl (ih step.1 step.2)
       _ ≤ value state := hstep queried state
 
 /-- **And a run followed by a continuation that does not raise it either.** -/
 theorem expect_run_bind_le {ι : Type} {spec : OracleSpec ι} {S γ : Type}
     (impl : QueryImpl spec (StateT S ProbComp)) (value : S → ℝ≥0∞)
     (hstep : ∀ (queried : spec.Domain) (state : S),
-      ∑' z, Pr[= z | (impl queried).run state] * value z.2 ≤ value state)
+      ∑' z, Pr{let x ← (impl queried).run state}[x = z] * value z.2 ≤ value state)
     {α : Type} (computation : OracleComp spec α) (state : S)
     (cont : α × S → ProbComp γ) (final : γ → ℝ≥0∞)
-    (hcont : ∀ z, ∑' w, Pr[= w | cont z] * final w ≤ value z.2) :
-    ∑' w, Pr[= w | (simulateQ impl computation).run state >>= cont] * final w ≤ value state := by
-  rw [FiredCoverage.tsum_probOutput_bind]
-  calc ∑' z, Pr[= z | (simulateQ impl computation).run state] *
-        ∑' w, Pr[= w | cont z] * final w
-      ≤ ∑' z, Pr[= z | (simulateQ impl computation).run state] * value z.2 :=
-        ENNReal.tsum_le_tsum fun z => mul_le_mul' le_rfl (hcont z)
+    (hcont : ∀ z, ∑' w, Pr{let x ← cont z}[x = w] * final w ≤ value z.2) :
+    ∑' w, Pr{let x ← (simulateQ impl computation).run state >>= cont}[x = w] * final w ≤
+        value state := by
+  rw [OracleComp.tsum_prEvent_bind_mul]
+  calc ∑' z, Pr{let x ← (simulateQ impl computation).run state}[x = z] *
+        ∑' w, Pr{let x ← cont z}[x = w] * final w
+      ≤ ∑' z, Pr{let x ← (simulateQ impl computation).run state}[x = z] * value z.2 :=
+        tsum_le_tsum fun z => mul_le_mul' le_rfl (hcont z)
     _ ≤ value state := expect_run_le impl value hstep computation state
 
 /-! ## The watched value -/
@@ -79,7 +78,7 @@ noncomputable def watchValue (target : Bytes) (hits : HashOutput → Prop)
   | some answer =>
       if hits answer ∧ target ∉ state.2.2.1.map Prod.fst ∧ target ∉ state.2.2.2.map Prod.fst
       then 1 else 0
-  | none => Pr[hits | ($ᵗ HashOutput : ProbComp HashOutput)]
+  | none => Pr{let x ← ($ᵗ HashOutput : ProbComp HashOutput)}[hits x]
 
 open scoped Classical in
 /-- **A step that does not query the input leaves its watched value alone**, pathwise. -/
@@ -160,34 +159,34 @@ open scoped Classical in
 /-- **No step raises the watched value in expectation.** -/
 theorem watchValue_step_le (leftKeep rightKeep : Bytes → σ → Prop) (target : Bytes)
     (hits : HashOutput → Prop) (queried : OracleWorld.Domain) (state : SplitTapeState σ) :
-    ∑' z, Pr[= z | ((noticingSplitTapeRecorder leftKeep rightKeep) queried).run state] *
+    ∑' z, Pr{let x ← ((noticingSplitTapeRecorder leftKeep rightKeep) queried).run state}[x = z] *
         watchValue target hits z.2 ≤ watchValue target hits state := by
   classical
   rcases queried with coin | input
   · rw [noticingSplitTapeRecorder_run_inl, splitTapeRecorder_run_inl,
-      FiredCoverage.tsum_probOutput_bind]
-    calc ∑' value, Pr[= value | ($ᵗ (OracleWorld.Range (Sum.inl coin)) : ProbComp _)] *
-          ∑' z, Pr[= z | (pure (value, state) : ProbComp _)] * watchValue target hits z.2
-        = ∑' value, Pr[= value | ($ᵗ (OracleWorld.Range (Sum.inl coin)) : ProbComp _)] *
+      OracleComp.tsum_prEvent_bind_mul]
+    calc ∑' value, Pr{let x ← ($ᵗ (OracleWorld.Range (Sum.inl coin)) : ProbComp _)}[x = value] *
+          ∑' z, Pr{let x ← (pure (value, state) : ProbComp _)}[x = z] * watchValue target hits z.2
+        = ∑' value, Pr{let x ← ($ᵗ (OracleWorld.Range (Sum.inl coin)) : ProbComp _)}[x = value] *
             watchValue target hits state :=
-          tsum_congr fun value => by rw [FiredCoverage.tsum_probOutput_pure]
+          tsum_congr fun value => by rw [OracleComp.tsum_prEvent_pure_mul]
       _ ≤ watchValue target hits state := by
           rw [ENNReal.tsum_mul_right]
-          exact mul_le_of_le_one_left' tsum_probOutput_le_one
+          exact mul_le_of_le_one_left' (OracleComp.tsum_prEvent_le_one _)
   · by_cases hsame : input = target
     swap
-    · calc ∑' z, Pr[= z | ((noticingSplitTapeRecorder leftKeep rightKeep) (Sum.inr input)).run
-            state] * watchValue target hits z.2
-          = ∑' z, Pr[= z | ((noticingSplitTapeRecorder leftKeep rightKeep) (Sum.inr input)).run
-              state] * watchValue target hits state := by
+    · calc ∑' z, Pr{let x ← (((noticingSplitTapeRecorder leftKeep rightKeep) (Sum.inr input)).run
+            state)}[x = z] * watchValue target hits z.2
+          = ∑' z, Pr{let x ← (((noticingSplitTapeRecorder leftKeep rightKeep) (Sum.inr input)).run
+              state)}[x = z] * watchValue target hits state := by
             refine tsum_congr fun z => ?_
             by_cases hz : z ∈ support (((noticingSplitTapeRecorder leftKeep rightKeep)
               (Sum.inr input)).run state)
             · rw [watchValue_step_ne leftKeep rightKeep target hits input hsame state z hz]
-            · rw [probOutput_eq_zero_of_not_mem_support hz, zero_mul, zero_mul]
+            · rw [prEvent_eq_zero_of_not_mem_support _ hz, zero_mul, zero_mul]
         _ ≤ watchValue target hits state := by
             rw [ENNReal.tsum_mul_right]
-            exact mul_le_of_le_one_left' tsum_probOutput_le_one
+            exact mul_le_of_le_one_left' (OracleComp.tsum_prEvent_le_one _)
     subst hsame
     rw [noticingSplitTapeRecorder_run_inr]
     obtain ⟨carrier, ⟨leftTape, rightTape⟩, ⟨leftRecord, rightRecord⟩⟩ := state
@@ -208,13 +207,13 @@ theorem watchValue_step_le (leftKeep rightKeep : Bytes → σ → Prop) (target 
           (fun h => by rw [hnoticedCached] at h; exact absurd h.1 (by simp)),
         plainStep, hnoticedCached]
       simp only [pure_bind]
-      rw [FiredCoverage.tsum_probOutput_pure]
+      rw [OracleComp.tsum_prEvent_pure_mul]
       simp only [watchValue, hcacheNoticed, hcached]
       exact le_rfl
     | none =>
       have hfresh : CacheView.cacheOf noticed input = none := by rw [hcacheNoticed, hcached]
       have hstart : watchValue input hits (carrier, (leftTape, rightTape), (leftRecord, rightRecord)) =
-          Pr[hits | ($ᵗ HashOutput : ProbComp HashOutput)] := by
+          Pr{let x ← ($ᵗ HashOutput : ProbComp HashOutput)}[hits x] := by
         simp only [watchValue, hcached]
       rw [hstart]
       have hrecorded : ∀ (record : Record) (answer : HashOutput),
@@ -223,41 +222,41 @@ theorem watchValue_step_le (leftKeep rightKeep : Bytes → σ → Prop) (target 
       · cases leftTape with
         | nil =>
           rw [splitTapeRecorder_run_left_nil leftKeep rightKeep input noticed rightTape leftRecord
-            rightRecord hfresh hleft, FiredCoverage.tsum_probOutput_bind]
-          refine le_trans (ENNReal.tsum_le_tsum fun answer => mul_le_mul' le_rfl
-            (le_of_eq (FiredCoverage.tsum_probOutput_pure _ _))) ?_
+            rightRecord hfresh hleft, OracleComp.tsum_prEvent_bind_mul]
+          refine le_trans (tsum_le_tsum fun answer => mul_le_mul' le_rfl
+            (le_of_eq (OracleComp.tsum_prEvent_pure_mul _ _))) ?_
           simp only [watchValue, hupdate, hrecorded, not_true_eq_false, false_and, and_false,
-            if_false, mul_zero, tsum_zero]
+            ite_false, mul_zero, tsum_zero]
           exact zero_le
         | cons head rest =>
           rw [splitTapeRecorder_run_left_cons leftKeep rightKeep input noticed head rest
-            rightTape leftRecord rightRecord hfresh hleft, FiredCoverage.tsum_probOutput_pure]
+            rightTape leftRecord rightRecord hfresh hleft, OracleComp.tsum_prEvent_pure_mul]
           simp only [watchValue, hupdate, hrecorded, not_true_eq_false, false_and, and_false,
-            if_false]
+            ite_false]
           exact zero_le
       · by_cases hright : rightKeep input noticed
         · cases rightTape with
           | nil =>
             rw [splitTapeRecorder_run_right_nil leftKeep rightKeep input noticed leftTape
-              leftRecord rightRecord hfresh hleft hright, FiredCoverage.tsum_probOutput_bind]
-            refine le_trans (ENNReal.tsum_le_tsum fun answer => mul_le_mul' le_rfl
-              (le_of_eq (FiredCoverage.tsum_probOutput_pure _ _))) ?_
+              leftRecord rightRecord hfresh hleft hright, OracleComp.tsum_prEvent_bind_mul]
+            refine le_trans (tsum_le_tsum fun answer => mul_le_mul' le_rfl
+              (le_of_eq (OracleComp.tsum_prEvent_pure_mul _ _))) ?_
             simp only [watchValue, hupdate, hrecorded, not_true_eq_false, and_false,
-              if_false, mul_zero, tsum_zero]
+              ite_false, mul_zero, tsum_zero]
             exact zero_le
           | cons head rest =>
             rw [splitTapeRecorder_run_right_cons leftKeep rightKeep input noticed leftTape head
-              rest leftRecord rightRecord hfresh hleft hright, FiredCoverage.tsum_probOutput_pure]
-            simp only [watchValue, hupdate, hrecorded, not_true_eq_false, and_false, if_false]
+              rest leftRecord rightRecord hfresh hleft hright, OracleComp.tsum_prEvent_pure_mul]
+            simp only [watchValue, hupdate, hrecorded, not_true_eq_false, and_false, ite_false]
             exact zero_le
         · rw [splitTapeRecorder_run_other leftKeep rightKeep input noticed _ _
             (fun h => hleft h.2) (fun h => hright h.2), plainStep, hfresh,
             map_eq_bind_pure_comp, bind_assoc]
           simp only [Function.comp_apply, pure_bind]
-          rw [FiredCoverage.tsum_probOutput_bind]
+          rw [OracleComp.tsum_prEvent_bind_mul]
           refine le_trans (le_of_eq (tsum_congr fun answer =>
-            congrArg _ (FiredCoverage.tsum_probOutput_pure _ _))) ?_
-          refine le_trans (ENNReal.tsum_le_tsum fun answer => mul_le_mul' le_rfl
+            congrArg _ (OracleComp.tsum_prEvent_pure_mul _ _))) ?_
+          refine le_trans (tsum_le_tsum fun answer => mul_le_mul' le_rfl
             (show watchValue input hits (CacheView.update noticed input answer,
                 (leftTape, rightTape), (leftRecord, rightRecord)) ≤
               (if hits answer then 1 else 0) from ?_)) ?_
@@ -265,9 +264,9 @@ theorem watchValue_step_le (leftKeep rightKeep : Bytes → σ → Prop) (target 
             rw [hupdate]
             dsimp only
             by_cases hh : hits answer
-            · rw [if_pos hh]
+            · rw [ite_eq_left hh]
               split_ifs <;> simp
-            · rw [if_neg hh, if_neg (fun h => hh h.1)]
+            · rw [ite_eq_right hh, ite_eq_right (fun h => hh h.1)]
           · exact le_of_eq (FiredCoverage.tsum_ite_eq_probEvent _ _)
 
 /-! ## The watched value across the fused phase
@@ -281,7 +280,8 @@ theorem watchValue_onCarrierTape (target : Bytes) (hits : HashOutput → Prop) (
     (hf : ∀ carrier : σ, CacheView.cacheOf (f carrier) = CacheView.cacheOf carrier)
     (state : SplitTapeState σ) :
     watchValue target hits (onCarrierTape f state) = watchValue target hits state := by
-  simp only [watchValue, onCarrierTape, hf]
+  unfold watchValue onCarrierTape
+  rw [hf]
 
 variable {ω : Type} [Monoid ω]
 

@@ -79,7 +79,7 @@ theorem chainMutation_signer_counted_support_bound (requests : Bool) (result : B
       (RandomOracleModel.hashCost HashInput Digest) Generic.xmss Generic.Attack.chainMutationSufCmaAdversary)) :
     result.2 ≤ (if requests then 1 else 0) + 2 := by
   unfold SUFCMA.gameCounted at hresult
-  simp only [costIf, Bool.false_eq_true, if_false, if_true, Modes.charge_zero] at hresult
+  simp only [costIf, Bool.false_eq_true, ite_false, ite_true, Modes.charge_zero] at hresult
   have hmain := fun (secretKey : Generic.Seeded.SecretKey) =>
     chainMutationMainOf_counted Generic.xmss secretKey (if requests then 1 else 0) Generic.Attack.mutationChoice
   simp only [show Generic.Attack.chainMutationSufCmaAdversary.main = fun _ => chainMutationMainOf Generic.Attack.mutationChoice

@@ -44,7 +44,7 @@ theorem freeCost_of_free {publicSeed : Digest} {input : Bytes} (h : Free publicS
     freeCost publicSeed input = 1 := by
   classical
   unfold freeCost
-  rw [if_pos h]
+  rw [ite_eq_left h]
 
 /-- **A tweakable input whose payload is not one cell is free.** -/
 theorem free_tweakableInput (publicSeed : Digest) (address : Address) (payload : Bytes)
@@ -54,7 +54,7 @@ theorem free_tweakableInput (publicSeed : Digest) (address : Address) (payload :
   refine ⟨?_, ⟨address.toBytes ++ payload, by simp [Hashing.tweakableInput, List.append_assoc]⟩⟩
   change GraphStakes.locate publicSeed _ = none
   unfold GraphStakes.locate
-  rw [dif_neg]
+  rw [dite_eq_right]
   rintro ⟨node, cell, hinput⟩
   have hpayload := (Hashing.tweakableInput_injective hinput).2.2
   apply hlength
@@ -62,6 +62,7 @@ theorem free_tweakableInput (publicSeed : Digest) (address : Address) (payload :
 
 /-- A two-cell payload, in either order. -/
 theorem length_pair (first second : Digest) : (bytesBE n first ++ bytesBE n second).length ≠ n := by
+  simp only [List.length_append, length_bytesBE]
   simp [n]
 
 /-! ## Handler-independent lower bounds on free queries -/
@@ -70,7 +71,7 @@ theorem length_pair (first second : Digest) : (bytesBE n first ++ bytesBE n seco
 @[irreducible] def FreeBounds (publicSeed : Digest) (computation : OracleComp HashSpec α)
     (lower : Nat) : Prop :=
   ∀ (m : Type → Type) [Monad m] [LawfulMonad m]
-    [MonadLiftT m SetM] [LawfulMonadLiftT m SetM] (impl : QueryImpl HashSpec m),
+    [MonadAttach m] [ExactMonadAttach m] (impl : QueryImpl HashSpec m),
     AddWriterT.QueryBoundedBelowBy
       (simulateQ (impl.withAddCost (freeCost publicSeed)) computation) lower
 
@@ -257,7 +258,7 @@ noncomputable def freeCounted (publicSeed : Digest) (computation : OracleComp Ha
 /-- The bound survives any stateful implementation and any initial state, including a
 random-oracle cache: instrumentation precedes the implementation. -/
 theorem FreeBounds.simulated {m : Type → Type} [Monad m] [LawfulMonad m]
-    [MonadLiftT m SetM] [LawfulMonadLiftT m SetM]
+    [MonadAttach m] [ExactMonadAttach m]
     {σ : Type} {computation : OracleComp HashSpec α} {lower : Nat}
     (h : FreeBounds publicSeed computation lower) (impl : QueryImpl HashSpec (StateT σ m))
     (initial : σ) (result : α × Multiplicative Nat)

@@ -95,9 +95,9 @@ theorem advantage_eq_zero_of_noRequests
     (adversary : Adversary (RandomOracleModel.World Input Output) PK Msg Sig L)
     (hbound : HasRequestBound scheme adversary 0) : advantage scheme adversary = 0 := by
   unfold advantage
-  rw [probEvent_eq_zero_iff]
+  rw [prEvent_eq_zero_iff]
   intro result hresult hflag
-  have hzero := (probEvent_eq_one_iff.1 hbound).2 result hresult
+  have hzero := (prEvent_eq_one_iff _ _).1 hbound result hresult
   have hsub := support_simulateQ_run'_subset _ _ _ hresult
   have := experiment_flag_requests scheme adversary result hsub hflag
   omega

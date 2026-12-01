@@ -14,7 +14,7 @@ open Xmss.Generic
 namespace Xmss.TargetSum.Modes
 open Xmss.Modes
 
-open Seeded Direct Deciding
+open Xmss.TargetSum.Seeded Xmss.Generic.Seeded Direct Deciding
 
 theorem signer_seeded_loss_le_terminal_credit (adversary : AdversaryBridge.StatementAdversary)
     (q : Nat) (hpositive : 0 < q) (hsmall : q < 2 ^ 256) (hq : q + 1 ≤ 2 ^ 127)
@@ -83,7 +83,7 @@ theorem signer_advantage_127_of_small_encoding_credit
       (q : ℝ≥0∞) / ((2 ^ 127 : Nat) : ℝ≥0∞) := by
   by_cases hlarge : 2 ^ 127 ≤ q
   · calc
-      _ ≤ 1 := probEvent_le_one
+      _ ≤ 1 := prEvent_le_one _
       _ = ((2 ^ 127 : Nat) : ℝ≥0∞) / ((2 ^ 127 : Nat) : ℝ≥0∞) :=
         (ENNReal.div_self (by norm_num) (ENNReal.natCast_ne_top _)).symm
       _ ≤ _ := ENNReal.div_le_div (by exact_mod_cast hlarge) le_rfl

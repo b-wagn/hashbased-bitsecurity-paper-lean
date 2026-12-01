@@ -8,8 +8,6 @@ cache and trace constructions can be reused without changing their executions. -
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.TargetSum.EUFCMA
@@ -30,7 +28,7 @@ noncomputable def gameCore {Key : Type} (scheme : Scheme Key) (adversary : Adver
 
 noncomputable def forgeAdvantage {Key : Type} (scheme : Scheme Key)
     (adversary : Adversary) : ℝ≥0∞ :=
-  Pr[= true | (simulateQ romImpl (gameCore scheme adversary)).run' ∅]
+  Pr{let x ← (simulateQ romImpl (gameCore scheme adversary)).run' ∅}[x = true]
 
 def standardWon (outcome : GameOutcome) : Bool :=
   decide (Unforgeability.SigningTranscript.Valid outcome.signingLog ∧
@@ -55,12 +53,10 @@ theorem gameCore_eq_map_detailedGameCore (scheme : Scheme Generic.SecretKey)
 theorem forgeAdvantage_eq_detailedGameWithCache (scheme : Scheme Generic.SecretKey)
     (adversary : Adversary) :
     forgeAdvantage scheme adversary =
-      Pr[fun outcome : GameOutcome × QueryCache HashSpec => standardWon outcome.1 = true |
-        detailedGameWithCache scheme adversary] := by
+      Pr{let outcome ← detailedGameWithCache scheme adversary}[standardWon outcome.1 = true] := by
   unfold forgeAdvantage detailedGameWithCache
   rw [gameCore_eq_map_detailedGameCore, simulateQ_map, StateT.run'_eq, StateT.run_map,
-    Functor.map_map, ← probEvent_eq_eq_probOutput, probEvent_map]
-  rfl
+    Functor.map_map, prEvent_map]
 
 theorem game_embed (adversary : AdversaryBridge.StatementAdversary) :
     gameCore Seeded.scheme (AdversaryBridge.embed adversary) = game Generic.xmss adversary := by

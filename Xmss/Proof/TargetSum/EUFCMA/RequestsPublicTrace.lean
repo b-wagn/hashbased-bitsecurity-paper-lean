@@ -16,7 +16,7 @@ open Xmss.Generic
 namespace Xmss.TargetSum.EUFCMA.Requests
 open Xmss.EUFCMA
 
-open Hashing Wots Merkle Verify Keygen Signing CappedExecution Deciding FirstLaneOracleSimulation
+open Hashing Wots Merkle Verify Xmss.TargetSum.Keygen Xmss.Generic.Keygen Xmss.TargetSum.Signing Xmss.Generic.Signing CappedExecution Deciding FirstLaneOracleSimulation
 
 theorem globalExactTracedLift_activity (table : CappedExecution.GlobalChainValueIndex → Digest)
     (key : CappedExecution.ProgrammedGlobalChainKeygenView) (input : (OracleWorld + SigningSpec).Domain)
@@ -81,10 +81,10 @@ abbrev PublicTraceState := CappedExecution.GlobalDirectTracedState × FirstLaneO
 
 noncomputable def publicTraceImpl (table : CappedExecution.GlobalChainValueIndex → Digest)
     (key : CappedExecution.ProgrammedGlobalChainKeygenView) :
-    QueryImpl (OracleWorld + SigningSpec) (StateT PublicTraceState ProbComp) := fun input =>
+    QueryImpl (OracleWorld + SigningSpec) (StateT PublicTraceState ProbComp) := ⟨fun input =>
   StateT.mk fun state => (fun result => (result.1.1, (result.1.2, state.2 ++ result.2))) <$>
     (simulateQ (FirstLaneOracleSimulation.eagerTraceImpl table)
-      ((CappedExecution.globalFirstLaneExactTracedMappedAdversaryImpl key input).run state.1)).run
+      ((CappedExecution.globalFirstLaneExactTracedMappedAdversaryImpl key input).run state.1)).run⟩
 
 theorem publicTrace_run {α : Type} (table : CappedExecution.GlobalChainValueIndex → Digest)
     (key : CappedExecution.ProgrammedGlobalChainKeygenView)
@@ -102,7 +102,7 @@ theorem publicTrace_run {α : Type} (table : CappedExecution.GlobalChainValueInd
         simulateQ_spec_query, StateT.run_bind, WriterT.run_bind', map_bind]
       apply bind_congr
       rintro ⟨⟨answer, state'⟩, trace⟩
-      rw [ih]
+      refine (ih _ _ _).trans ?_
       simp only [Functor.map_map, List.append_assoc]
       congr 1
 
@@ -175,7 +175,7 @@ theorem publicTrace_hazards_requests_step (table : CappedExecution.GlobalChainVa
     CappedExecution.AttackerActionTrace.toSigningLog_append, List.length_append, CappedExecution.attackerActionFragment_toSigningLog]
   rcases input with (sample | hashInput) | request <;>
     simp only [CappedExecution.directHashActionCost, signingLogFragment, List.length_nil, List.length_cons,
-      charged_hash, charged_sign, not_charged_uniform, if_true, if_false, Nat.add_zero] at h ⊢ <;> omega
+      charged_hash, charged_sign, not_charged_uniform, ite_true, ite_false, Nat.add_zero] at h ⊢ <;> omega
 
 theorem public_stopped_hazards_le_encoding (adversary : Adversary) (q : ℕ) (hpositive : 0 < q)
     (hbound : IsQueryBound adversary q) (table : CappedExecution.GlobalChainValueIndex → Digest)

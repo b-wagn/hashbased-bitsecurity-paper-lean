@@ -1,12 +1,11 @@
 import Xmss.Proof.Generic.Seeded.GameExpansion
+import VCVio.OracleComp.EvalDist.Sum
 
 open OracleComp OracleSpec
 
 namespace Xmss.Generic.Seeded
 
 variable [Code]
-
-set_option backward.isDefEq.respectTransparency false
 
 noncomputable def stopBefore {α : Type} (bad : OracleWorld.Domain → Prop)
     [DecidablePred bad] (computation : OracleComp OracleWorld α) :
@@ -43,9 +42,8 @@ omit [Code] in
 theorem probEvent_stopBefore_le {α : Type} (bad : OracleWorld.Domain → Prop)
     [DecidablePred bad] (computation : OracleComp OracleWorld α)
     (cache : QueryCache HashSpec) (event : α → Prop) :
-    Pr[fun value => ∃ a, value = some a ∧ event a |
-      (simulateQ romImpl (stopBefore bad computation)).run' cache] ≤
-        Pr[event | (simulateQ romImpl computation).run' cache] := by
+    Pr{let value ← (simulateQ romImpl (stopBefore bad computation)).run' cache}[∃ a, value = some a ∧ event a] ≤
+        Pr{let x ← (simulateQ romImpl computation).run' cache}[event x] := by
   classical
   induction computation using OracleComp.inductionOn generalizing cache with
   | pure value => simp [stopBefore_pure]
@@ -53,17 +51,16 @@ theorem probEvent_stopBefore_le {α : Type} (bad : OracleWorld.Domain → Prop)
       rw [stopBefore_query_bind]
       split
       · simp
-      · simp only [run'_query_bind, probEvent_bind_eq_tsum]
-        exact ENNReal.tsum_le_tsum fun result => mul_le_mul' le_rfl (ih result.1 result.2)
+      · simp only [run'_query_bind]
+        exact prEvent_bind_mono_of_forall_le _ _ _ _ _ fun result => ih result.1 result.2
 
 omit [Code] in
 theorem probEvent_le_stopBefore_add_failure {α : Type} (bad : OracleWorld.Domain → Prop)
     [DecidablePred bad] (computation : OracleComp OracleWorld α)
     (cache : QueryCache HashSpec) (event : α → Prop) :
-    Pr[event | (simulateQ romImpl computation).run' cache] ≤
-      Pr[fun value => ∃ a, value = some a ∧ event a |
-        (simulateQ romImpl (stopBefore bad computation)).run' cache] +
-      Pr[= none | (simulateQ romImpl (stopBefore bad computation)).run' cache] := by
+    Pr{let x ← (simulateQ romImpl computation).run' cache}[event x] ≤
+      Pr{let value ← (simulateQ romImpl (stopBefore bad computation)).run' cache}[∃ a, value = some a ∧ event a] +
+      Pr{let x ← (simulateQ romImpl (stopBefore bad computation)).run' cache}[x = none] := by
   classical
   induction computation using OracleComp.inductionOn generalizing cache with
   | pure value => simp [stopBefore_pure]
@@ -71,9 +68,8 @@ theorem probEvent_le_stopBefore_add_failure {α : Type} (bad : OracleWorld.Domai
       rw [stopBefore_query_bind]
       split
       · simp
-      · simp only [run'_query_bind, probEvent_bind_eq_tsum, probOutput_bind_eq_tsum,
-          ← ENNReal.tsum_add]
-        exact ENNReal.tsum_le_tsum fun result =>
+      · simp only [run'_query_bind, OracleComp.prEvent_bind_eq_tsum, ← tsum_add]
+        exact tsum_le_tsum fun result =>
           (mul_le_mul' le_rfl (ih result.1 result.2)).trans_eq (mul_add ..)
 
 end Xmss.Generic.Seeded

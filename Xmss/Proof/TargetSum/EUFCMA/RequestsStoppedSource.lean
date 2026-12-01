@@ -15,7 +15,7 @@ open Xmss.Generic
 namespace Xmss.TargetSum.EUFCMA.Requests
 open Xmss.EUFCMA
 
-open Hashing Wots Merkle Verify Keygen Signing CappedExecution Deciding
+open Hashing Wots Merkle Verify Xmss.TargetSum.Keygen Xmss.Generic.Keygen Xmss.TargetSum.Signing Xmss.Generic.Signing CappedExecution Deciding
 
 def stoppedFallback : Forgery := ⟨⟨0, by norm_num [lifetime, treeHeight]⟩, 0, ⟨0, fun _ => 0, fun _ => 0⟩⟩
 
@@ -43,8 +43,8 @@ theorem sourcePrefix_stopped_event_eq (adversary : Adversary) (q : ℕ)
     (hkey : key ∈ support CappedExecution.trajectoryProgrammedGlobalChainKeygen)
     (event : Forgery × CappedExecution.SourceExactTracedState → Prop)
     (hgate : ∀ result, event result → traceActive key.secretKey.parameter result.2.2 = true) :
-    Pr[event | Deciding.sourcePrefixExecution (stoppedAdversary q adversary) key] =
-      Pr[event | Deciding.sourcePrefixExecution adversary key] := by
+    Pr{let x ← Deciding.sourcePrefixExecution (stoppedAdversary q adversary) key}[event x] =
+      Pr{let x ← Deciding.sourcePrefixExecution adversary key}[event x] := by
   have hparameter : key.publicKey.parameter = key.secretKey.parameter :=
     CappedExecution.keygen_parameter_eq key.keyResult (CappedExecution.trajectoryProgrammedGlobalChainKeygen_support_keyResult key hkey)
   have h := probEvent_stopInactive_eq
@@ -64,31 +64,30 @@ theorem sourcePrefix_stopped_event_eq (adversary : Adversary) (q : ℕ)
 theorem sourcePrefix_stopped_freshFirstLane_eq (adversary : Adversary) (q : ℕ)
     (hbound : IsQueryBound adversary q) (key : CappedExecution.ProgrammedGlobalChainKeygenView)
     (hkey : key ∈ support CappedExecution.trajectoryProgrammedGlobalChainKeygen) :
-    Pr[FreshPrefixFirstLaneEvent key | Deciding.sourcePrefixExecution (stoppedAdversary q adversary) key] =
-      Pr[FreshPrefixFirstLaneEvent key | Deciding.sourcePrefixExecution adversary key] := by
+    Pr{let x ← Deciding.sourcePrefixExecution (stoppedAdversary q adversary) key}[(FreshPrefixFirstLaneEvent key) x] =
+      Pr{let x ← Deciding.sourcePrefixExecution adversary key}[(FreshPrefixFirstLaneEvent key) x] := by
   let event := fun result : Forgery × CappedExecution.SourceExactTracedState =>
     FreshPrefixFirstLaneEvent key result ∧ traceActive key.secretKey.parameter result.2.2 = true
   have heq (adv : Adversary) :
-      Pr[FreshPrefixFirstLaneEvent key | Deciding.sourcePrefixExecution adv key] =
-        Pr[event | Deciding.sourcePrefixExecution adv key] := by
-    apply probEvent_congr' (fun result hresult => ?_) rfl
+      Pr{let x ← Deciding.sourcePrefixExecution adv key}[(FreshPrefixFirstLaneEvent key) x] =
+        Pr{let x ← Deciding.sourcePrefixExecution adv key}[event x] := by
+    refine prEvent_congr_of_support _ _ _ fun result hresult => ?_
     exact ⟨fun h => ⟨h, sourcePrefix_freshAccepted_active adv key hkey result hresult h.2⟩, And.left⟩
   rw [heq, heq]
   exact sourcePrefix_stopped_event_eq adversary q hbound key hkey event (fun _ h => h.2)
 
 theorem sourcePrefixProgram_stopped_freshFirstLane_eq (adversary : Adversary) (q : ℕ)
     (hbound : IsQueryBound adversary q) :
-    Pr[fun result => FreshPrefixFirstLaneEvent result.1 result.2 |
-      Deciding.sourcePrefixProgram (stoppedAdversary q adversary)] =
-      Pr[fun result => FreshPrefixFirstLaneEvent result.1 result.2 | Deciding.sourcePrefixProgram adversary] := by
+    Pr{let result ← Deciding.sourcePrefixProgram (stoppedAdversary q adversary)}[FreshPrefixFirstLaneEvent result.1 result.2] =
+      Pr{let result ← Deciding.sourcePrefixProgram adversary}[FreshPrefixFirstLaneEvent result.1 result.2] := by
   unfold Deciding.sourcePrefixProgram
-  rw [probEvent_bind_eq_tsum, probEvent_bind_eq_tsum]
+  rw [OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_bind_eq_tsum]
   apply tsum_congr
   intro key
   by_cases hkey : key ∈ support CappedExecution.trajectoryProgrammedGlobalChainKeygen
-  · simp only [bind_pure_comp, probEvent_map, Function.comp_def]
+  · simp only [bind_pure_comp, prEvent_map]
     rw [sourcePrefix_stopped_freshFirstLane_eq adversary q hbound key hkey]
-  · rw [probOutput_eq_zero_of_not_mem_support hkey, zero_mul, zero_mul]
+  · rw [prEvent_eq_zero_of_not_mem_support _ hkey, zero_mul, zero_mul]
 
 /-- info: 'Xmss.TargetSum.EUFCMA.Requests.sourcePrefixProgram_stopped_freshFirstLane_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in

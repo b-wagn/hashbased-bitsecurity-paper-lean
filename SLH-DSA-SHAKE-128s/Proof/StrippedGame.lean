@@ -76,7 +76,7 @@ theorem sign_lift (sk : SecretKey) (request : Message) :
     (Scheme.sign (m := OracleComp OracleWorld) sk request) =
       OracleComp.liftComp (Scheme.sign (m := OracleComp HashSpec) sk request) OracleWorld :=
   (Correctness.Naturality.sign_simulate
-    (fun input => query (spec := HashSpec) input : QueryImpl HashSpec (OracleComp OracleWorld))
+    (⟨fun input => query (spec := HashSpec) input⟩ : QueryImpl HashSpec (OracleComp OracleWorld))
     (fun _ => rfl) sk request).symm
 
 /-- Key generation, answered from the warm table wherever it can be. -/
@@ -129,25 +129,24 @@ a counted bind is the underlying bind, and appending to the log is a pure step. 
 theorem run_liftM_counted {α : Type} (x : OracleComp OracleWorld α) (log : SigningLog) :
     ((WriterT.run (liftM x : CountedRun α)).run log) =
       (fun value => ((value, (1 : Multiplicative Counts)), log)) <$> x := by
-  show (fun step : α × SigningLog => ((step.1, (1 : Multiplicative Counts)), step.2)) <$>
-    (x >>= fun value => pure (value, log)) = _
-  simp only [map_eq_bind_pure_comp, bind_assoc, pure_bind, Function.comp_def]
+  simp [liftM, monadLift, MonadLift.monadLift]
 
 theorem run_liftM_state {α : Type} (x : StateT SigningLog (OracleComp OracleWorld) α)
     (log : SigningLog) :
     ((WriterT.run (liftM x : CountedRun α)).run log) =
-      (fun step => ((step.1, (1 : Multiplicative Counts)), step.2)) <$> x.run log := rfl
+      (fun step => ((step.1, (1 : Multiplicative Counts)), step.2)) <$> x.run log := by
+  simp [liftM, monadLift, MonadLift.monadLift]
 
 /-- The counted signing oracle with its signer left as a parameter: charge one request, call the
 signer, and append the answer to the log. -/
 noncomputable def signingOracleWith
     (signer : Message → OracleComp OracleWorld (Option Bytes)) :
-    QueryImpl SigningSpec CountedRun := fun request => do
+    QueryImpl SigningSpec CountedRun := ⟨fun request => do
   AddWriterT.addTell (Counts.single .signing 1)
   let answer ← liftM (signer request)
   liftM (modify (fun signed => signed ++ [⟨request, answer⟩]) :
     StateT SigningLog (OracleComp OracleWorld) Unit)
-  return answer
+  return answer⟩
 
 /-- The experiment's signing oracle is this one, at the real signer. -/
 theorem signingOracle_eq (sk : SecretKey) :

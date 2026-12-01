@@ -19,30 +19,13 @@ namespace SlhDsaSecurity.Averaging
 /-- **A bound that holds after every prefix holds over the pair.** -/
 theorem probEvent_bind_pair_le {α β : Type} (first : ProbComp α) (rest : α → ProbComp β)
     (event : α → β → Prop) (bound : ℝ≥0∞)
-    (hrest : ∀ value ∈ support first, Pr[event value | rest value] ≤ bound) :
-    Pr[fun pair : α × β => event pair.1 pair.2 |
-        (do let value ← first; let result ← rest value; pure (value, result))] ≤ bound := by
-  rw [probEvent_bind_eq_tsum]
-  calc ∑' value, Pr[= value | first] *
-        Pr[fun pair : α × β => event pair.1 pair.2 |
-          rest value >>= fun result => pure (value, result)]
-      = ∑' value, Pr[= value | first] * Pr[event value | rest value] :=
-        tsum_congr fun value => congrArg _ (by rw [bind_pure_comp, probEvent_map]; rfl)
-    _ ≤ ∑' value, Pr[= value | first] * bound := by
-        refine ENNReal.tsum_le_tsum fun value => ?_
-        by_cases hmem : value ∈ support first
-        · exact mul_le_mul' le_rfl (hrest value hmem)
-        · rw [probOutput_eq_zero_of_not_mem_support hmem, zero_mul]
-          exact zero_le
-    _ = (∑' value, Pr[= value | first]) * bound := ENNReal.tsum_mul_right
-    _ ≤ 1 * bound := mul_le_mul' tsum_probOutput_le_one le_rfl
-    _ = bound := one_mul bound
-
-/-- Equal laws have equal supports — the one thing needed to read a support off a
-presampling identity. -/
-theorem support_eq_of_evalDist_eq {α : Type} {left right : ProbComp α}
-    (hlaw : 𝒟[left] = 𝒟[right]) : support left = support right := by
-  ext value
-  rw [mem_support_iff, mem_support_iff, probOutput_def, probOutput_def, hlaw]
+    (hrest : ∀ value ∈ support first, Pr{let x ← rest value}[event value x] ≤ bound) :
+    Pr{let pair ← (do
+        let value ← first
+        let result ← rest value
+        pure (value, result))}[event pair.1 pair.2] ≤ bound := by
+  refine prEvent_bind_le_of_forall_le_of_support first _ _ fun value hvalue => ?_
+  rw [bind_pure_comp, prEvent_map]
+  exact hrest value hvalue
 
 end SlhDsaSecurity.Averaging

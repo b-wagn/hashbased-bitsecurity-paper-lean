@@ -68,17 +68,16 @@ theorem map_fst_runBySource (adversary : Adversary) :
 theorem advantage_securityGame (adversary : Adversary) :
     securityGame.advantage () adversary = totalAdvantage adversary := by
   unfold Xmss.SecurityGame.advantage totalAdvantage
-  change Pr[fun result => result.1 = true |
-      (fun result => (decide (Wins result.1), result.2)) <$> runBySource adversary] = _
-  calc Pr[fun result => result.1 = true |
-        (fun result => (decide (Wins result.1), result.2)) <$> runBySource adversary]
-      = Pr[Wins | Prod.fst <$> runBySource adversary] := by
-        rw [probEvent_map, probEvent_map]
-        exact probEvent_congr' (fun result _ => by simp) rfl
-    _ = Pr[Wins | Prod.fst <$> runAll adversary] := by rw [map_fst_runBySource]
-    _ = Pr[fun result => Wins result.1 | runAll adversary] := by
-        rw [probEvent_map]
-        rfl
+  change Pr{let result ← ((fun result => (decide (Wins result.1), result.2)) <$>
+      runBySource adversary)}[result.1 = true] = _
+  calc Pr{let result ← ((fun result => (decide (Wins result.1), result.2)) <$>
+        runBySource adversary)}[result.1 = true]
+      = Pr{let x ← Prod.fst <$> runBySource adversary}[Wins x] := by
+        rw [prEvent_map, prEvent_map]
+        exact prEvent_congr _ _ _ fun result => by simp
+    _ = Pr{let x ← Prod.fst <$> runAll adversary}[Wins x] := by rw [map_fst_runBySource]
+    _ = Pr{let result ← runAll adversary}[Wins result.1] := by
+        rw [prEvent_map]
 
 /-! ## Key generation's count -/
 
@@ -86,7 +85,7 @@ theorem keygen_eq_seeds_bind :
     (Scheme.keygen : OracleComp OracleWorld (SecretKey × PublicKey)) =
       (liftM WarmedGame.seeds : OracleComp OracleWorld _) >>= fun sds =>
         Scheme.keygenInternal sds.1 sds.2.1 sds.2.2 := by
-  have hsample : (simulateQ (fun i => query (spec := unifSpec) i) ($ᵗ Digest) :
+  have hsample : (simulateQ ⟨fun i => query (spec := unifSpec) i⟩ ($ᵗ Digest) :
       OracleComp OracleWorld Digest) = liftM ($ᵗ Digest : ProbComp Digest) := rfl
   unfold Scheme.keygen WarmedGame.seeds
   simp only [liftM_bind, bind_pure_comp, bind_assoc, liftM_map, bind_map_left, hsample]
@@ -162,7 +161,7 @@ theorem tailBudgetW_of {adversary : Adversary} {q : Nat}
       WarmedGame.warmedRun adversary) := by
     rw [support_map]
     exact ⟨_, WarmedCharges.mem_support_warmedRun hwalk hresult, rfl⟩
-  rw [Averaging.support_eq_of_evalDist_eq (WarmedGame.evalDist_outcome adversary),
+  rw [OracleComp.support_eq_of_evalDistEq (WarmedGame.evalDist_outcome adversary),
     support_map] at houtcome
   obtain ⟨inner, hinner, houter⟩ := houtcome
   have hall := WholeGameStructural.mem_support_runAll_of_mem_support hinner
@@ -179,8 +178,8 @@ theorem tailBudgetW_of {adversary : Adversary} {q : Nat}
       runBySource adversary)
     rw [support_map]
     exact ⟨bySource, hbySource, rfl⟩
-  have hsign := (probEvent_eq_one_iff.mp hlimit).2 _ hgame
-  have hsum := (probEvent_eq_one_iff.mp hbound).2 _ hgame
+  have hsign := (OracleComp.prEvent_eq_one_iff _ _).mp hlimit _ hgame
+  have hsum := (OracleComp.prEvent_eq_one_iff _ _).mp hbound _ hgame
   simp only at hsign hsum
   rw [sum_adversaryWork, hcounts] at hsum
   rw [hcounts] at hsign

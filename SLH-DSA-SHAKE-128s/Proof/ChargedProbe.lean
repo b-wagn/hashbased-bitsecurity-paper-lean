@@ -1,7 +1,6 @@
 import «SLH-DSA-SHAKE-128s».Proof.OpenCache
 import «SLH-DSA-SHAKE-128s».Proof.StalledRun
 import «SLH-DSA-SHAKE-128s».Proof.CacheAvailability
-import «SLH-DSA-SHAKE-128s».Proof.LazyBridge
 
 /-!
 # Exchanging a finite sum and an expectation
@@ -12,7 +11,6 @@ expectation over run results, used when per-cell charges are summed under one me
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 40000
 
 namespace SlhDsaSecurity.ChargedProbe
@@ -32,7 +30,7 @@ theorem sum_tsum_comm {Index Result : Type} [DecidableEq Index] (nodes : Finset 
   refine Finset.induction_on nodes ?_ ?_
   · simp
   · intro head rest hhead ih
-    rw [Finset.sum_insert hhead, ih, ← ENNReal.tsum_add]
+    rw [Finset.sum_insert hhead, ih, ← tsum_add]
     exact tsum_congr fun result => by rw [Finset.sum_insert hhead]
 
 variable (publicSeed : Digest)

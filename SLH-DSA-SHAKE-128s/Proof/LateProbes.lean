@@ -65,8 +65,8 @@ support — is a function of the distribution alone. Asking for the stronger equ
 asking for something nobody can give and nothing here uses. -/
 def ForgetsTo (fused : FusedTail) (adversary : Adversary) : Prop :=
   (∀ pair : SharedJoin.RecordedPair,
-      Pr[= pair | forgetRecordings <$> pairedOf fused adversary] =
-        Pr[= pair | RandomiserRecord.recordedPairedRun adversary]) ∧
+      Pr{let x ← forgetRecordings <$> pairedOf fused adversary}[x = pair] =
+        Pr{let x ← RandomiserRecord.recordedPairedRun adversary}[x = pair]) ∧
     support (forgetRecordings <$> pairedOf fused adversary) ⊆
       support (RandomiserRecord.recordedPairedRun adversary)
 
@@ -74,13 +74,13 @@ open scoped Classical in
 /-- **Every event the join already has keeps its probability.** -/
 theorem probEvent_forget {fused : FusedTail} {adversary : Adversary}
     (hforget : ForgetsTo fused adversary) (event : SharedJoin.RecordedPair → Prop) :
-    Pr[fun pair => event (forgetRecordings pair) | pairedOf fused adversary] =
-      Pr[event | RandomiserRecord.recordedPairedRun adversary] := by
+    Pr{let pair ← pairedOf fused adversary}[event (forgetRecordings pair)] =
+      Pr{let x ← RandomiserRecord.recordedPairedRun adversary}[event x] := by
   classical
-  have hmap : Pr[fun pair => event (forgetRecordings pair) | pairedOf fused adversary] =
-      Pr[event | forgetRecordings <$> pairedOf fused adversary] :=
-    (probEvent_map (pairedOf fused adversary) forgetRecordings event).symm
-  rw [hmap, probEvent_eq_tsum_ite, probEvent_eq_tsum_ite]
+  have hmap : Pr{let pair ← pairedOf fused adversary}[event (forgetRecordings pair)] =
+      Pr{let x ← forgetRecordings <$> pairedOf fused adversary}[event x] :=
+    (prEvent_map (pairedOf fused adversary) forgetRecordings event).symm
+  rw [hmap, OracleComp.prEvent_eq_tsum_ite, OracleComp.prEvent_eq_tsum_ite]
   exact tsum_congr fun pair => by rw [hforget.1 pair]
 
 /-! ## Supports of the paired run -/

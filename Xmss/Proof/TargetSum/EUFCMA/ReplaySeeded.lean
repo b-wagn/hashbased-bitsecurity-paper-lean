@@ -6,8 +6,6 @@ import Xmss.Proof.TargetSum.EncodingProbability
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
-
 namespace Xmss.TargetSum.EUFCMA
 open Xmss.EUFCMA
 
@@ -44,12 +42,10 @@ theorem replay_seeded_advantage_eq_reference :
     forgeAdvantage Generic.Seeded.scheme replayAdversary = forgeAdvantage Generic.precomputedScheme replayAdversary := by
   rw [replay_advantage_eq_strong, replay_advantage_eq_strong]
   unfold Generic.forgeAdvantage
-  apply probOutput_congr rfl
-  calc
-    _ = evalDist (Generic.Seeded.independentTableGame replayAdversary) :=
-      Generic.Seeded.evalDist_deterministic_eq_table_of_noSeed replayAdversary tableGameAfterSecrets_replay_noSeed
-    _ = _ := by
-      simpa only [memoAdversary_replay] using Generic.Seeded.evalDist_independentTableGame_memo replayAdversary
+  refine ((Generic.Seeded.evalDistEq_deterministic_table_of_noSeed
+    replayAdversary tableGameAfterSecrets_replay_noSeed).trans ?_).prEvent_eq _
+  simpa only [memoAdversary_replay] using
+    Generic.Seeded.evalDistEq_independentTableGame_memo replayAdversary
 
 theorem replay_seeded_advantage_exceeds_127 :
     ((2 ^ 127 : ℕ) : ℝ≥0∞)⁻¹ < forgeAdvantage Generic.Seeded.scheme replayAdversary := by

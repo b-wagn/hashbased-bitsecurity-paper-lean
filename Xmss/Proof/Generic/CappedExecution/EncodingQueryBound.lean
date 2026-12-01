@@ -10,15 +10,12 @@ variable [Code]
 noncomputable def unloggedMappedAdversaryImpl
     (_publicKey : PublicKey) (secretKey : SecretKey) :
     QueryImpl (OracleWorld + SigningSpec)
-      (StateT (QueryCache HashSpec) ProbComp) := by
-  classical
-  intro input
-  cases input with
-  | inl worldInput =>
-      exact romImpl worldInput
-  | inr request =>
-      exact simulateQ romImpl
-        (precomputedScheme.sign secretKey request.epoch request.message)
+      (StateT (QueryCache HashSpec) ProbComp) :=
+  ⟨fun
+    | .inl worldInput => romImpl worldInput
+    | .inr request =>
+        simulateQ romImpl
+          (precomputedScheme.sign secretKey request.epoch request.message)⟩
 
 theorem unloggedMappedAdversaryImpl_apply_inl
     (publicKey : PublicKey) (secretKey : SecretKey)

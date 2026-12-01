@@ -1,5 +1,6 @@
 import Xmss.Proof.Generic.IdealStatement
 import VCVio.OracleComp.Constructions.SampleableType
+import VCVio.OracleComp.Constructions.SampleableType.Measure
 
 open OracleComp ENNReal
 
@@ -16,8 +17,8 @@ theorem card_digest : Fintype.card Digest = 2 ^ digestBits := by
 
 omit [Code] in
 theorem uniform_digest_point_probability (target : Digest) :
-    Pr[= target | $ᵗ Digest] =
+    Pr{let x ← $ᵗ Digest}[x = target] =
       ((2 ^ digestBits : Nat) : ℝ≥0∞)⁻¹ := by
-  rw [probOutput_uniformSample, card_digest]
+  rw [SampleableType.prEvent_uniformSample_eq_singleton, card_digest]
 
 end Xmss.Generic.HiddenValue

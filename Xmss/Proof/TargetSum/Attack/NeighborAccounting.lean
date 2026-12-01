@@ -9,7 +9,6 @@ import Xmss.Proof.TargetSum.EncodingProbability
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 1000
 
 open Xmss.Generic
@@ -75,7 +74,8 @@ theorem signingOracleCounted_run {Key : Type} (scheme : EpochBasedSignature Orac
   simp only [Unforgeability.signingOracleCounted, Modes.charge_hashCost_eq_countHashQueries,
     WriterT.run_bind, WriterT.run_monadLift, Modes.run_run_liftM, WriterT.run_pure,
     WriterT.run_tell, AddWriterT.run_addTell, pure_bind, bind_map_left, map_bind,
-    map_pure, mul_one, one_mul]
+    map_pure, mul_one, one_mul, List.empty_eq, List.nil_append, List.append_nil]
+  rw [map_eq_bind_pure_comp]
   rfl
 
 theorem neighborMain_counted {Key : Type} (scheme : EpochBasedSignature OracleWorld PublicKey Key Message Generic.Signature lifetime) (secretKey : Key) (publicKey : PublicKey) :
@@ -105,7 +105,7 @@ theorem neighbor_gameCounted_everything :
       let verified ← countHashQueries (Generic.xmss.verify keyResult.1.1 neighborRequest.epoch neighborMessage forged.1)
       return (verified.1, keyResult.2 + (1 + signed.2 + forged.2) + verified.2)) := by
   unfold SUFCMA.gameCounted
-  simp only [CountingMode.everything, costIf, if_true, Modes.charge_hashCost_eq_countHashQueries]
+  simp only [CountingMode.everything, costIf, ite_true, Modes.charge_hashCost_eq_countHashQueries]
   have hmain := fun (publicKey : PublicKey) (secretKey : Generic.Seeded.SecretKey) =>
     neighborMain_counted Generic.xmss secretKey publicKey
   simp only [neighborSufCmaAdversary, hmain, bind_assoc, pure_bind, neighbor_transcript_fresh, not_false_eq_true,

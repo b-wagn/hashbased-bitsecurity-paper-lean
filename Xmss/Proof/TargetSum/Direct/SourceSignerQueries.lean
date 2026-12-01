@@ -14,7 +14,7 @@ open Xmss.Generic
 
 namespace Xmss.TargetSum.CappedExecution
 
-open Seeded
+open Xmss.TargetSum.Seeded Xmss.Generic.Seeded
 
 theorem countedSource_query_selected_cost (publicKey : PublicKey) (secretKey : Generic.SecretKey)
     (selected : OracleWorld.Domain → Prop) [DecidablePred selected]
@@ -24,13 +24,13 @@ theorem countedSource_query_selected_cost (publicKey : PublicKey) (secretKey : G
         (cappedSourceUnloggedMappedAdversaryImpl publicKey secretKey input) state.counts.cache +
         (state.counts.signing : ℝ≥0∞) ≤
       (if Direct.IsDirectWorldQuery selected input then 1 else 0) +
-        ∑' result, Pr[= result | (countedSourceImpl secretKey input).run state] *
+        ∑' result, Pr{let x ← (countedSourceImpl secretKey input).run state}[x = result] *
           (result.2.counts.signing : ℝ≥0∞) := by
-  have hcounter : (∑' result, Pr[= result | (countedSourceImpl secretKey input).run state] *
+  have hcounter : (∑' result, Pr{let x ← (countedSourceImpl secretKey input).run state}[x = result] *
       (result.2.counts.signing : ℝ≥0∞)) =
-      ∑' result, Pr[= result | (referencePhaseCountsImpl secretKey input).run state.counts] *
+      ∑' result, Pr{let x ← (referencePhaseCountsImpl secretKey input).run state.counts}[x = result] *
         (result.2.signing : ℝ≥0∞) := by
-    rw [← countedSourceImpl_counts_projection, tsum_probOutput_map_mul]
+    rw [← countedSourceImpl_counts_projection, OracleComp.tsum_prEvent_map_mul]
     rfl
   rw [hcounter]
   cases input with
@@ -42,20 +42,20 @@ theorem countedSource_query_selected_cost (publicKey : PublicKey) (secretKey : G
         simp only [expectedSimulatedQueryCount_query_bind, expectedSimulatedQueryCount_pure,
           mul_zero, tsum_zero, add_zero]
       simp only [cappedSourceUnloggedMappedAdversaryImpl, hquery, Direct.IsDirectWorldQuery,
-        referencePhaseCountsImpl, phaseCountsImpl, StateT.run, tsum_probOutput_map_mul]
-      rw [ENNReal.tsum_mul_right, tsum_probOutput_eq_one' (probFailure_of_liftM_PMF _), one_mul]
+        referencePhaseCountsImpl, phaseCountsImpl, StateT.run, OracleComp.tsum_prEvent_map_mul]
+      rw [ENNReal.tsum_mul_right, OracleComp.tsum_prEvent_eq_one, one_mul]
       split_ifs <;> exact le_rfl
   | inr request =>
-      simp only [Direct.IsDirectWorldQuery, if_false, zero_add,
-        referencePhaseCountsImpl, phaseCountsImpl, StateT.run, tsum_probOutput_map_mul,
-        Nat.cast_add, mul_add, ENNReal.tsum_add]
-      rw [ENNReal.tsum_mul_right, tsum_probOutput_eq_one' (probFailure_of_liftM_PMF _), one_mul]
+      simp only [Direct.IsDirectWorldQuery, ite_false, zero_add,
+        referencePhaseCountsImpl, phaseCountsImpl, StateT.run, OracleComp.tsum_prEvent_map_mul,
+        Nat.cast_add, mul_add, tsum_add]
+      rw [ENNReal.tsum_mul_right, OracleComp.tsum_prEvent_eq_one, one_mul]
       rw [add_comm]
       apply add_le_add le_rfl
       change expectedSimulatedQueryCount romImpl selected
         (Signing.precomputedCappedSign secretKey request.epoch request.message) state.counts.cache ≤
-        ∑' result, Pr[= result | (simulateQ romImpl (countHashQueries
-          (Signing.precomputedCappedSign secretKey request.epoch request.message))).run state.counts.cache] *
+        ∑' result, Pr{let x ← (simulateQ romImpl (countHashQueries
+          (Signing.precomputedCappedSign secretKey request.epoch request.message))).run state.counts.cache}[x = result] *
           (result.1.2 : ℝ≥0∞)
       apply (expectedSimulatedQueryCount_mono romImpl selected
         (fun input : OracleWorld.Domain => input matches .inr _) hhash _ _).trans_eq
@@ -71,8 +71,8 @@ theorem countedSource_expected_selected_le {α : Type} (publicKey : PublicKey) (
         (simulateQ (cappedSourceUnloggedMappedAdversaryImpl publicKey secretKey) computation) cache ≤
       expectedSimulatedQueryCount (cappedUnloggedMappedAdversaryImpl publicKey secretKey)
         (Direct.IsDirectWorldQuery selected) computation cache +
-        ∑' result, Pr[= result | (simulateQ (countedSourceImpl secretKey) computation).run
-          (CountedSourceState.initial cache)] * (result.2.counts.signing : ℝ≥0∞) := by
+        ∑' result, Pr{let x ← ((simulateQ (countedSourceImpl secretKey) computation).run
+          (CountedSourceState.initial cache))}[x = result] * (result.2.counts.signing : ℝ≥0∞) := by
   have hproject input state :
       Prod.map id (fun state : CountedSourceState => state.counts.cache) <$>
         (countedSourceImpl secretKey input).run state =
@@ -103,8 +103,8 @@ theorem expectedEncodingQueries_adversaryPhase_le (adversary : Adversary)
         (Deciding.adversaryPhase adversary publicKey secretKey) cache ≤
       expectedSimulatedQueryCount (cappedUnloggedMappedAdversaryImpl publicKey secretKey)
         (Direct.IsDirectEncodingQuery secretKey.parameter) (adversary.main publicKey) cache +
-        ∑' result, Pr[= result | (simulateQ (CappedExecution.countedSourceImpl secretKey)
-          (adversary.main publicKey)).run (CappedExecution.CountedSourceState.initial cache)] *
+        ∑' result, Pr{let x ← (simulateQ (CappedExecution.countedSourceImpl secretKey)
+          (adversary.main publicKey)).run (CappedExecution.CountedSourceState.initial cache)}[x = result] *
             (result.2.counts.signing : ℝ≥0∞) := by
   have hproject := QueryImpl.fst_map_run_withTraceAppend
     (cappedSourceUnloggedMappedAdversaryImpl publicKey secretKey) signingLogFragment (adversary.main publicKey)
@@ -128,9 +128,10 @@ theorem expectedPrefixEncodingQueries_le (adversary : Adversary) :
     Deciding.expectedPrefixEncodingQueries adversary ≤
       Direct.expectedDirectEncodingQueries adversary + expectedSourceSignerHashes adversary := by
   unfold Deciding.expectedPrefixEncodingQueries Direct.expectedDirectEncodingQueries expectedSourceSignerHashes
-  rw [← ENNReal.tsum_add]
-  apply ENNReal.tsum_le_tsum
+  rw [← tsum_add]
+  apply tsum_le_tsum
   intro keyResult
+  beta_reduce
   rw [← mul_add]
   exact mul_le_mul' le_rfl (expectedEncodingQueries_adversaryPhase_le adversary _ _ _)
 

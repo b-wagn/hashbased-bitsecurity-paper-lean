@@ -228,13 +228,13 @@ at `cost` as kind `signer` and one unit of kind `requests` per request. -/
 def signingOracleDetailed (cost : spec.Domain → ℕ)
     (scheme : EpochBasedSignature spec PK SK Msg Sig L) (sk : SK) :
     QueryImpl (SigningSpec Msg Sig L) (DetailedRun spec Msg Sig L) :=
-  fun request => do
+  ⟨fun request => do
     let (answer, charged) ← liftM (chargeWith (fun t => Kind.single .signer (cost t))
       (scheme.sign sk request.epoch request.message))
     AddWriterT.addTell (M := WriterT (QueryLog (SigningSpec Msg Sig L)) (OracleComp spec))
       (Kind.single .sign 1 + charged)
     liftM (tell [⟨request, answer⟩] : WriterT (QueryLog (SigningSpec Msg Sig L)) (OracleComp spec) Unit)
-    return answer
+    return answer⟩
 
 /-- The experiment as `gameCounted`, returning the charge per kind instead of its weighted sum. -/
 def gameDetailed [DecidableEq Msg] [DecidableEq Sig] (cost : spec.Domain → ℕ)
@@ -276,7 +276,7 @@ lemma signingOracleCounted_eq_relabelT (m : CountingMode) (cost : spec.Domain �
     signingOracleCounted (costIf m.signer cost) (if m.requests then 1 else 0) scheme sk request =
       relabelT m.weight (signingOracleDetailed cost scheme sk request) := by
   unfold signingOracleCounted signingOracleDetailed
-  rw [relabelT_bind, relabelT_liftM, charge_eq_chargeWith,
+  rw [QueryImpl.mk_apply, QueryImpl.mk_apply, relabelT_bind, relabelT_liftM, charge_eq_chargeWith,
     chargeWith_eq_map m.weight (m.weight_single_signer cost), liftM_map_chargedRun,
     bind_map_left]
   refine bind_congr fun r => ?_
@@ -357,8 +357,7 @@ theorem advantage_eq_of_mode (m m' : CountingMode)
     (scheme : EpochBasedSignature (RandomOracleModel.World Input Output) PK SK Msg Sig L)
     (adversary : Adversary (RandomOracleModel.World Input Output) PK Msg Sig L) :
     (notion m).advantage scheme adversary = (notion m').advantage scheme adversary := by
-  simp only [SecurityNotion.advantage, experiment_notion_eq, probEvent_map]
-  rfl
+  simp only [SecurityNotion.advantage, experiment_notion_eq, prEvent_map]
 
 /-- A query bound for a mode is a query bound for every mode charging less. -/
 theorem hasQueryBound_of_le {m m' : CountingMode} (h : m.Le m')
@@ -378,8 +377,8 @@ theorem hasClassicalSecurityBits_of_le {m m' : CountingMode} (h : m.Le m')
     (bits : ℕ) (hs : (notion m).HasClassicalSecurityBits scheme bits) :
     (notion m').HasClassicalSecurityBits scheme bits := by
   intro q hq adversary hb
-  rw [advantage_eq_of_mode m' m]
-  exact hs q hq adversary (hasQueryBound_of_le h scheme adversary q hb)
+  exact (advantage_eq_of_mode m' m scheme adversary).trans_le
+    (hs q hq adversary (hasQueryBound_of_le h scheme adversary q hb))
 
 /-- An attack on a mode is an attack on every mode charging less. -/
 theorem not_hasClassicalSecurityBits_of_le {m m' : CountingMode} (h : m.Le m')

@@ -26,17 +26,16 @@ theorem countedSource_cache_projection {α : Type} (publicKey : PublicKey) (secr
 theorem countedSource_accepted_probability_le {α : Type} (publicKey : PublicKey) (secretKey : Generic.SecretKey)
     (computation : OracleComp (OracleWorld + SigningSpec) α) (cache : QueryCache HashSpec)
     (hcache : ¬HasAcceptedEncoding secretKey.parameter cache) :
-    Pr[fun result => HasAcceptedEncoding secretKey.parameter result.2.counts.cache |
-      (simulateQ (countedSourceImpl secretKey) computation).run (CountedSourceState.initial cache)] ≤
+    Pr{let result ← (simulateQ (countedSourceImpl secretKey) computation).run (CountedSourceState.initial cache)}[HasAcceptedEncoding secretKey.parameter result.2.counts.cache] ≤
       TargetSum.acceptanceProbability *
         (expectedSimulatedQueryCount (cappedUnloggedMappedAdversaryImpl publicKey secretKey)
           (Direct.IsDirectEncodingQuery secretKey.parameter) computation cache +
-          ∑' result, Pr[= result | (simulateQ (countedSourceImpl secretKey) computation).run
-            (CountedSourceState.initial cache)] * (result.2.counts.signing : ℝ≥0∞)) := by
+          ∑' result, Pr{let x ← ((simulateQ (countedSourceImpl secretKey) computation).run
+            (CountedSourceState.initial cache))}[x = result] * (result.2.counts.signing : ℝ≥0∞)) := by
   have hproject := countedSource_cache_projection publicKey secretKey computation (CountedSourceState.initial cache)
-  have hprob := congrArg (fun run => Pr[fun result => HasAcceptedEncoding secretKey.parameter result.2 | run]) hproject
-  rw [probEvent_map, CappedEncodingMonitor.cappedUnloggedMappedAdversary_simulateQ_run_eq_source] at hprob
-  simp only [Function.comp_def, CountedSourceState.initial] at hprob
+  have hprob := congrArg (fun run => Pr{let result ← run}[HasAcceptedEncoding secretKey.parameter result.2]) hproject
+  rw [prEvent_map, CappedEncodingMonitor.cappedUnloggedMappedAdversary_simulateQ_run_eq_source] at hprob
+  simp only [CountedSourceState.initial] at hprob
   apply le_of_eq_of_le hprob
   apply (probEvent_hasAcceptedEncoding_le_expectedQueries secretKey.parameter _ cache hcache).trans
   apply mul_le_mul' le_rfl
@@ -76,38 +75,40 @@ def SourceCountedPrefixAccepted (result : CappedExecution.ProgrammedGlobalChainK
   HasAcceptedEncoding result.1.secretKey.parameter result.2.2.counts.cache
 
 theorem sourceCountedPrefix_accepted_probability_le (adversary : Adversary) :
-    Pr[SourceCountedPrefixAccepted | sourceCountedPrefixProgram adversary] ≤
+    Pr{let x ← sourceCountedPrefixProgram adversary}[SourceCountedPrefixAccepted x] ≤
       TargetSum.acceptanceProbability *
         (Direct.expectedDirectEncodingQueries adversary + Direct.expectedSourceSignerHashes adversary) := by
   let credit := fun keyResult : (PublicKey × Generic.SecretKey) × QueryCache HashSpec =>
     expectedSimulatedQueryCount (cappedUnloggedMappedAdversaryImpl keyResult.1.1 keyResult.1.2)
       (Direct.IsDirectEncodingQuery keyResult.1.2.parameter) (adversary.main keyResult.1.1) keyResult.2 +
-      ∑' result, Pr[= result | (simulateQ (countedSourceImpl keyResult.1.2) (adversary.main keyResult.1.1)).run
-        (CountedSourceState.initial keyResult.2)] * (result.2.counts.signing : ℝ≥0∞)
-  have hmean : (∑' key, Pr[= key | CappedExecution.trajectoryProgrammedGlobalChainKeygen] *
+      ∑' result, Pr{let x ← ((simulateQ (countedSourceImpl keyResult.1.2) (adversary.main keyResult.1.1)).run
+        (CountedSourceState.initial keyResult.2))}[x = result] * (result.2.counts.signing : ℝ≥0∞)
+  have hmean : (∑' key, Pr{let x ← CappedExecution.trajectoryProgrammedGlobalChainKeygen}[x = key] *
       credit (Keygen.materializeCachedKeyResult key.keyResult)) =
       Direct.expectedDirectEncodingQueries adversary + Direct.expectedSourceSignerHashes adversary := by
     calc
-      _ = ∑' keyResult, Pr[= keyResult | (fun key : CappedExecution.ProgrammedGlobalChainKeygenView =>
-          Keygen.materializeCachedKeyResult key.keyResult) <$> CappedExecution.trajectoryProgrammedGlobalChainKeygen] *
-          credit keyResult := by rw [tsum_probOutput_map_mul]
-      _ = ∑' keyResult, Pr[= keyResult | (simulateQ romImpl precomputedScheme.keygen).run ∅] * credit keyResult := by
+      _ = ∑' keyResult, Pr{let x ← (fun key : CappedExecution.ProgrammedGlobalChainKeygenView =>
+          Keygen.materializeCachedKeyResult key.keyResult) <$> CappedExecution.trajectoryProgrammedGlobalChainKeygen}[x = keyResult] *
+          credit keyResult := by rw [OracleComp.tsum_prEvent_map_mul]
+      _ = ∑' keyResult, Pr{let x ← (simulateQ romImpl precomputedScheme.keygen).run ∅}[x = keyResult] * credit keyResult := by
         apply tsum_congr
         intro keyResult
-        rw [probOutput_congr rfl CappedExecution.evalDist_materializedTrajectoryGlobalChainKeygen_eq_cappedKeygen]
+        rw [CappedExecution.evalDistEq_materializedTrajectoryGlobalChainKeygen_cappedKeygen.prEvent_eq
+          (· = keyResult)]
       _ = _ := by
-        simp only [credit, mul_add, ENNReal.tsum_add]
+        simp only [credit, mul_add, tsum_add]
         rfl
   unfold sourceCountedPrefixProgram
-  rw [probEvent_bind_eq_tsum]
+  rw [OracleComp.prEvent_bind_eq_tsum]
   calc
-    _ ≤ ∑' key, Pr[= key | CappedExecution.trajectoryProgrammedGlobalChainKeygen] *
+    _ ≤ ∑' key, Pr{let x ← CappedExecution.trajectoryProgrammedGlobalChainKeygen}[x = key] *
         (TargetSum.acceptanceProbability * credit (Keygen.materializeCachedKeyResult key.keyResult)) := by
-      apply ENNReal.tsum_le_tsum
+      apply tsum_le_tsum
       intro key
+      beta_reduce
       by_cases hkey : key ∈ support CappedExecution.trajectoryProgrammedGlobalChainKeygen
       · apply mul_le_mul' le_rfl
-        simp only [bind_pure_comp, probEvent_map, Function.comp_def, SourceCountedPrefixAccepted,
+        simp only [bind_pure_comp, prEvent_map, SourceCountedPrefixAccepted,
           sourceCountedPrefixExecution, credit, Keygen.materializeCachedKeyResult_publicKey,
           Keygen.materializeCachedKeyResult_secretKey, Keygen.materializeCachedKeyResult_cache,
           CappedExecution.ProgrammedGlobalChainKeygenView.keyResult, Keygen.materializePrecomputation_parameter]
@@ -115,10 +116,11 @@ theorem sourceCountedPrefix_accepted_probability_le (adversary : Adversary) :
         apply countedSource_accepted_probability_le key.publicKey
           (Keygen.materializePrecomputation key.cache key.secretKey) (adversary.main key.publicKey) key.cache
         apply Keygen.precomputedKeygen_no_acceptedEncoding (Keygen.materializeCachedKeyResult key.keyResult)
-        apply (mem_support_iff_of_evalDist_eq CappedExecution.evalDist_materializedTrajectoryGlobalChainKeygen_eq_cappedKeygen _).mp
-        rw [support_map]
-        exact ⟨key, hkey, rfl⟩
-      · rw [probOutput_eq_zero_of_not_mem_support hkey, zero_mul, zero_mul]
+        have hsupport := OracleComp.support_eq_of_evalDistEq
+          CappedExecution.evalDistEq_materializedTrajectoryGlobalChainKeygen_cappedKeygen
+        rw [support_map] at hsupport
+        exact (Set.ext_iff.mp hsupport _).mp ⟨key, hkey, rfl⟩
+      · rw [prEvent_eq_zero_of_not_mem_support _ hkey, zero_mul, zero_mul]
     _ = _ := by
       simp_rw [mul_left_comm _ TargetSum.acceptanceProbability]
       rw [ENNReal.tsum_mul_left, hmean]

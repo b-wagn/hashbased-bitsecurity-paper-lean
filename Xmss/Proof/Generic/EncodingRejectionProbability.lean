@@ -10,12 +10,11 @@ import Xmss.Proof.Generic.CappedEncodingPrehitExpectedBound
 open OracleComp OracleSpec ENNReal
 open scoped BigOperators
 
-set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 1000
 
 namespace Xmss.Generic
 
-open Hashing Wots Merkle Verify Keygen Signing
+open Xmss.Generic.Hashing Xmss.Generic.Wots Xmss.Generic.Merkle Xmss.Generic.Verify Xmss.Generic.Keygen Xmss.Generic.Signing
 
 variable [Code]
 
@@ -54,30 +53,28 @@ theorem Signing.precomputedSignAttempt_run_fresh
   cases Code.decodeDigest (output) <;> simp
 
 theorem Code.probEvent_invalidDigest_uniformHashOutput :
-    Pr[fun output : Digest => ¬ ValidDigest (output) | $ᵗ Digest] =
+    Pr{let output ← $ᵗ Digest}[¬ ValidDigest (output)] =
       1 - Code.acceptanceProbability := by
-  have hvalid : Pr[fun output : Digest => ValidDigest (output) |
-      $ᵗ Digest] = Code.acceptanceProbability := by
-    change Pr[ValidDigest | $ᵗ Digest] = _
+  have hvalid : Pr{let output ← $ᵗ Digest}[ValidDigest (output)] = Code.acceptanceProbability := by
     exact Code.probEvent_validDigest_uniform
   apply ENNReal.eq_sub_of_add_eq Code.acceptanceProbability_ne_top
-  simpa only [hvalid, add_comm, probFailure_uniformSample, tsub_zero] using
-    probEvent_compl ($ᵗ Digest) (fun output => ValidDigest (output))
+  rw [add_comm, ← hvalid, prEvent_add_prEvent_not_eq_prEvent_true, OracleComp.prEvent_true_eq_one]
 
 omit [Code] in
 private theorem probEvent_bind_le_event_mul {α β : Type} (first : ProbComp α)
     (next : α → ProbComp β) (event : β → Prop) (gate : α → Prop) [DecidablePred gate]
     (bound : ℝ≥0∞)
-    (hbound : ∀ x, Pr[event | next x] ≤ if gate x then bound else 0) :
-    Pr[event | first >>= next] ≤ Pr[gate | first] * bound := by
+    (hbound : ∀ x, Pr{let y ← next x}[event y] ≤ if gate x then bound else 0) :
+    Pr{let x ← first >>= next}[event x] ≤ Pr{let x ← first}[gate x] * bound := by
   classical
-  rw [probEvent_bind_eq_tsum, probEvent_eq_tsum_ite, ← ENNReal.tsum_mul_right]
-  apply ENNReal.tsum_le_tsum
+  rw [OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_eq_tsum_ite, ← ENNReal.tsum_mul_right]
+  apply tsum_le_tsum
   intro x
+  beta_reduce
   by_cases hx : gate x
-  · simpa only [if_pos hx] using mul_le_mul' (le_refl (Pr[= x | first])) (hbound x)
-  · simpa only [if_neg hx, mul_zero, zero_mul] using
-      mul_le_mul' (le_refl (Pr[= x | first])) (hbound x)
+  · simpa only [ite_eq_left hx] using mul_le_mul' (le_refl (Pr{let y ← first}[y = x])) (hbound x)
+  · simpa only [ite_eq_right hx, mul_zero, zero_mul] using
+      mul_le_mul' (le_refl (Pr{let y ← first}[y = x])) (hbound x)
 
 /-- A capped search can fail through rejection or through repeated randomizers. The latter
 term also covers any encoding entries already present in the starting cache. -/
@@ -85,9 +82,8 @@ theorem Signing.precomputedSignBoundedAttempts_failure_le
     (attempts : ℕ) (secretKey : SecretKey) (leafIndex : LeafIndex) (message : Message)
     (cache : QueryCache HashSpec) (known : ℕ)
     (hknown : cachedEncodingInputCount cache secretKey.parameter ≤ known) :
-    Pr[fun result : Option Signature × QueryCache HashSpec => result.1 = none |
-      (simulateQ romImpl (precomputedSignBoundedAttempts attempts secretKey leafIndex message)).run
-        cache] ≤
+    Pr{let result ← ((simulateQ romImpl (precomputedSignBoundedAttempts attempts secretKey leafIndex message)).run
+        cache)}[result.1 = none] ≤
       (1 - Code.acceptanceProbability) ^ attempts +
         (attempts : ℝ≥0∞) * (known + attempts) * ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹ := by
   classical
@@ -99,17 +95,16 @@ theorem Signing.precomputedSignBoundedAttempts_failure_le
       let r : ℝ≥0∞ := ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹
       let b : ℝ≥0∞ := a ^ attempts + (attempts : ℝ≥0∞) * (known + 1 + attempts) * r
       have ha : a ≤ 1 := tsub_le_self
-      have hsplit : Pr[fun result : Option Signature × QueryCache HashSpec => result.1 = none |
-          ($ᵗ Randomness) >>= fun randomness =>
+      have hsplit : Pr{let result ← (($ᵗ Randomness) >>= fun randomness =>
             (simulateQ randomOracle
               (precomputedSignAttempt secretKey leafIndex message randomness :
                 OracleComp HashSpec (Option Signature))).run cache >>=
-              precomputedSignBoundedAttemptsContinuation attempts secretKey leafIndex message] ≤
+              precomputedSignBoundedAttemptsContinuation attempts secretKey leafIndex message)}[result.1 = none] ≤
           (known : ℝ≥0∞) * r + a * b := by
-        refine (probEvent_bind_le_probEvent_add
-          (p := fun randomness => ∃ output, cache (CacheView.encodingInput secretKey.parameter
-            leafIndex (message, randomness)) = some output) (ε := a * b) ?_).trans ?_
-        · intro randomness _ hmiss
+        refine (prEvent_bind_le_prEvent_add _ _
+          (fun randomness => ∃ output, cache (CacheView.encodingInput secretKey.parameter
+            leafIndex (message, randomness)) = some output) _ (ε := a * b) ?_).trans ?_
+        · intro randomness hmiss
           have hfresh : cache (CacheView.encodingInput secretKey.parameter leafIndex
               (message, randomness)) = none := by
             cases hcache : cache (CacheView.encodingInput secretKey.parameter leafIndex
@@ -209,8 +204,7 @@ theorem Signing.precomputedCappedSign_failure_lt
     (secretKey : SecretKey) (leafIndex : LeafIndex) (message : Message)
     (cache : QueryCache HashSpec)
     (hcache : cachedEncodingInputCount cache secretKey.parameter = 0) :
-    Pr[fun result : Option Signature × QueryCache HashSpec => result.1 = none |
-      (simulateQ romImpl (precomputedCappedSign secretKey leafIndex message)).run cache] <
+    Pr{let result ← (simulateQ romImpl (precomputedCappedSign secretKey leafIndex message)).run cache}[result.1 = none] <
       1 / 32 := by
   rw [precomputedCappedSign]
   have hbound := precomputedSignBoundedAttempts_failure_le Code.signingAttemptLimit secretKey leafIndex
@@ -222,22 +216,20 @@ theorem Signing.precomputedCappedSign_success_gt
     (secretKey : SecretKey) (leafIndex : LeafIndex) (message : Message)
     (cache : QueryCache HashSpec)
     (hcache : cachedEncodingInputCount cache secretKey.parameter = 0) :
-    31 / 32 < Pr[fun result : Option Signature × QueryCache HashSpec => result.1 ≠ none |
-      (simulateQ romImpl (precomputedCappedSign secretKey leafIndex message)).run cache] := by
+    31 / 32 < Pr{let result ← (simulateQ romImpl (precomputedCappedSign secretKey leafIndex message)).run cache}[result.1 ≠ none] := by
   let computation :=
     (simulateQ romImpl (precomputedCappedSign secretKey leafIndex message)).run cache
   have hfailure := precomputedCappedSign_failure_lt secretKey leafIndex message cache hcache
-  have hsum : Pr[fun result => result.1 = none | computation] +
-      Pr[fun result => result.1 ≠ none | computation] = 1 := by
-    simpa only [probFailure_of_liftM_PMF, tsub_zero] using
-      probEvent_compl computation (fun result => result.1 = none)
+  have hsum : Pr{let result ← computation}[result.1 = none] +
+      Pr{let result ← computation}[result.1 ≠ none] = 1 := by
+    rw [prEvent_add_prEvent_not_eq_prEvent_true, OracleComp.prEvent_true_eq_one]
   have hsumReal := congrArg ENNReal.toReal hsum
-  rw [ENNReal.toReal_add probEvent_ne_top probEvent_ne_top, ENNReal.toReal_one] at hsumReal
-  have hfailureReal := (ENNReal.toReal_lt_toReal probEvent_ne_top (by finiteness)).mpr hfailure
-  apply (ENNReal.toReal_lt_toReal (by finiteness) probEvent_ne_top).mp
+  rw [ENNReal.toReal_add (prEvent_ne_top _) (prEvent_ne_top _), ENNReal.toReal_one] at hsumReal
+  have hfailureReal := (ENNReal.toReal_lt_toReal (prEvent_ne_top _) (by finiteness)).mpr hfailure
+  apply (ENNReal.toReal_lt_toReal (by finiteness) (prEvent_ne_top _)).mp
   norm_num [ENNReal.toReal_div] at hfailureReal ⊢
-  change (Pr[fun result => result.1 = none | computation]).toReal < 1 / 32 at hfailureReal
-  change 31 / 32 < (Pr[fun result => result.1 ≠ none | computation]).toReal
+  change (Pr{let result ← computation}[result.1 = none]).toReal < 1 / 32 at hfailureReal
+  change 31 / 32 < (Pr{let result ← computation}[result.1 ≠ none]).toReal
   linarith
 
 /-- The reference key-generation cache meets the fresh-encoding condition. -/
@@ -245,8 +237,7 @@ theorem Signing.precomputedCappedSign_success_after_keygen
     (keyResult : (PublicKey × SecretKey) × QueryCache HashSpec)
     (hkey : keyResult ∈ support ((simulateQ romImpl precomputedScheme.keygen).run ∅))
     (leafIndex : LeafIndex) (message : Message) :
-    31 / 32 < Pr[fun result : Option Signature × QueryCache HashSpec => result.1 ≠ none |
-      (simulateQ romImpl (precomputedCappedSign keyResult.1.2 leafIndex message)).run keyResult.2] :=
+    31 / 32 < Pr{let result ← (simulateQ romImpl (precomputedCappedSign keyResult.1.2 leafIndex message)).run keyResult.2}[result.1 ≠ none] :=
   precomputedCappedSign_success_gt _ _ _ _ (keygen_cachedEncodingInputCount_eq_zero keyResult hkey)
 
 /-- info: 'Xmss.Generic.Signing.precomputedCappedSign_success_after_keygen' depends on axioms: [propext, Classical.choice, Quot.sound] -/

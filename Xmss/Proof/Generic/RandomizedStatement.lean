@@ -7,7 +7,7 @@ namespace Xmss.Generic
 
 variable [Code]
 
-open Hashing Wots Merkle Verify Keygen Signing
+open Xmss.Generic.Hashing Xmss.Generic.Wots Xmss.Generic.Merkle Xmss.Generic.Verify Xmss.Generic.Keygen Xmss.Generic.Signing
 
 abbrev Hashing.digestBytes (value : Digest) : HashInput := bytesLE 16 value
 
@@ -37,12 +37,12 @@ structure Adversary where
 /-- The signing oracle used in the game. It records every request and response while forwarding the request to the scheme's signer. -/
 def signingOracle {Key : Type} (scheme : Scheme Key) (sk : Key) :
     QueryImpl SigningSpec (WriterT (QueryLog SigningSpec) (OracleComp OracleWorld)) :=
-  QueryImpl.withLogging fun request => scheme.sign sk request.epoch request.message
+  QueryImpl.withLogging ⟨fun request => scheme.sign sk request.epoch request.message⟩
 
 /-- Forward the shared random oracle and uniform sampling to the adversary unchanged, alongside the logged signing oracle. -/
 def forwardOracles :
     QueryImpl OracleWorld (WriterT (QueryLog SigningSpec) (OracleComp OracleWorld)) :=
-  fun input => liftM (OracleWorld.query input)
+  ⟨fun input => liftM (OracleWorld.query input)⟩
 
 noncomputable def Seeded.gameRest {Key : Type} (randomizedScheme : Scheme Key) (adversary : Adversary)
     (pk : PublicKey) (sk : Key) : OracleComp OracleWorld Bool := do
@@ -59,7 +59,7 @@ noncomputable def gameCore {Key : Type} (scheme : Scheme Key) (adversary : Adver
 
 /-- Success probability from an empty random-oracle cache. -/
 noncomputable def forgeAdvantage {Key : Type} (scheme : Scheme Key) (adversary : Adversary) : ℝ≥0∞ :=
-  Pr[= true | (simulateQ romImpl (gameCore scheme adversary)).run' ∅]
+  Pr{let x ← (simulateQ romImpl (gameCore scheme adversary)).run' ∅}[x = true]
 
 noncomputable def Seeded.scheme : Scheme Seeded.SecretKey where
   keygen := Seeded.keygen

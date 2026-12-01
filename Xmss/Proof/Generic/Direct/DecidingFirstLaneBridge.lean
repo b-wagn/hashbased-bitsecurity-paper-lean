@@ -6,31 +6,27 @@ import Xmss.Proof.Generic.Direct.DecidingFirstLane
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
-
 namespace Xmss.Generic.Deciding
 
 variable [Code]
 
-open Hashing Wots Merkle Verify Keygen Signing CappedExecution
+open Xmss.Generic.Hashing Xmss.Generic.Wots Xmss.Generic.Merkle Xmss.Generic.Verify Xmss.Generic.Keygen Xmss.Generic.Signing CappedExecution
 
 def SourceWinningDecidingFirstLaneEvent (result : SourceGlobalExactTracedProgramResult) : Prop :=
   WinningDecidingFirstLaneBadEventOccurs
     (cappedBothEncodingProjection (sourceGlobalExactProgramResult result))
 
 theorem decidingFirstLane_probability_eq_source (adversary : Adversary) :
-    Pr[WinningDecidingFirstLaneBadEventOccurs | cappedDetailedGameWithEncodingTrace adversary] =
-      Pr[SourceWinningDecidingFirstLaneEvent | sourceGlobalExactTracedProgram adversary] := by
+    Pr{let x ← cappedDetailedGameWithEncodingTrace adversary}[WinningDecidingFirstLaneBadEventOccurs x] =
+      Pr{let x ← sourceGlobalExactTracedProgram adversary}[SourceWinningDecidingFirstLaneEvent x] := by
   calc
-    _ = Pr[WinningDecidingFirstLaneBadEventOccurs ∘ cappedBothEncodingProjection |
-        cappedDetailedGameWithKeygenCacheAndBothTraces adversary] := by
-      rw [← probEvent_map]
-      exact probEvent_congr' (fun _ _ => Iff.rfl) (congrArg evalDist
-        (cappedDetailedGameWithKeygenCacheAndBothTraces_encodingProjection_eq adversary)).symm
-    _ = Pr[WinningDecidingFirstLaneBadEventOccurs ∘ cappedBothEncodingProjection |
-        sourceGlobalExactProgramResult <$> sourceGlobalExactTracedProgram adversary] :=
-      probEvent_eq_of_evalDist_eq _ (evalDist_sourceGlobalExact_eq_cappedBothTraces adversary).symm
-    _ = _ := by rw [probEvent_map]; rfl
+    _ = Pr{let x ← cappedDetailedGameWithKeygenCacheAndBothTraces adversary}[(WinningDecidingFirstLaneBadEventOccurs ∘ cappedBothEncodingProjection) x] := by
+      rw [← cappedDetailedGameWithKeygenCacheAndBothTraces_encodingProjection_eq adversary,
+        prEvent_map]
+      rfl
+    _ = Pr{let x ← sourceGlobalExactProgramResult <$> sourceGlobalExactTracedProgram adversary}[(WinningDecidingFirstLaneBadEventOccurs ∘ cappedBothEncodingProjection) x] :=
+      (evalDistEq_sourceGlobalExact_cappedBothTraces adversary).symm.prEvent_eq _
+    _ = _ := by rw [prEvent_map]; rfl
 
 noncomputable def sourcePrefixFinish (key : ProgrammedGlobalChainKeygenView)
     (prefixResult : Forgery × SourceExactTracedState) :
@@ -70,8 +66,9 @@ theorem sourceDetailed_encoding_support (adversary : Adversary)
       (sourceGlobalExactProgramResult <$> sourceGlobalExactTracedProgram adversary) := by
     rw [support_map]
     exact ⟨result, hresult, rfl⟩
-  have hboth := (mem_support_iff_of_evalDist_eq
-    (evalDist_sourceGlobalExact_eq_cappedBothTraces adversary) _).mp hmapped
+  have hboth := hmapped
+  rw [OracleComp.support_eq_of_evalDistEq
+    (evalDistEq_sourceGlobalExact_cappedBothTraces adversary)] at hboth
   rw [← cappedDetailedGameWithKeygenCacheAndBothTraces_encodingProjection_eq, support_map]
   exact ⟨sourceGlobalExactProgramResult result, hboth, rfl⟩
 
@@ -105,7 +102,7 @@ theorem sourceFirstLaneEvent_implies_prefixEvent (adversary : Adversary)
       verified.2 prefixResult.2.1.2 = prefixResult.2.1.2 := by
     unfold appendVerificationEncodingObservation
     rw [materializePrecomputation_parameter]
-    exact if_neg hcached
+    exact ite_eq_right hcached
   rcases hevent with hencoding | ⟨hwin, hrevealed⟩
   · have hhit := cappedExactEncodingBranch_implies_monitorHit adversary _ hencodingSupport hencoding
     have hvalid := hencoding.1.signingTranscript_valid
@@ -135,13 +132,15 @@ theorem decidingFirstLane_probability_le_of_cached (adversary : Adversary) (D : 
       ∀ prefixResult ∈ support (sourcePrefixExecution adversary key),
         prefixResult.2.1.1.1 (CacheView.encodingInput key.secretKey.parameter
           prefixResult.1.epoch (prefixResult.1.message, prefixResult.1.signature.randomness)) ≠ none) :
-    Pr[WinningDecidingFirstLaneBadEventOccurs | cappedDetailedGameWithEncodingTrace adversary] ≤
+    Pr{let x ← cappedDetailedGameWithEncodingTrace adversary}[WinningDecidingFirstLaneBadEventOccurs x] ≤
       ((D + 1 : ℕ) : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞) := by
   rw [decidingFirstLane_probability_eq_source]
   apply le_trans _ (prefixFirstLane_probability_le adversary D hD)
   rw [sourceProgram_eq_prefix_finish]
-  apply probEvent_bind_le_probEvent
-  intro prefixPair hprefixPair hnone
+  refine prEvent_bind_le_prEvent_of_support _ _
+    (fun result : ProgrammedGlobalChainKeygenView × (Forgery × SourceExactTracedState) =>
+      PrefixFirstLaneEvent result.1 result.2)
+    _ fun prefixPair hprefixPair hnone => ?_
   unfold sourcePrefixProgram at hprefixPair
   rw [mem_support_bind_iff] at hprefixPair
   obtain ⟨key, hkey, hprefixPair⟩ := hprefixPair
@@ -149,8 +148,7 @@ theorem decidingFirstLane_probability_le_of_cached (adversary : Adversary) (D : 
   obtain ⟨prefixResult, hprefix, hpure⟩ := hprefixPair
   simp only [support_pure, Set.mem_singleton_iff] at hpure
   subst prefixPair
-  apply probEvent_eq_zero
-  intro finalResult hfinal hevent
+  refine prEvent_eq_zero_of_forall_mem_support _ _ fun finalResult hfinal hevent => ?_
   rw [mem_support_bind_iff] at hfinal
   obtain ⟨execution, hfinish, hpure⟩ := hfinal
   simp only [support_pure, Set.mem_singleton_iff] at hpure
@@ -161,8 +159,7 @@ theorem decidingFirstLane_probability_le_of_cached (adversary : Adversary) (D : 
 /-- One preliminary encoding query and one deciding probe, in addition to the adversary's budget. -/
 theorem decidingFirstLane_withForgedEncodingQuery_probability_le (adversary : Adversary) (D : ℕ)
     (hD : Direct.IsDirectQueryBound adversary D) :
-    Pr[WinningDecidingFirstLaneBadEventOccurs |
-      cappedDetailedGameWithEncodingTrace (Direct.withForgedEncodingQuery adversary)] ≤
+    Pr{let x ← cappedDetailedGameWithEncodingTrace (Direct.withForgedEncodingQuery adversary)}[WinningDecidingFirstLaneBadEventOccurs x] ≤
       ((D + 2 : ℕ) : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞) := by
   exact decidingFirstLane_probability_le_of_cached (Direct.withForgedEncodingQuery adversary)
     (D + 1) (Direct.withForgedEncodingQuery_isDirectQueryBound adversary D hD)
