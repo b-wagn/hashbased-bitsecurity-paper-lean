@@ -13,6 +13,10 @@ inductive GlobalBadEvent where
   | suffixCollision
   | leaf
   | merkle
-deriving DecidableEq, Fintype
+deriving DecidableEq
+
+instance : Fintype GlobalBadEvent where
+  elems := {.encoding, .chain, .suffixCollision, .leaf, .merkle}
+  complete x := by cases x <;> simp
 
 end Xmss.Generic

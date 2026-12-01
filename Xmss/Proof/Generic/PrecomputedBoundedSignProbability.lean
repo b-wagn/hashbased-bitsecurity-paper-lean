@@ -88,21 +88,21 @@ theorem Signing.precomputedSignBoundedAttempts_encodingInput_referenceCache_hit_
       simp [Signing.precomputedSignBoundedAttempts]
   | succ attempts ih =>
       rw [Signing.precomputedSignBoundedAttempts_run_succ_eq]
-      refine (prEvent_bind_le_prEvent_add
-        (p := fun randomness : Randomness => ∃ output,
+      refine (prEvent_bind_le_prEvent_add _ _
+        (fun randomness : Randomness => ∃ output,
           referenceCache (CacheView.encodingInput secretKey.parameter leafIndex
-            (message, randomness)) = some output)
+            (message, randomness)) = some output) _
         (ε := (attempts : ℝ≥0∞) *
           cachedEncodingEntryCount referenceCache secretKey.parameter leafIndex *
           ((2 ^ digestBits : Nat) : ℝ≥0∞)⁻¹) ?_).trans ?_
-      · intro randomness _hrandomness hmiss
-        refine prEvent_bind_le_of_forall_le fun attemptResult hattempt => ?_
+      · intro randomness hmiss
+        refine prEvent_bind_le_of_forall_le_of_support _ _ _ fun attemptResult hattempt => ?_
         cases hresult : attemptResult.1 with
         | none =>
             simpa [Signing.precomputedSignBoundedAttemptsContinuation, hresult] using
               ih attemptResult.2
         | some signature =>
-            refine le_of_eq_of_le (probEvent_eq_zero ?_) zero_le
+            refine le_of_eq_of_le (prEvent_eq_zero_of_forall_mem_support _ _ ?_) zero_le
             intro result hsupport hevent
             have hsupport' : result ∈ support
                 (pure (some signature, attemptResult.2) :
@@ -111,8 +111,8 @@ theorem Signing.precomputedSignBoundedAttempts_encodingInput_referenceCache_hit_
                 hsupport
             obtain ⟨found, hfound, output, hhit⟩ := hevent
             have hreturned : result.1 = some signature := by
-              simpa only [support_pure, Set.mem_singleton_iff] using
-                congrArg Prod.fst hsupport'
+              rw [mem_support_pure_iff] at hsupport'
+              rw [hsupport']
             have hsignature : signature = found :=
               Option.some.inj (hreturned.symm.trans hfound)
             have hrandomness :=

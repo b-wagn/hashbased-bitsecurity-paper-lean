@@ -30,13 +30,11 @@ def SigningCacheTrace.PreservesOtherValidEncodingInputs
 noncomputable def cappedUnloggedMappedAdversaryImpl
     (_publicKey : PublicKey) (secretKey : SecretKey) :
     QueryImpl (OracleWorld + SigningSpec)
-      (StateT (QueryCache HashSpec) ProbComp) := by
-  intro input
-  cases input with
-  | inl worldInput => exact romImpl worldInput
-  | inr request =>
-      exact simulateQ romImpl
-        (precomputedScheme.sign secretKey request.epoch request.message)
+      (StateT (QueryCache HashSpec) ProbComp) :=
+  ⟨fun
+    | .inl worldInput => romImpl worldInput
+    | .inr request =>
+        simulateQ romImpl (precomputedScheme.sign secretKey request.epoch request.message)⟩
 
 noncomputable def cappedCacheTracedMappedAdversaryImpl
     (publicKey : PublicKey) (secretKey : SecretKey) :
@@ -269,22 +267,22 @@ theorem cappedSelectivelyLoggedMappedAdversaryImpl_apply_inr
     (publicKey : PublicKey) (secretKey : SecretKey) (request : SignRequest) :
     cappedSelectivelyLoggedMappedAdversaryImpl publicKey secretKey (.inr request) =
       QueryImpl.withLogging
-        (fun request => simulateQ romImpl
+        (⟨fun request => simulateQ romImpl
           (precomputedScheme.sign secretKey
-            request.epoch request.message)) request := by
+            request.epoch request.message)⟩ : QueryImpl SigningSpec _) request := by
   rfl
 
 theorem cappedMappedAdversaryImpl_apply_inr
     (publicKey : PublicKey) (secretKey : SecretKey) (request : SignRequest) :
     cappedMappedAdversaryImpl publicKey secretKey (.inr request) =
       QueryImpl.withLogging
-        (fun request => simulateQ romImpl
+        (⟨fun request => simulateQ romImpl
           (precomputedScheme.sign secretKey
-            request.epoch request.message)) request := by
+            request.epoch request.message)⟩ : QueryImpl SigningSpec _) request := by
   change WriterT.mk (simulateQ romImpl
       ((QueryImpl.withLogging (spec := SigningSpec)
-        (fun request => precomputedScheme.sign secretKey
-          request.epoch request.message) request).run)) = _
+        ⟨fun request => precomputedScheme.sign secretKey
+          request.epoch request.message⟩ request).run)) = _
   apply WriterT.ext
   rw [WriterT.run_mk, QueryImpl.run_withLogging_apply,
     QueryImpl.run_withLogging_apply, simulateQ_bind]
@@ -294,7 +292,7 @@ theorem cappedSelectivelyLoggedMappedAdversaryImpl_eq_mapped
     (publicKey : PublicKey) (secretKey : SecretKey) :
     cappedSelectivelyLoggedMappedAdversaryImpl publicKey secretKey =
       cappedMappedAdversaryImpl publicKey secretKey := by
-  funext input
+  refine QueryImpl.ext fun input => ?_
   cases input with
   | inl worldInput =>
       change (do

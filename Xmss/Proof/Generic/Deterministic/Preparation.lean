@@ -9,8 +9,6 @@ variable [Code]
 
 open DeterministicSigning
 
-set_option backward.isDefEq.respectTransparency false
-
 omit [Code] in
 /-- Preparing finitely many deterministic computations fixes every result in the final cache. -/
 theorem resolves_sequenceFin {α : Type} {n : Nat} (computations : Fin n → OracleComp HashSpec α)
@@ -52,23 +50,32 @@ theorem resolves_prepareSigning (sign : Request → OracleComp HashSpec Answer)
 
 omit [Code] in
 /-- Memoization preserves the output distribution of any complete continuation. -/
-theorem evalDist_runSigning_memoize {α : Type} (sign : Request → OracleComp HashSpec Answer)
+theorem evalDistEq_runSigning_memoize {α : Type} (sign : Request → OracleComp HashSpec Answer)
     (computation : OracleComp (OracleWorld + (Request →ₒ Answer)) α) (cache : QueryCache HashSpec) :
-    𝒟[(simulateQ romImpl (runSigning sign computation)).run' cache] =
-      𝒟[(simulateQ romImpl (runSigning sign (memoize computation ∅))).run' cache] := by
+    (simulateQ romImpl (runSigning sign computation)).run' cache =ᵈ
+      (simulateQ romImpl (runSigning sign (memoize computation ∅))).run' cache := by
   let preparation : OracleComp OracleWorld (Request → Answer) := liftM (prepareSigning sign)
-  rw [evalDist_presample_computation _ preparation cache,
-    evalDist_presample_computation (runSigning sign (memoize computation ∅)) preparation cache]
-  apply evalDist_bind_congr
-  intro prepared hprepared
+  refine (evalDistEq_presample_computation _ preparation cache).trans
+    ((EvalDistEq.bind_congr_of_support _ fun prepared hprepared => ?_).trans
+      (evalDistEq_presample_computation (runSigning sign (memoize computation ∅))
+        preparation cache).symm)
   have hrun : simulateQ romImpl preparation = simulateQ randomOracle (prepareSigning sign) :=
     QueryImpl.simulateQ_add_liftM_right _ _ _
   rw [hrun] at hprepared
   have hknown := resolves_prepareSigning sign cache prepared hprepared
   have herases := erases_memoize prepared.2 sign prepared.1 hknown computation ∅
     (fun request answer h => by simp at h)
-  rw [StateT.run'_eq, StateT.run'_eq, evalDist_map, evalDist_map,
-    herases.evalDist_run prepared.2 le_rfl]
+  rw [StateT.run'_eq, StateT.run'_eq]
+  exact (herases.evalDistEq_run prepared.2 le_rfl).map _
+
+omit [Code] in
+/-- The output-measure form of `evalDistEq_runSigning_memoize`. -/
+theorem evalDist_runSigning_memoize {α : Type} [MeasurableSpace α]
+    (sign : Request → OracleComp HashSpec Answer)
+    (computation : OracleComp (OracleWorld + (Request →ₒ Answer)) α) (cache : QueryCache HashSpec) :
+    𝒟[(simulateQ romImpl (runSigning sign computation)).run' cache] =
+      𝒟[(simulateQ romImpl (runSigning sign (memoize computation ∅))).run' cache] :=
+  (evalDistEq_runSigning_memoize sign computation cache).evalDist_eq
 
 omit [Code] in
 theorem hashQueryBound_runSigning_memoize {α : Type} (sign : Request → OracleComp HashSpec Answer)
@@ -77,7 +84,7 @@ theorem hashQueryBound_runSigning_memoize {α : Type} (sign : Request → Oracle
     HashQueryBound (runSigning sign (memoize computation ∅)) cache q := by
   let preparation : OracleComp OracleWorld (Request → Answer) := liftM (prepareSigning sign)
   intro result hresult
-  rw [mem_support_iff_of_evalDist_eq (evalDist_presample_computation
+  rw [support_eq_of_evalDistEq (evalDistEq_presample_computation
     (countHashQueries (runSigning sign (memoize computation ∅))) preparation cache),
     mem_support_bind_iff] at hresult
   obtain ⟨prepared, hprepared, hresult⟩ := hresult
