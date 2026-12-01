@@ -42,9 +42,9 @@ noncomputable def fuse (outer : QueryImpl OracleWorld (StateT S ProbComp))
     (inner : QueryImpl (OracleWorld + SigningSpec)
       (WriterT ω (StateT SigningLog (OracleComp OracleWorld)))) :
     QueryImpl (OracleWorld + SigningSpec) (StateT (ω × SigningLog × S) ProbComp) :=
-  fun queried state => do
+  ⟨fun queried state => do
     let step ← (simulateQ outer (((inner queried).run).run state.2.1)).run state.2.2
-    pure (step.1.1.1, (state.1 * step.1.1.2, step.1.2, step.2))
+    pure (step.1.1.1, (state.1 * step.1.1.2, step.1.2, step.2))⟩
 
 theorem fuse_run (outer : QueryImpl OracleWorld (StateT S ProbComp))
     (inner : QueryImpl (OracleWorld + SigningSpec)
@@ -94,13 +94,13 @@ noncomputable def fuseServing (outer : QueryImpl OracleWorld (StateT S ProbComp)
       (WriterT ω (StateT SigningLog (OracleComp OracleWorld))))
     (before : Message → S → S) (after : S → S) :
     QueryImpl (OracleWorld + SigningSpec) (StateT (ω × SigningLog × S) ProbComp) :=
-  fun queried state =>
+  ⟨fun queried state =>
     match queried with
     | Sum.inl world => ((fuse outer inner) (Sum.inl world)).run state
     | Sum.inr request => do
         let step ← (simulateQ outer (((inner (Sum.inr request)).run).run state.2.1)).run
           (before request state.2.2)
-        pure (step.1.1.1, (state.1 * step.1.1.2, step.1.2, after step.2))
+        pure (step.1.1.1, (state.1 * step.1.1.2, step.1.2, after step.2))⟩
 
 /-! ## The phase, as the game writes it
 

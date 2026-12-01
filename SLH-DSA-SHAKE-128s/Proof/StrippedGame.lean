@@ -142,12 +142,12 @@ theorem run_liftM_state {α : Type} (x : StateT SigningLog (OracleComp OracleWor
 signer, and append the answer to the log. -/
 noncomputable def signingOracleWith
     (signer : Message → OracleComp OracleWorld (Option Bytes)) :
-    QueryImpl SigningSpec CountedRun := ⟨fun request => do⟩
+    QueryImpl SigningSpec CountedRun := ⟨fun request => do
   AddWriterT.addTell (Counts.single .signing 1)
   let answer ← liftM (signer request)
   liftM (modify (fun signed => signed ++ [⟨request, answer⟩]) :
     StateT SigningLog (OracleComp OracleWorld) Unit)
-  return answer
+  return answer⟩
 
 /-- The experiment's signing oracle is this one, at the real signer. -/
 theorem signingOracle_eq (sk : SecretKey) :

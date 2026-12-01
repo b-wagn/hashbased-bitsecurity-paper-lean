@@ -32,7 +32,11 @@ structure Adversary where
 /-- What the adversary's phase counts: its signing requests, its hash calls and verification's. -/
 inductive QueryKind where
   | signing | hash | verification
-deriving DecidableEq, Fintype
+deriving DecidableEq
+
+instance : Fintype QueryKind where
+  elems := {.signing, .hash, .verification}
+  complete kind := by cases kind <;> simp
 
 abbrev Counts := QueryKind → Nat
 
@@ -55,12 +59,12 @@ def countAllHashes {α : Type} (computation : OracleComp OracleWorld α) :
     (simulateQ (addCostOracle hashCost) computation).run
 
 /-- Signs with the real key, counts each request and logs each answer. -/
-def signingOracle (sk : SecretKey) : QueryImpl SigningSpec CountedRun := fun request => do
+def signingOracle (sk : SecretKey) : QueryImpl SigningSpec CountedRun := ⟨fun request => do
   AddWriterT.addTell (Counts.single .signing 1)
   let answer ← liftM (Scheme.sign sk request : OracleComp OracleWorld (Option Bytes))
   liftM (modify (fun signed => signed ++ [⟨request, answer⟩]) :
     StateT SigningLog (OracleComp OracleWorld) Unit)
-  return answer
+  return answer⟩
 
 structure Outcome where
   forgery : Forgery

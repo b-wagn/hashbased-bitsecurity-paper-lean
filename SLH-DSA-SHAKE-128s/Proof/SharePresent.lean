@@ -78,14 +78,14 @@ abbrev RealState := Multiplicative Tally × SigningLog × QueryCache HashSpec
 step, charged; a signing request runs the signer against the oracle and is logged. -/
 noncomputable def realImpl (signer : Message → OracleComp OracleWorld (Option Bytes)) :
     QueryImpl (OracleWorld + SigningSpec) (StateT RealState ProbComp) :=
-  fun queried state => match queried with
+  ⟨fun queried state => match queried with
     | Sum.inl world =>
         (fun z => (z.1, (state.1 * Multiplicative.ofAdd (phaseCost (Sum.inl world)), state.2.1,
           z.2))) <$> (KeygenUniform.rom world).run state.2.2
     | Sum.inr request =>
         (fun z => (z.1, (state.1 * Multiplicative.ofAdd (phaseCost (Sum.inr request)),
           state.2.1 ++ [⟨request, z.1⟩], z.2))) <$>
-          (simulateQ KeygenUniform.rom (signer request)).run state.2.2
+          (simulateQ KeygenUniform.rom (signer request)).run state.2.2⟩
 
 theorem realImpl_world_run (signer : Message → OracleComp OracleWorld (Option Bytes))
     (world : OracleWorld.Domain) (state : RealState) :
@@ -190,9 +190,9 @@ abbrev VerifyState := Multiplicative Tally × QueryCache HashSpec
 
 /-- **The verifier as one handler**: the oracle's step, charged as verification. -/
 noncomputable def realWorldImpl : QueryImpl OracleWorld (StateT VerifyState ProbComp) :=
-  fun world state =>
+  ⟨fun world state =>
     (fun z => (z.1, (state.1 * Multiplicative.ofAdd (verifierCost world), z.2))) <$>
-      (KeygenUniform.rom world).run state.2
+      (KeygenUniform.rom world).run state.2⟩
 
 theorem realWorldImpl_run (world : OracleWorld.Domain) (state : VerifyState) :
     (realWorldImpl world).run state =

@@ -115,7 +115,7 @@ theorem raise_iff (charged : Bytes × K → Prop) (p : σ × Bool) (next : σ) :
 /-- The handler with a sticky flag, raised when a step files an entry that is charged. -/
 noncomputable def flagged (charged : Bytes × K → Prop) (impl : QueryImpl spec (StateT σ ProbComp)) :
     QueryImpl spec (StateT (σ × Bool) ProbComp) :=
-  fun t p => (fun z => (z.1, (z.2, raise record charged p z.2))) <$> (impl t).run p.1
+  ⟨fun t p => (fun z => (z.1, (z.2, raise record charged p z.2))) <$> (impl t).run p.1⟩
 
 theorem flagged_run (charged : Bytes × K → Prop) (impl : QueryImpl spec (StateT σ ProbComp))
     (t : spec.Domain) (p : σ × Bool) :
@@ -184,7 +184,7 @@ open scoped Classical in
 /-- The handler stalled: once frozen, every query is answered by `stall` and nothing moves. -/
 noncomputable def stalledFree (impl : QueryImpl spec (StateT σ ProbComp)) (Frozen : σ → Prop)
     (stall : (t : spec.Domain) → spec.Range t) : QueryImpl spec (StateT σ ProbComp) :=
-  fun t s => if Frozen s then pure (stall t, s) else (impl t).run s
+  ⟨fun t s => if Frozen s then pure (stall t, s) else (impl t).run s⟩
 
 open scoped Classical in
 theorem stalledFree_run (impl : QueryImpl spec (StateT σ ProbComp)) (Frozen : σ → Prop)

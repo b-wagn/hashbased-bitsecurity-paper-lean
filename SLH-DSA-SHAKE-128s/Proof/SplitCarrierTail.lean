@@ -36,9 +36,9 @@ the other way, and merging the two would cost a reassociation at every call site
 /-- The shared oracle with a two-slot hash counter beside its cache. -/
 noncomputable def romWithSplit (inClass : Bytes → Prop) (inside outside : QueryKind) :
     QueryImpl OracleWorld (StateT (QueryCache HashSpec × Counts) ProbComp) :=
-  fun queried state => do
+  ⟨fun queried state => do
     let step ← (KeygenUniform.rom queried).run state.1
-    pure (step.1, (step.2, state.2 + splitCost inClass inside outside queried))
+    pure (step.1, (step.2, state.2 + splitCost inClass inside outside queried))⟩
 
 theorem romWithSplit_run (inClass : Bytes → Prop) (inside outside : QueryKind)
     (queried : OracleWorld.Domain) (state : QueryCache HashSpec × Counts) :

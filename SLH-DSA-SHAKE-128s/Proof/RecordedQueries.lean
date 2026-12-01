@@ -159,12 +159,12 @@ theorem run_liftM_inner {ω : Type} [Monoid ω] {α : Type}
 and must not be recorded. -/
 noncomputable def recordedSigningOracle
     (signer : Message → OracleComp OracleWorld (Option Bytes)) :
-    QueryImpl SigningSpec RecordedRun := ⟨fun request => do⟩
+    QueryImpl SigningSpec RecordedRun := ⟨fun request => do
   AddWriterT.addTell ((Counts.single .signing 1, (0 : Multiset Bytes)))
   let answer ← liftM (signer request)
   liftM (modify (fun signed => signed ++ [⟨request, answer⟩]) :
     StateT SigningLog (OracleComp OracleWorld) Unit)
-  return answer
+  return answer⟩
 
 theorem run_recordedSigningOracle
     (signer : Message → OracleComp OracleWorld (Option Bytes)) (request : Message)

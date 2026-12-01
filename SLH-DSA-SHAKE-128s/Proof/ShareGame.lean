@@ -191,14 +191,14 @@ def worldQuery (queried : OracleWorld.Domain) : ShareSpec.Domain :=
 
 /-- **A signing request, split.** -/
 noncomputable def splitter : QueryImpl (OracleWorld + SigningSpec) (OracleComp ShareSpec) :=
-  fun queried => match queried with
+  ⟨fun queried => match queried with
     | Sum.inl world => (query (spec := ShareSpec) (worldQuery world) :
         OracleComp ShareSpec (OracleWorld.Range world))
     | Sum.inr request => do
         let drawn ← (query (spec := ShareSpec) (Sum.inl (Sum.inl (Sum.inr request))) :
           OracleComp ShareSpec (Option (Digest × HashOutput)))
         (query (spec := ShareSpec) (Sum.inl (Sum.inr (request, drawn))) :
-          OracleComp ShareSpec (Option Bytes))
+          OracleComp ShareSpec (Option Bytes))⟩
 
 /-- The weight the cap counts: one per hash call, one per framed signing request. -/
 def weight : (OracleWorld + SigningSpec).Domain → Nat
@@ -251,7 +251,7 @@ open scoped Classical in
 /-- **The handler**, lenient or blind, with the sticky flag beside its state. -/
 noncomputable def handler (lenient : Bool) (setup : Setup) :
     QueryImpl ShareSpec (StateT (St × Bool) ProbComp) :=
-  fun queried state => match queried with
+  ⟨fun queried state => match queried with
     | Sum.inl (Sum.inl (Sum.inl (Sum.inl coin))) => do
         let value ← ($ᵗ (OracleWorld.Range (Sum.inl coin)) : ProbComp _)
         pure (value, state)
@@ -288,6 +288,6 @@ noncomputable def handler (lenient : Bool) (setup : Setup) :
             state.1.record ++ (unfiled state.1.record state.1.served candidates).map
               fun candidate => (candidate, state.1.served) },
           state.2 || decide (¬ setup.Good ∨
-            ∃ candidate ∈ candidates, Guess setup state.1.served candidate)))
+            ∃ candidate ∈ candidates, Guess setup state.1.served candidate)))⟩
 
 end SlhDsaSecurity.ShareGame

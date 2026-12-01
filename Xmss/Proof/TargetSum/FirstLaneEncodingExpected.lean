@@ -115,12 +115,12 @@ noncomputable def encodingRiskStep (state : RiskState) (input : (FirstLaneOracle
   | _ => state
 
 noncomputable def encodingRiskImpl (table : Index → Digest) :
-    QueryImpl (FirstLaneOracleSimulation.World Index) (StateT RiskState ProbComp) := ⟨fun input state =>⟩
-  (fun output => (output, encodingRiskStep state input output)) <$> FirstLaneOracleSimulation.eagerImpl table input
+    QueryImpl (FirstLaneOracleSimulation.World Index) (StateT RiskState ProbComp) := ⟨fun input state =>
+  (fun output => (output, encodingRiskStep state input output)) <$> FirstLaneOracleSimulation.eagerImpl table input⟩
 
 noncomputable def eagerUnitImpl (table : Index → Digest) :
-    QueryImpl (FirstLaneOracleSimulation.World Index) (StateT Unit ProbComp) := ⟨fun input _ =>⟩
-  (fun output => (output, ())) <$> FirstLaneOracleSimulation.eagerImpl table input
+    QueryImpl (FirstLaneOracleSimulation.World Index) (StateT Unit ProbComp) := ⟨fun input _ =>
+  (fun output => (output, ())) <$> FirstLaneOracleSimulation.eagerImpl table input⟩
 
 omit [Fintype Index] [DecidableEq Index] in
 theorem encodingRiskImpl_expected_step (table : Index → Digest)

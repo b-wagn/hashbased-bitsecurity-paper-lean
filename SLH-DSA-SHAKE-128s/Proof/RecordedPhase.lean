@@ -57,10 +57,10 @@ def phaseCost : (OracleWorld + SigningSpec).Domain → Tally
 
 /-- The signer with nothing charged and nothing recorded: it answers and records to the log. -/
 noncomputable def unchargedSigner (signer : Message → OracleComp OracleWorld (Option Bytes)) :
-    QueryImpl SigningSpec (StateT SigningLog (OracleComp OracleWorld)) := ⟨fun request => do⟩
+    QueryImpl SigningSpec (StateT SigningLog (OracleComp OracleWorld)) := ⟨fun request => do
   let answer ← liftM (signer request)
   modify (fun signed => signed ++ [⟨request, answer⟩])
-  return answer
+  return answer⟩
 
 /-- The phase's pair of oracles with nothing charged and nothing recorded. -/
 noncomputable def unchargedPhase (signer : Message → OracleComp OracleWorld (Option Bytes)) :

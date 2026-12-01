@@ -38,7 +38,7 @@ passes `keep` takes the head of the tape as its answer; everything else draws as
 does a class query made after the tape is spent. -/
 noncomputable def tapeRecorder (keep : Bytes → Prop) :
     QueryImpl OracleWorld (StateT TapeState ProbComp) :=
-  fun queried state =>
+  ⟨fun queried state =>
     match queried with
     | Sum.inl coin => do
         let value ← ($ᵗ (OracleWorld.Range (Sum.inl coin)) : ProbComp _)
@@ -55,7 +55,7 @@ noncomputable def tapeRecorder (keep : Bytes → Prop) :
                 state.2.2 ++ [(input, value)]))
         else do
           let step ← (randomOracle input).run state.1
-          pure (step.1, (step.2, state.2.1, state.2.2))
+          pure (step.1, (step.2, state.2.1, state.2.2))⟩
 
 /-! ## Normalising a block at the head of a bind
 
@@ -138,7 +138,7 @@ is tried first, so one answer is never read off both blocks. -/
 noncomputable def splitTapeRecorder
     (leftKeep rightKeep : Bytes → σ → Prop) :
     QueryImpl OracleWorld (StateT (SplitTapeState σ) ProbComp) :=
-  fun queried state =>
+  ⟨fun queried state =>
     match queried with
     | Sum.inl coin => do
         let value ← ($ᵗ (OracleWorld.Range (Sum.inl coin)) : ProbComp _)
@@ -166,7 +166,7 @@ noncomputable def splitTapeRecorder
                 (state.2.2.1, state.2.2.2 ++ [(input, value)])))
         else do
           let step ← plainStep input state.1
-          pure (step.1, (step.2, state.2.1, state.2.2))
+          pure (step.1, (step.2, state.2.1, state.2.2))⟩
 
 /-! ### The step shapes -/
 

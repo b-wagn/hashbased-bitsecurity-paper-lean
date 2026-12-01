@@ -46,7 +46,7 @@ open scoped Classical in
 coordinate. -/
 noncomputable def recorder (keep : Bytes → Prop) :
     QueryImpl OracleWorld (StateT RecordState ProbComp) :=
-  fun queried state =>
+  ⟨fun queried state =>
     match queried with
     | Sum.inl coin => do
         let value ← ($ᵗ (OracleWorld.Range (Sum.inl coin)) : ProbComp _)
@@ -55,7 +55,7 @@ noncomputable def recorder (keep : Bytes → Prop) :
         let step ← (randomOracle input).run state.1
         pure (step.1, (step.2,
           if keep input ∧ state.1 input = none then state.2 ++ [(input, step.1)]
-          else state.2))
+          else state.2))⟩
 
 open scoped Classical in
 /-- On a private uniform sample the recording oracle draws and leaves the state alone. -/

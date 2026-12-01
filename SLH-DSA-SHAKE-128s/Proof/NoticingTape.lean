@@ -37,12 +37,12 @@ carrier before the step, exactly as `RecorderView.noticingRecorderOf` applies it
 `recorderOf`'s; the two blocks and the two recordings ride through untouched. -/
 noncomputable def noticingSplitTapeRecorder (leftKeep rightKeep : Bytes → σ → Prop) :
     QueryImpl OracleWorld (StateT (SplitTapeState σ) ProbComp) :=
-  fun queried state =>
+  ⟨fun queried state =>
     match queried with
     | Sum.inl coin => ((splitTapeRecorder leftKeep rightKeep) (Sum.inl coin)).run state
     | Sum.inr input =>
         ((splitTapeRecorder leftKeep rightKeep) (Sum.inr input)).run
-          (CacheView.onQuery state.1 input, state.2)
+          (CacheView.onQuery state.1 input, state.2)⟩
 
 theorem noticingSplitTapeRecorder_run_inl (leftKeep rightKeep : Bytes → σ → Prop)
     (coin : unifSpec.Domain) (state : SplitTapeState σ) :

@@ -32,9 +32,9 @@ variable (pk : PublicKey) {τ : Type}
 noncomputable def withCount
     (impl : QueryImpl OracleWorld (StateT (HandlerCarrier.State × τ) ProbComp)) :
     QueryImpl OracleWorld (StateT (HandlerCarrier.State × (τ × Nat)) ProbComp) :=
-  fun queried state => do
+  ⟨fun queried state => do
     let step ← (impl queried).run (state.1, state.2.1)
-    pure (step.1, (step.2.1, (step.2.2, state.2.2 + hashCost queried)))
+    pure (step.1, (step.2.1, (step.2.2, state.2.2 + hashCost queried)))⟩
 
 theorem withCount_run (impl : QueryImpl OracleWorld (StateT (HandlerCarrier.State × τ) ProbComp))
     (queried : OracleWorld.Domain) (state : HandlerCarrier.State × (τ × Nat)) :
@@ -74,9 +74,9 @@ noncomputable def withExtra {ω : Type}
     (impl : QueryImpl OracleWorld (StateT (HandlerCarrier.State × τ) ProbComp))
     (update : OracleWorld.Domain → ω → ω) :
     QueryImpl OracleWorld (StateT (HandlerCarrier.State × (τ × ω)) ProbComp) :=
-  fun queried state => do
+  ⟨fun queried state => do
     let step ← (impl queried).run (state.1, state.2.1)
-    pure (step.1, (step.2.1, (step.2.2, update queried state.2.2)))
+    pure (step.1, (step.2.1, (step.2.2, update queried state.2.2)))⟩
 
 theorem withExtra_run {ω : Type}
     (impl : QueryImpl OracleWorld (StateT (HandlerCarrier.State × τ) ProbComp))
@@ -325,9 +325,9 @@ differently: `ServedAgreement.Files` needs the carrier first, so the carrier's c
 /-- The shared oracle with a hash counter beside its cache. -/
 noncomputable def romWithCount :
     QueryImpl OracleWorld (StateT (QueryCache HashSpec × Nat) ProbComp) :=
-  fun queried state => do
+  ⟨fun queried state => do
     let step ← (KeygenUniform.rom queried).run state.1
-    pure (step.1, (step.2, state.2 + hashCost queried))
+    pure (step.1, (step.2, state.2 + hashCost queried))⟩
 
 theorem romWithCount_run (queried : OracleWorld.Domain) (state : QueryCache HashSpec × Nat) :
     (romWithCount queried).run state =

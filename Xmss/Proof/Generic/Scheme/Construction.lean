@@ -167,7 +167,7 @@ open Hashing Wots Merkle Verify Keygen Signing
 
 /-- Answer a hash query from a recorded query cache, and by 0 for an unrecorded input. -/
 def Keygen.replayHash (cache : QueryCache HashSpec) : QueryImpl HashSpec Id :=
-  fun input => (cache input).getD 0
+  ⟨fun input => (cache input).getD 0⟩
 
 /-- Materialize the chain values and Merkle nodes into vectors during key generation.
 Replay is used only to fill the vectors; the resulting key stores digests, not replay functions. -/

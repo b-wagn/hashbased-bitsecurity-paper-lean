@@ -81,10 +81,10 @@ abbrev PublicTraceState := CappedExecution.GlobalDirectTracedState × FirstLaneO
 
 noncomputable def publicTraceImpl (table : CappedExecution.GlobalChainValueIndex → Digest)
     (key : CappedExecution.ProgrammedGlobalChainKeygenView) :
-    QueryImpl (OracleWorld + SigningSpec) (StateT PublicTraceState ProbComp) := fun input =>
+    QueryImpl (OracleWorld + SigningSpec) (StateT PublicTraceState ProbComp) := ⟨fun input =>
   StateT.mk fun state => (fun result => (result.1.1, (result.1.2, state.2 ++ result.2))) <$>
     (simulateQ (FirstLaneOracleSimulation.eagerTraceImpl table)
-      ((CappedExecution.globalFirstLaneExactTracedMappedAdversaryImpl key input).run state.1)).run
+      ((CappedExecution.globalFirstLaneExactTracedMappedAdversaryImpl key input).run state.1)).run⟩
 
 theorem publicTrace_run {α : Type} (table : CappedExecution.GlobalChainValueIndex → Digest)
     (key : CappedExecution.ProgrammedGlobalChainKeygenView)

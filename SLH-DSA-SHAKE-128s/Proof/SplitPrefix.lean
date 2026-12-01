@@ -61,14 +61,14 @@ open scoped Classical in
 /-- The shared random oracle, keeping two recordings. -/
 noncomputable def recorder (leftKeep rightKeep : Bytes → QueryCache HashSpec → Prop) :
     QueryImpl OracleWorld (StateT SplitState ProbComp) :=
-  fun queried state =>
+  ⟨fun queried state =>
     match queried with
     | Sum.inl coin => do
         let value ← ($ᵗ (OracleWorld.Range (Sum.inl coin)) : ProbComp _)
         pure (value, state)
     | Sum.inr input => do
         let step ← (randomOracle input).run state.1
-        pure (step.1, (step.2, appended leftKeep rightKeep input state step.1))
+        pure (step.1, (step.2, appended leftKeep rightKeep input state step.1))⟩
 
 open scoped Classical in
 theorem recorder_run_inl (leftKeep rightKeep : Bytes → QueryCache HashSpec → Prop)

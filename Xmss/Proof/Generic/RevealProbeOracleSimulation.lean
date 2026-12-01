@@ -33,7 +33,7 @@ def uniformQuery (n : Nat) : OracleComp (World Index) (Fin (n + 1)) :=
   liftM ((World Index).query (.uniform n))
 
 def uniformForwardImpl : QueryImpl unifSpec (OracleComp (World Index)) :=
-  fun n => uniformQuery n
+  ⟨fun n => uniformQuery n⟩
 
 def liftProbComp (computation : ProbComp α) :
     OracleComp (World Index) α :=
@@ -102,11 +102,11 @@ deriving DecidableEq
 abbrev ActionTrace (Index : Type) := List (ObservedAction Index)
 
 noncomputable def eagerImpl (table : Index → Digest) :
-    QueryImpl (World Index) ProbComp := fun input =>
+    QueryImpl (World Index) ProbComp := ⟨fun input =>
   match input with
   | .uniform n => liftM (unifSpec.query n)
   | .probe _ _ => pure ()
-  | .reveal index => pure (table index)
+  | .reveal index => pure (table index)⟩
 
 def traceFragment
     (input : (World Index).Domain) (output : (World Index).Range input) :

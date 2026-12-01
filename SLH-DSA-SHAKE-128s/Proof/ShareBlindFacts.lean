@@ -36,7 +36,7 @@ open Security CanonicalGraph ShareGame
 open scoped Classical in
 /-- **The blind game's step, flag dropped.** -/
 noncomputable def blindStep (setup : Setup) : QueryImpl ShareSpec (StateT St ProbComp) :=
-  fun queried state => match queried with
+  ⟨fun queried state => match queried with
     | Sum.inl (Sum.inl (Sum.inl (Sum.inl coin))) => do
         let value ← ($ᵗ (OracleWorld.Range (Sum.inl coin)) : ProbComp _)
         pure (value, state)
@@ -66,7 +66,7 @@ noncomputable def blindStep (setup : Setup) : QueryImpl ShareSpec (StateT St Pro
     | Sum.inr forgery =>
         pure ((), { state with
           record := state.record ++ (unfiled state.record state.served
-            (claimsOf setup state forgery)).map fun candidate => (candidate, state.served) })
+            (claimsOf setup state forgery)).map fun candidate => (candidate, state.served) })⟩
 
 /-- **Forgetting the flag of the blind handler is its flag-free step**, from a lowered flag. -/
 theorem map_handler_run (setup : Setup) (queried : ShareSpec.Domain) (state : St) :
@@ -96,8 +96,8 @@ step from a lowered flag, the flag kept up once it is up. It parts from `handler
 claims made with the flag already up, so the flag has the same law in both
 (`probEvent_filing_eq`), and with the flag forgotten it is `blindStep` from every state. -/
 noncomputable def filing (setup : Setup) : QueryImpl ShareSpec (StateT (St × Bool) ProbComp) :=
-  fun queried state => (fun z => (z.1, (z.2.1, state.2 || z.2.2))) <$>
-    ((handler false setup) queried).run (state.1, false)
+  ⟨fun queried state => (fun z => (z.1, (z.2.1, state.2 || z.2.2))) <$>
+    ((handler false setup) queried).run (state.1, false)⟩
 
 theorem filing_run (setup : Setup) (queried : ShareSpec.Domain) (state : St × Bool) :
     ((filing setup) queried).run state = (fun z => (z.1, (z.2.1, state.2 || z.2.2))) <$>
