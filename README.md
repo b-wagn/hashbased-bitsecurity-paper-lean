@@ -36,7 +36,7 @@ signing requests (`q_S`, at most `2^64`), its hash queries (`q_H`) and the verif
 
 ## Build
 
-Lean `v4.31.0`, VCVio `cbd4144`.
+Lean `v4.36.0`, VCVio `bedea5ef3`.
 
 ```sh
 lake exe cache get
