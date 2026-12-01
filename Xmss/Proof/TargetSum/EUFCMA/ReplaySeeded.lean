@@ -6,8 +6,6 @@ import Xmss.Proof.TargetSum.EncodingProbability
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
-
 namespace Xmss.TargetSum.EUFCMA
 open Xmss.EUFCMA
 
@@ -44,7 +42,7 @@ theorem replay_seeded_advantage_eq_reference :
     forgeAdvantage Generic.Seeded.scheme replayAdversary = forgeAdvantage Generic.precomputedScheme replayAdversary := by
   rw [replay_advantage_eq_strong, replay_advantage_eq_strong]
   unfold Generic.forgeAdvantage
-  apply probOutput_congr rfl
+  refine (EvalDistEq.of_evalDist_eq ?_).prEvent_eq _
   calc
     _ = evalDist (Generic.Seeded.independentTableGame replayAdversary) :=
       Generic.Seeded.evalDist_deterministic_eq_table_of_noSeed replayAdversary tableGameAfterSecrets_replay_noSeed

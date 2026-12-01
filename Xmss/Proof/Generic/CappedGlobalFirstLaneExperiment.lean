@@ -15,11 +15,11 @@ abbrev GlobalFirstLaneWorld :=
 
 def globalFirstLaneRevealProbeImpl :
     QueryImpl (RevealProbeOracleSimulation.World GlobalChainValueIndex)
-      (OracleComp GlobalFirstLaneWorld) := fun input =>
+      (OracleComp GlobalFirstLaneWorld) := ⟨fun input =>
   match input with
   | .uniform n => FirstLaneOracleSimulation.uniformQuery n
   | .probe index target => FirstLaneOracleSimulation.probeQuery index target
-  | .reveal index => FirstLaneOracleSimulation.revealQuery index
+  | .reveal index => FirstLaneOracleSimulation.revealQuery index⟩
 
 def globalFirstLaneLiftRevealProbe
     (computation : OracleComp
@@ -157,9 +157,9 @@ noncomputable def globalFirstLaneSigningQuery
 def globalFirstLaneUniformImpl :
     QueryImpl unifSpec
       (StateT GlobalCausalHashState
-        (OracleComp GlobalFirstLaneWorld)) := fun n state => do
+        (OracleComp GlobalFirstLaneWorld)) := ⟨fun n state => do
   let output ← FirstLaneOracleSimulation.uniformQuery n
-  pure (output, state)
+  pure (output, state)⟩
 
 noncomputable def globalFirstLaneOracleExecution
     (keyView : ProgrammedGlobalChainKeygenView)
@@ -177,7 +177,7 @@ noncomputable def globalFirstLaneSigningImpl
     QueryImpl SigningSpec
       (StateT GlobalCausalHashState
         (OracleComp GlobalFirstLaneWorld)) :=
-  globalFirstLaneSigningQuery keyView
+  ⟨globalFirstLaneSigningQuery keyView⟩
 
 set_option maxRecDepth 1000000
 
@@ -422,7 +422,7 @@ theorem globalFirstLaneSigningImpl_hazardBound
 noncomputable def globalFirstLaneEraseImpl :
     QueryImpl GlobalFirstLaneWorld
       (OracleComp
-        (RevealProbeOracleSimulation.World GlobalChainValueIndex)) := fun input =>
+        (RevealProbeOracleSimulation.World GlobalChainValueIndex)) := ⟨fun input =>
   match input with
   | .uniform n => RevealProbeOracleSimulation.uniformQuery n
   | .encodingQuery _ =>
@@ -430,7 +430,7 @@ noncomputable def globalFirstLaneEraseImpl :
   | .encodingSignAttempt _ =>
       RevealProbeOracleSimulation.liftProbComp uniformHashOutput
   | .probe index target => RevealProbeOracleSimulation.probeQuery index target
-  | .reveal index => RevealProbeOracleSimulation.revealQuery index
+  | .reveal index => RevealProbeOracleSimulation.revealQuery index⟩
 
 noncomputable def globalFirstLaneErase
     (computation : OracleComp GlobalFirstLaneWorld α) :
@@ -520,7 +520,7 @@ theorem globalFirstLaneErase_liftRevealProbe
   have himpl : globalFirstLaneEraseImpl ∘ₛ globalFirstLaneRevealProbeImpl =
       QueryImpl.id'
         (RevealProbeOracleSimulation.World GlobalChainValueIndex) := by
-    funext input
+    refine QueryImpl.ext fun input => ?_
     cases input <;>
       simp [globalFirstLaneEraseImpl, globalFirstLaneRevealProbeImpl,
         FirstLaneOracleSimulation.uniformQuery,
@@ -1076,7 +1076,7 @@ theorem cappedUnloggedMappedAdversaryImpl_eq_sourceDirectMappedAdversaryImpl
     (publicKey : PublicKey) (secretKey : SecretKey) :
     cappedUnloggedMappedAdversaryImpl publicKey secretKey =
       sourceDirectMappedAdversaryImpl publicKey secretKey := by
-  funext input
+  refine QueryImpl.ext fun input => ?_
   cases input with
   | inl worldInput => rfl
   | inr request => rfl
@@ -1112,7 +1112,7 @@ theorem cappedBothTracedMappedAdversaryImpl_eq_actionTracedStateImpl
       actionTracedStateImpl
         (cappedEncodingTracedMappedAdversaryImpl publicKey secretKey)
         attackerActionFragment := by
-  funext input
+  refine QueryImpl.ext fun input => ?_
   unfold cappedBothTracedMappedAdversaryImpl appendAttackerActionTrace
     QueryImpl.extendState actionTracedStateImpl
   rfl

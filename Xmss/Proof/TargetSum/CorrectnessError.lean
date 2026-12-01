@@ -24,8 +24,8 @@ theorem probEvent_exists_le_sum {ι α : Type} [Fintype ι] (computation : ProbC
     (event : ι → α → Prop) :
     Pr{let result ← computation}[∃ index, event index result] ≤
       ∑ index, Pr{let x ← computation}[(event index) x] :=
-  (probEvent_mono'' fun _ ⟨index, hindex⟩ => ⟨index, Finset.mem_univ index, hindex⟩).trans
-    (probEvent_exists_finset_le_sum Finset.univ computation event)
+  (prEvent_mono _ _ _ fun _ ⟨index, hindex⟩ => ⟨index, Finset.mem_univ index, hindex⟩).trans
+    (prEvent_exists_finset_le Finset.univ computation event)
 
 /-- Whatever the adversary queries, the correctness experiment sets its flag with probability at
 most `2^-64864`: the flag shows all trials of some request failing, and a union bound over the
@@ -40,7 +40,7 @@ theorem advantage_le
     _ ≤ _ := probEvent_flag_le_exists_signingFails adversary
     _ ≤ ∑ request : PublicParameter × MasterSeed × LeafIndex × Message,
         Pr{let result ← (simulateQ romImpl (Correctness.experiment Generic.xmss adversary)).run ∅}[SigningFails request.1 request.2.1 request.2.2.1 request.2.2.2 result.2] :=
-      (probEvent_mono'' fun _ ⟨parameter, seed, leafIndex, message, hfails⟩ =>
+      (prEvent_mono _ _ _ fun _ ⟨parameter, seed, leafIndex, message, hfails⟩ =>
         ⟨(parameter, seed, leafIndex, message), hfails⟩).trans (probEvent_exists_le_sum _ _)
     _ ≤ ∑ _request : PublicParameter × MasterSeed × LeafIndex × Message,
         ((1 : ℝ≥0∞) / 2) ^ (2 ^ 16) :=

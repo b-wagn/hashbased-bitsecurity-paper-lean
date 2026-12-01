@@ -8,8 +8,6 @@ the seed derivations and all signing randomizers. -/
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.TargetSum.Seeded
@@ -23,26 +21,22 @@ theorem deriveParametersAndSecrets_support (seed : MasterSeed)
     (parameterOutput : Digest) (outputs : Seeded.ChainSecrets) :
     ((parameterOutput, outputs), Seeded.derivationCache seed parameterOutput outputs)
       ∈ support ((simulateQ randomOracle (Seeded.deriveParametersAndSecrets seed)).run ∅) := by
-  rw [mem_support_iff_of_evalDist_eq (Seeded.evalDist_deriveParametersAndSecrets seed),
+  rw [OracleComp.support_eq_of_evalDistEq (Seeded.evalDistEq_deriveParametersAndSecrets seed),
     mem_support_bind_iff]
-  refine ⟨parameterOutput, mem_support_uniformSample Digest, ?_⟩
+  refine ⟨parameterOutput, mem_support_uniformSample _, ?_⟩
   rw [mem_support_bind_iff]
-  refine ⟨outputs, ?_, by simp⟩
-  rw [mem_support_iff, probOutput_uniformSample]
-  exact ENNReal.inv_ne_zero.mpr (ENNReal.natCast_ne_top _)
+  exact ⟨outputs, mem_support_uniformSample _, by simp⟩
 
 theorem prepareRandomizers_support (seed : MasterSeed)
     (parameterOutput : Digest) (outputs : Seeded.ChainSecrets) (randomizers : Seeded.RandomizerOutputs) :
     (randomizers, Seeded.signingDerivationCache seed parameterOutput outputs randomizers) ∈
       support ((simulateQ randomOracle (Seeded.prepareRandomizers (parameterOutput) seed)).run
         (Seeded.derivationCache seed parameterOutput outputs)) := by
-  rw [mem_support_iff_of_evalDist_eq (Seeded.evalDist_prepareRandomizers seed parameterOutput outputs),
-    support_map]
+  rw [OracleComp.support_eq_of_evalDistEq
+    (Seeded.evalDistEq_prepareRandomizers seed parameterOutput outputs), support_map]
   refine ⟨randomizers, ?_, rfl⟩
-  rw [mem_support_iff]
   unfold Seeded.sampleRandomizerOutputs
-  rw [probOutput_uniformSample]
-  exact ENNReal.inv_ne_zero.mpr (ENNReal.natCast_ne_top _)
+  simp only [support_uniformSample, Set.mem_univ]
 
 noncomputable def prepareSigningMaterial (seed : MasterSeed) : OracleComp HashSpec Seeded.RandomizerOutputs := do
   let (parameter, _) ← Seeded.deriveParametersAndSecrets seed
@@ -111,13 +105,11 @@ theorem xmss_keygen_prepared_support (seed : MasterSeed)
     liftM (Generic.Seeded.keygenFromSeed candidate) : OracleComp OracleWorld _)).run _)
   rw [simulateQ_bind, StateT.run_bind, mem_support_bind_iff]
   refine ⟨(seed, Seeded.signingDerivationCache seed parameterOutput outputs randomizers), ?_, ?_⟩
-  · rw [romImpl, QueryImpl.simulateQ_add_liftM_left, unifFwdImpl.simulateQ_run, support_map]
+  · rw [Generic.romImpl, QueryImpl.simulateQ_add_liftM_left, unifFwdImpl.simulateQ_run, support_map]
     refine ⟨seed, ?_, rfl⟩
-    rw [mem_support_iff]
     unfold Generic.sampleMasterSeed
-    rw [probOutput_uniformSample]
-    exact ENNReal.inv_ne_zero.mpr (ENNReal.natCast_ne_top _)
-  · rw [romImpl, QueryImpl.simulateQ_add_liftM_right, run_keygenFromSeed_prepared, support_map]
+    simp only [support_uniformSample, Set.mem_univ]
+  · rw [Generic.romImpl, QueryImpl.simulateQ_add_liftM_right, run_keygenFromSeed_prepared, support_map]
     exact ⟨tree, htree, rfl⟩
 
 theorem exists_prepared_tree_of_independent (seed : MasterSeed)

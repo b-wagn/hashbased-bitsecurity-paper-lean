@@ -6,8 +6,6 @@ visible after replacing the real signer by the refusing oracle. -/
 open OracleComp OracleSpec ENNReal
 open Xmss.Generic
 
-set_option backward.isDefEq.respectTransparency false
-
 namespace Xmss.Checksum.HiddenSibling
 
 noncomputable def forwardMarked (computation : OracleComp (OracleWorld + SigningSpec) α) :
@@ -43,12 +41,11 @@ theorem probEvent_realRun_noSign_le_marked {α : Type} (secretKey : Generic.Secr
         rw [show (forwardOracles + signingOracle precomputedScheme secretKey) (.inl world) =
             forwardOracles world from rfl, romImpl_forwardOracles_run, OracleComp.prEvent_bind_eq_tsum,
           OracleComp.tsum_prEvent_map_mul, OracleComp.prEvent_bind_eq_tsum]
-        apply ENNReal.tsum_le_tsum
-        intro result
+        refine ENNReal.tsum_le_tsum fun result => ?_
         apply mul_le_mul' le_rfl
         rw [prEvent_map]
         simpa only [Function.comp_def, List.nil_append] using ih result.1 result.2
-      · rw [probEvent_eq_zero fun outcome houtcome hevent => ?_]
+      · rw [prEvent_eq_zero_of_forall_mem_support _ _ fun outcome houtcome hevent => ?_]
         · exact zero_le
         rw [mem_support_bind_iff] at houtcome
         obtain ⟨step, hstep, hrest⟩ := houtcome
@@ -105,12 +102,12 @@ theorem marked_unsigned_add_sign_le {α : Type} (signCost budget : ℕ)
               expectedSimulatedQueryCount idealImpl IsSignQuery (next result.1) result.2) ≤ 1
         rw [← ENNReal.tsum_add]
         apply (ENNReal.tsum_le_tsum fun result => ?_).trans
-          ((OracleComp.tsum_prEvent_le_one _) (mx := (romImpl world).run cache))
+          (OracleComp.tsum_prEvent_le_one ((romImpl world).run cache))
         rw [← mul_add]
         simpa using mul_le_mul' le_rfl
           (ih result.1 _ (h.2 result.1) (by omega) result.2)
       · rw [forwardMarked_sign_bind, simulateQ_map, StateT.run_map, prEvent_map]
-        rw [probEvent_eq_zero (fun result _ hresult => by
+        rw [prEvent_eq_zero_of_forall_mem_support _ _ (fun result _ hresult => by
           simp only [Function.comp_def] at hresult
           omega), zero_add, expectedSimulatedQueryCount_query_bind]
         simp only [IsSignQuery, if_true]
@@ -142,10 +139,9 @@ theorem hiddenSibling_unsigned_guard_le (adversary : Adversary) :
       digestInverse * publicKeyAverage fun publicKey =>
         unsignedRate adversary publicKey + idealSize adversary publicKey := by
   let body := fun pk => forwardMarked (adversary.main pk)
-  have hdist : 𝒟[(simulateQ romImpl precomputedScheme.keygen).run ∅] =
-      𝒟[Keygen.materializeCachedKeyResult <$> (simulateQ romImpl Keygen.keygen).run ∅] := by
-    rw [Keygen.evalDist_materialized_keygen_eq_precomputedKeygen]
-    rfl
+  have hdist : (simulateQ romImpl precomputedScheme.keygen).run ∅ =ᵈ
+      Keygen.materializeCachedKeyResult <$> (simulateQ romImpl Keygen.keygen).run ∅ :=
+    Keygen.evalDistEq_materialized_keygen_precomputedKeygen.symm
   calc
     _ ≤ ∑' keyResult, Pr{let x ← (simulateQ romImpl precomputedScheme.keygen).run ∅}[x = keyResult] *
           Pr{let result ← (simulateQ romImpl (body keyResult.1.1)).run keyResult.2}[HiddenSiblingGuessed keyResult.2 keyResult.1.2 result.1.1 ∧ result.1.2 = 0] :=
@@ -154,14 +150,13 @@ theorem hiddenSibling_unsigned_guard_le (adversary : Adversary) :
           keyResult.2 fun result => HiddenSiblingGuessed keyResult.2 keyResult.1.2 result.1)
     _ = ∑' keyResult, Pr{let x ← (simulateQ romImpl Keygen.keygen).run ∅}[x = keyResult] *
           Pr{let result ← (simulateQ romImpl (body keyResult.1.1)).run keyResult.2}[HiddenSiblingGuessed keyResult.2 keyResult.1.2 result.1.1 ∧ result.1.2 = 0] := by
-      conv_lhs => arg 1; ext keyResult; arg 1; rw [probOutput_congr rfl hdist]
+      conv_lhs => arg 1; ext keyResult; arg 1; rw [hdist.prEvent_eq (· = keyResult)]
       rw [OracleComp.tsum_prEvent_map_mul]
       refine tsum_congr fun keyResult => ?_
       refine congrArg₂ (fun (p q : ℝ≥0∞) => p * q) rfl ?_
       simp only [Keygen.materializeCachedKeyResult_publicKey,
         Keygen.materializeCachedKeyResult_cache, Keygen.materializeCachedKeyResult_secretKey]
-      apply probEvent_congr' _ rfl
-      intro result _
+      refine prEvent_congr _ _ _ fun result => ?_
       simp only [HiddenSiblingGuessed,
         Keygen.materializePrecomputation_parameter, Keygen.materializePrecomputation_chainStart]
     _ ≤ _ := by
