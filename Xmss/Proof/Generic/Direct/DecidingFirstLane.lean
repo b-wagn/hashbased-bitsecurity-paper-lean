@@ -37,8 +37,8 @@ theorem forgeAdvantage_le_deciding_lanes (adversary : Adversary) :
             (WinningEncodingPrehitOccurs execution ∨
               (execution.1.won = true ∧ ¬ OutcomeBadEventOccurs execution.2.1.1 execution.1 .encoding ∧
                 ¬ DecidingChainValueRevealed execution.2.1.1 execution.1))] := by
-      apply prEvent_mono
-      intro execution _hmem hwin
+      refine prEvent_mono _ _ _ ?_
+      intro execution hwin
       by_cases hprehit : WinningEncodingPrehitOccurs execution
       · exact Or.inr (Or.inl hprehit)
       by_cases hencoding : OutcomeBadEventOccurs execution.2.1.1 execution.1 .encoding

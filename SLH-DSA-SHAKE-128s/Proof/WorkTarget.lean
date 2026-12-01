@@ -45,7 +45,7 @@ theorem warmed_le (q : Nat) (adversary : Adversary) (hbudget : TailBudgetW adver
         AnswerBad ((walk.1, (FinalAssembly.forgetFused result).1), (FinalAssembly.forgetFused result).2) ∧ ¬ Target127.late (walk, result)) _
       fun walk hwalk => ?_
     by_cases hgood : GoodWalk walk
-    · exact le_trans (prEvent_mono fun result _ hbad => hbad.2)
+    · exact le_trans (prEvent_mono _ _ _ fun result hbad => hbad.2)
         (BySourceTarget.answerBound q adversary hbudget walk hwalk hgood)
     · rw [show (fun result => GoodWalk walk ∧
         AnswerBad ((walk.1, (FinalAssembly.forgetFused result).1), (FinalAssembly.forgetFused result).2) ∧
@@ -58,7 +58,7 @@ theorem warmed_le (q : Nat) (adversary : Adversary) (hbudget : TailBudgetW adver
             (InputBad ((pair.1.1, (FinalAssembly.forgetFused pair.2).1), (FinalAssembly.forgetFused pair.2).2) ∨ Target127.late pair) ∧
               (FinalAssembly.forgetFused pair.2).1.1.verified = true) ∨
               ¬ GoodWalk pair.1)] := by
-        refine prEvent_mono fun pair hpair hwin => ?_
+        refine prEvent_mono_of_support _ _ _ fun pair hpair hwin => ?_
         by_cases hgood : GoodWalk pair.1
         · obtain ⟨walk, hwalk, result, hresult, hpair⟩ : ∃ walk ∈ support graphWalk,
               ∃ result ∈ support (CarrierTail.carrierTail CarrierThin.keep127 adversary walk), (walk, result) = pair := by
