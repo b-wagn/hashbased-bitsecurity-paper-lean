@@ -392,7 +392,7 @@ info: 'SlhDsaSecurity.Averaging.probEvent_bind_pair_le' depends on axioms: [prop
 #print axioms SlhDsaSecurity.Averaging.probEvent_bind_pair_le
 
 /--
-info: 'SlhDsaSecurity.Averaging.support_eq_of_evalDist_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'SlhDsaSecurity.Averaging.support_eq_of_evalDistEq' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
 #print axioms SlhDsaSecurity.Averaging.support_eq_of_evalDistEq
@@ -716,7 +716,7 @@ info: 'SlhDsaSecurity.BySourceBridge.exists_sourceCounts' depends on axioms: [pr
 #print axioms SlhDsaSecurity.BySourceBridge.exists_sourceCounts
 
 /--
-info: 'SlhDsaSecurity.BySourceBridge.sum_adversaryWork' depends on axioms: [propext, Quot.sound]
+info: 'SlhDsaSecurity.BySourceBridge.sum_adversaryWork' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
 #print axioms SlhDsaSecurity.BySourceBridge.sum_adversaryWork
@@ -1258,7 +1258,7 @@ info: 'SlhDsaSecurity.CanonicalTarget.hit_of_deviating_collision' depends on axi
 #print axioms SlhDsaSecurity.CanonicalTarget.hit_of_deviating_collision
 
 /--
-info: 'SlhDsaSecurity.CapComp.cost_run_ge' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'SlhDsaSecurity.CapComp.cost_run_ge' depends on axioms: [propext, Quot.sound]
 -/
 #guard_msgs in
 #print axioms SlhDsaSecurity.CapComp.cost_run_ge
@@ -1294,7 +1294,7 @@ info: 'SlhDsaSecurity.CapRem.capCompRem_query_bind' does not depend on any axiom
 #print axioms SlhDsaSecurity.CapRem.capCompRem_query_bind
 
 /--
-info: 'SlhDsaSecurity.CapRem.cost_capCompRem_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'SlhDsaSecurity.CapRem.cost_capCompRem_le' depends on axioms: [propext, Quot.sound]
 -/
 #guard_msgs in
 #print axioms SlhDsaSecurity.CapRem.cost_capCompRem_le
@@ -1318,7 +1318,7 @@ info: 'SlhDsaSecurity.CapRem.capCompOpt_query_bind' does not depend on any axiom
 #print axioms SlhDsaSecurity.CapRem.capCompOpt_query_bind
 
 /--
-info: 'SlhDsaSecurity.CapRem.cost_capCompOpt_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'SlhDsaSecurity.CapRem.cost_capCompOpt_le' depends on axioms: [propext, Quot.sound]
 -/
 #guard_msgs in
 #print axioms SlhDsaSecurity.CapRem.cost_capCompOpt_le
@@ -1330,7 +1330,7 @@ info: 'SlhDsaSecurity.CapRem.evalDist_capCompOpt' depends on axioms: [propext, C
 #print axioms SlhDsaSecurity.CapRem.evalDist_capCompOpt
 
 /--
-info: 'SlhDsaSecurity.CapRem.mem_support_of_capCompOpt_some' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'SlhDsaSecurity.CapRem.mem_support_of_capCompOpt_some' depends on axioms: [propext, Quot.sound]
 -/
 #guard_msgs in
 #print axioms SlhDsaSecurity.CapRem.mem_support_of_capCompOpt_some
@@ -2842,7 +2842,7 @@ info: 'SlhDsaSecurity.CountedHandler.withCount_run' does not depend on any axiom
 #print axioms SlhDsaSecurity.CountedHandler.withCount_run
 
 /--
-info: 'SlhDsaSecurity.CountedHandler.withCount_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'SlhDsaSecurity.CountedHandler.withCount_step' depends on axioms: [propext, Quot.sound]
 -/
 #guard_msgs in
 #print axioms SlhDsaSecurity.CountedHandler.withCount_step
@@ -2854,25 +2854,25 @@ info: 'SlhDsaSecurity.CountedHandler.withExtra_run' does not depend on any axiom
 #print axioms SlhDsaSecurity.CountedHandler.withExtra_run
 
 /--
-info: 'SlhDsaSecurity.CountedHandler.withExtra_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'SlhDsaSecurity.CountedHandler.withExtra_step' depends on axioms: [propext, Quot.sound]
 -/
 #guard_msgs in
 #print axioms SlhDsaSecurity.CountedHandler.withExtra_step
 
 /--
-info: 'SlhDsaSecurity.CountedHandler.stepServedSelf' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'SlhDsaSecurity.CountedHandler.stepServedSelf' depends on axioms: [propext, Quot.sound]
 -/
 #guard_msgs in
 #print axioms SlhDsaSecurity.CountedHandler.stepServedSelf
 
 /--
-info: 'SlhDsaSecurity.CountedHandler.files_withExtra' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'SlhDsaSecurity.CountedHandler.files_withExtra' depends on axioms: [propext, Quot.sound]
 -/
 #guard_msgs in
 #print axioms SlhDsaSecurity.CountedHandler.files_withExtra
 
 /--
-info: 'SlhDsaSecurity.CountedHandler.files_withCount' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'SlhDsaSecurity.CountedHandler.files_withCount' depends on axioms: [propext, Quot.sound]
 -/
 #guard_msgs in
 #print axioms SlhDsaSecurity.CountedHandler.files_withCount
@@ -4166,7 +4166,7 @@ info: 'SlhDsaSecurity.GraphStakes.not_unavailable_of_obtainable' depends on axio
 #print axioms SlhDsaSecurity.GraphStakes.not_unavailable_of_obtainable
 
 /--
-info: 'SlhDsaSecurity.GraphStakes.available_wotsPosition' depends on axioms: [propext, Quot.sound]
+info: 'SlhDsaSecurity.GraphStakes.available_wotsPosition' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
 #print axioms SlhDsaSecurity.GraphStakes.available_wotsPosition
@@ -5506,7 +5506,7 @@ info: 'SlhDsaSecurity.PhaseRightRecord.keygen_right_record' depends on axioms: [
 #print axioms SlhDsaSecurity.PhaseRightRecord.keygen_right_record
 
 /--
-info: 'SlhDsaSecurity.Presample.cacheQuery_comm' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'SlhDsaSecurity.Presample.cacheQuery_comm' depends on axioms: [propext, Quot.sound]
 -/
 #guard_msgs in
 #print axioms SlhDsaSecurity.Presample.cacheQuery_comm
@@ -5728,7 +5728,7 @@ info: 'SlhDsaSecurity.RecordedQueries.run_adversaryImpl_map' depends on axioms: 
 #print axioms SlhDsaSecurity.RecordedQueries.run_adversaryImpl_map
 
 /--
-info: 'SlhDsaSecurity.RecordedQueries.stateT_map_apply' does not depend on any axioms
+info: 'SlhDsaSecurity.RecordedQueries.stateT_map_apply' depends on axioms: [propext, Quot.sound]
 -/
 #guard_msgs in
 #print axioms SlhDsaSecurity.RecordedQueries.stateT_map_apply
@@ -5740,7 +5740,7 @@ info: 'SlhDsaSecurity.RecordedQueries.run_liftM_base' depends on axioms: [propex
 #print axioms SlhDsaSecurity.RecordedQueries.run_liftM_base
 
 /--
-info: 'SlhDsaSecurity.RecordedQueries.run_liftM_inner' does not depend on any axioms
+info: 'SlhDsaSecurity.RecordedQueries.run_liftM_inner' depends on axioms: [propext, Quot.sound]
 -/
 #guard_msgs in
 #print axioms SlhDsaSecurity.RecordedQueries.run_liftM_inner
@@ -6102,7 +6102,7 @@ info: 'SlhDsaSecurity.RecorderView.noticing_left_recordOf_endKeep_final' depends
 #print axioms SlhDsaSecurity.RecorderView.noticing_left_recordOf_endKeep_final
 
 /--
-info: 'SlhDsaSecurity.RecordInvariant.run_invariant' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'SlhDsaSecurity.RecordInvariant.run_invariant' depends on axioms: [propext, Quot.sound]
 -/
 #guard_msgs in
 #print axioms SlhDsaSecurity.RecordInvariant.run_invariant
@@ -6312,19 +6312,21 @@ info: 'SlhDsaSecurity.CanonicalGraph.children_alwaysAvailable_or_singleton' depe
 #print axioms SlhDsaSecurity.CanonicalGraph.children_alwaysAvailable_or_singleton
 
 /--
-info: 'SlhDsaSecurity.CanonicalGraph.available_of_alwaysAvailable' depends on axioms: [propext, Quot.sound]
+info: 'SlhDsaSecurity.CanonicalGraph.available_of_alwaysAvailable' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
 #print axioms SlhDsaSecurity.CanonicalGraph.available_of_alwaysAvailable
 
 /--
-info: 'SlhDsaSecurity.CanonicalGraph.not_available_wotsPosition' depends on axioms: [propext, Quot.sound]
+info: 'SlhDsaSecurity.CanonicalGraph.not_available_wotsPosition' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
 #print axioms SlhDsaSecurity.CanonicalGraph.not_available_wotsPosition
 
 /--
-info: 'SlhDsaSecurity.CanonicalGraph.available_of_children_available' depends on axioms: [propext, Quot.sound]
+info: 'SlhDsaSecurity.CanonicalGraph.available_of_children_available' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
 -/
 #guard_msgs in
 #print axioms SlhDsaSecurity.CanonicalGraph.available_of_children_available
@@ -6354,7 +6356,7 @@ info: 'SlhDsaSecurity.ServedAgreement.served_of_signer' depends on axioms: [prop
 #print axioms SlhDsaSecurity.ServedAgreement.served_of_signer
 
 /--
-info: 'SlhDsaSecurity.ServedAgreement.state_of_bind_pure' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'SlhDsaSecurity.ServedAgreement.state_of_bind_pure' depends on axioms: [propext, Quot.sound]
 -/
 #guard_msgs in
 #print axioms SlhDsaSecurity.ServedAgreement.state_of_bind_pure
@@ -6426,13 +6428,13 @@ info: 'SlhDsaSecurity.ServedAgreement.logServed_subset_served' depends on axioms
 #print axioms SlhDsaSecurity.ServedAgreement.logServed_subset_served
 
 /--
-info: 'SlhDsaSecurity.ServedAgreement.served_queriesUnder' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'SlhDsaSecurity.ServedAgreement.served_queriesUnder' depends on axioms: [propext, Quot.sound]
 -/
 #guard_msgs in
 #print axioms SlhDsaSecurity.ServedAgreement.served_queriesUnder
 
 /--
-info: 'SlhDsaSecurity.ServedAgreement.served_queriesUnder_lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'SlhDsaSecurity.ServedAgreement.served_queriesUnder_lift' depends on axioms: [propext, Quot.sound]
 -/
 #guard_msgs in
 #print axioms SlhDsaSecurity.ServedAgreement.served_queriesUnder_lift
@@ -6444,7 +6446,7 @@ info: 'SlhDsaSecurity.ServedAgreement.servedFramed_run' depends on axioms: [prop
 #print axioms SlhDsaSecurity.ServedAgreement.servedFramed_run
 
 /--
-info: 'SlhDsaSecurity.ServedAgreement.servedLog_signer' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'SlhDsaSecurity.ServedAgreement.servedLog_signer' depends on axioms: [propext, Quot.sound]
 -/
 #guard_msgs in
 #print axioms SlhDsaSecurity.ServedAgreement.servedLog_signer
@@ -6492,7 +6494,7 @@ info: 'SlhDsaSecurity.ServedAgreement.record_length_le_log' depends on axioms: [
 #print axioms SlhDsaSecurity.ServedAgreement.record_length_le_log
 
 /--
-info: 'SlhDsaSecurity.ServedAgreement.record_length_le_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'SlhDsaSecurity.ServedAgreement.record_length_le_cap' depends on axioms: [propext, Quot.sound]
 -/
 #guard_msgs in
 #print axioms SlhDsaSecurity.ServedAgreement.record_length_le_cap
@@ -6548,7 +6550,7 @@ info: 'SlhDsaSecurity.ServedBridge.signerRandomised_of_servedLog' depends on axi
 #print axioms SlhDsaSecurity.ServedBridge.signerRandomised_of_servedLog
 
 /--
-info: 'SlhDsaSecurity.ServedDisclosure.available_mono_signed' depends on axioms: [propext, Quot.sound]
+info: 'SlhDsaSecurity.ServedDisclosure.available_mono_signed' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
 #print axioms SlhDsaSecurity.ServedDisclosure.available_mono_signed
@@ -7090,7 +7092,7 @@ info: 'SlhDsaSecurity.ShareEvent.honestRevealed_le_revealedOf' depends on axioms
 #print axioms SlhDsaSecurity.ShareEvent.honestRevealed_le_revealedOf
 
 /--
-info: 'SlhDsaSecurity.ShareEvent.available_mono' depends on axioms: [propext, Quot.sound]
+info: 'SlhDsaSecurity.ShareEvent.available_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
 #print axioms SlhDsaSecurity.ShareEvent.available_mono
@@ -7318,7 +7320,7 @@ info: 'SlhDsaSecurity.ShareFlag.reportsCost' depends on axioms: [propext, Classi
 #print axioms SlhDsaSecurity.ShareFlag.reportsCost
 
 /--
-info: 'SlhDsaSecurity.ShareGame.mem_unfiled' depends on axioms: [propext, Quot.sound]
+info: 'SlhDsaSecurity.ShareGame.mem_unfiled' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
 #print axioms SlhDsaSecurity.ShareGame.mem_unfiled
@@ -7918,7 +7920,7 @@ info: 'SlhDsaSecurity.Signature.fromBytes_toBytes' depends on axioms: [propext, 
 #print axioms SlhDsaSecurity.Signature.fromBytes_toBytes
 
 /--
-info: 'SlhDsaSecurity.SignedWatch.run_invariant' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'SlhDsaSecurity.SignedWatch.run_invariant' depends on axioms: [propext, Quot.sound]
 -/
 #guard_msgs in
 #print axioms SlhDsaSecurity.SignedWatch.run_invariant
@@ -9036,25 +9038,25 @@ info: 'SlhDsaSecurity.VerificationQueries.fors_exact' depends on axioms: [propex
 #print axioms SlhDsaSecurity.VerificationQueries.fors_exact
 
 /--
-info: 'SlhDsaSecurity.VerificationQueries.exact_cost' depends on axioms: [propext, Quot.sound]
+info: 'SlhDsaSecurity.VerificationQueries.exact_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
 #print axioms SlhDsaSecurity.VerificationQueries.exact_cost
 
 /--
-info: 'SlhDsaSecurity.VerificationQueries.Bounds.of_exact' depends on axioms: [propext, Quot.sound]
+info: 'SlhDsaSecurity.VerificationQueries.Bounds.of_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
 #print axioms SlhDsaSecurity.VerificationQueries.Bounds.of_exact
 
 /--
-info: 'SlhDsaSecurity.VerificationQueries.Bounds.bind' depends on axioms: [propext, Quot.sound]
+info: 'SlhDsaSecurity.VerificationQueries.Bounds.bind' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
 #print axioms SlhDsaSecurity.VerificationQueries.Bounds.bind
 
 /--
-info: 'SlhDsaSecurity.VerificationQueries.Bounds.map' depends on axioms: [propext, Quot.sound]
+info: 'SlhDsaSecurity.VerificationQueries.Bounds.map' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
 #print axioms SlhDsaSecurity.VerificationQueries.Bounds.map
@@ -9102,7 +9104,7 @@ info: 'SlhDsaSecurity.VerifierNaturality.foldlM_simulate' depends on axioms: [pr
 #print axioms SlhDsaSecurity.VerifierNaturality.foldlM_simulate
 
 /--
-info: 'SlhDsaSecurity.VerifierNaturality.hash_simulate' depends on axioms: [propext]
+info: 'SlhDsaSecurity.VerifierNaturality.hash_simulate' depends on axioms: [propext, Quot.sound]
 -/
 #guard_msgs in
 #print axioms SlhDsaSecurity.VerifierNaturality.hash_simulate
