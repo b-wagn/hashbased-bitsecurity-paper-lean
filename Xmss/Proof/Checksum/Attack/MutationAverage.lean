@@ -8,7 +8,6 @@ import Xmss.Proof.Checksum.SigningSuccess
 open OracleComp OracleSpec ENNReal
 open scoped BigOperators
 
-set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 1000
 
 open Xmss.Generic
@@ -71,9 +70,9 @@ theorem uniformChainVerification_probability
     keyResult hkey request signature finalCache hsign
   refine ⟨encoding, (CacheView.decodedEncoding_valid hdecode), ?_⟩
   unfold uniformChainVerification
-  rw [← probEvent_eq_eq_probOutput, OracleComp.prEvent_bind_eq_tsum]
+  rw [OracleComp.prEvent_bind_eq_tsum]
   simp only [bind_pure_comp, prEvent_map, Function.comp_def, decide_eq_true_eq,
-    hprob, probOutput_uniformSample, Fintype.card_fin, code_numChains]
+    hprob, SampleableType.prEvent_uniformSample_eq_singleton, Fintype.card_fin, code_numChains]
   rw [tsum_fintype, ← Finset.mul_sum]
   simp only [div_eq_mul_inv, mul_comm]
   rfl

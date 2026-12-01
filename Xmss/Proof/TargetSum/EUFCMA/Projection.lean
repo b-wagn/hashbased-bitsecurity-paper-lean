@@ -50,8 +50,7 @@ theorem advantage_eq_game (mode : CountingMode)
       Pr{let x ← RandomOracleModel.run (game scheme adversary)}[x = true] := by
   rw [← map_fst_gameCounted mode (RandomOracleModel.hashCost Input Output)]
   simp only [SecurityNotion.advantage, notion, RandomOracleModel.run, simulateQ_map,
-    StateT.run'_map', ← probEvent_eq_eq_probOutput, prEvent_map]
-  rfl
+    StateT.run'_map', prEvent_map]
 
 /-- info: 'Xmss.TargetSum.EUFCMA.advantage_eq_game' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in

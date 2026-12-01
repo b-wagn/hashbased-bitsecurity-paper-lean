@@ -14,8 +14,6 @@ decodable randomizers it accepts from, `n` all cached randomizers, and `N = 2^12
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.TargetSum
@@ -188,7 +186,9 @@ theorem precomputedSignBoundedAttempts_expectedCost_le (secretKey : Generic.Secr
   induction attempts with
   | zero =>
       intro cache _
-      simp [Signing.precomputedSignBoundedAttempts, raceCost]
+      simp only [Signing.precomputedSignBoundedAttempts, simulateQ_pure, StateT.run_pure,
+        OracleComp.tsum_prEvent_pure_mul]
+      simp [raceCost]
   | succ attempts ih =>
       intro cache hW
       classical
@@ -273,7 +273,9 @@ theorem precomputedSignBoundedAttempts_expectedCost_le (secretKey : Generic.Secr
             _ = Pr{let output ← $ᵗ Digest}[¬ Code.ValidDigest (output)] * bound := by
               rw [OracleComp.prEvent_eq_tsum_ite, ← ENNReal.tsum_mul_right]
               refine tsum_congr fun output => ?_
-              by_cases hvalid : Code.ValidDigest (output) <;> simp [hvalid]
+              by_cases hvalid : Code.ValidDigest (output) <;>
+                simp only [hvalid, not_true_eq_false, not_false_eq_true, ↓reduceIte, mul_zero,
+                  zero_mul]
             _ = f randomness := by
               rw [Code.probEvent_invalidDigest_uniformHashOutput]
               simp [f, hnotS, hnotW, hcachedR, code_acceptanceProbability]
@@ -283,7 +285,7 @@ theorem precomputedSignBoundedAttempts_expectedCost_le (secretKey : Generic.Secr
       calc
         _ ≤ ∑' randomness : Randomness, (Fintype.card Randomness : ℝ≥0∞)⁻¹ * f randomness := by
           refine ENNReal.tsum_le_tsum fun randomness => ?_
-          rw [probOutput_uniformSample]
+          rw [SampleableType.prEvent_uniformSample_eq_singleton]
           exact mul_le_mul' le_rfl (hstep randomness)
         _ = (Fintype.card Randomness : ℝ≥0∞)⁻¹ *
             ((S.card : ℝ≥0∞) + weight * ((W \ S).card : ℝ≥0∞) +

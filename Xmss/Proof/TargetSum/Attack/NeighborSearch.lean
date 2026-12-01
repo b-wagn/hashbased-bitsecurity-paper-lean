@@ -7,7 +7,6 @@ import Xmss.Proof.TargetSum.EncodingProbability
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 1000
 
 open Xmss.Generic
@@ -99,10 +98,7 @@ theorem uniform_reject_neighbors (encoding : Encoding) :
     Pr{let output ← $ᵗ Digest}[output ∉ neighborDigests encoding] =
       1 - neighborAcceptanceProbability encoding := by
   classical
-  apply ENNReal.eq_sub_of_add_eq (by unfold neighborAcceptanceProbability; finiteness)
-  simpa only [RandomOracle.uniform_mem_probability, probFailure_uniformSample, tsub_zero,
-    neighborAcceptanceProbability, add_comm] using
-      probEvent_compl ($ᵗ Digest) (fun output => output ∈ neighborDigests encoding)
+  rw [prEvent_not_eq_one_sub, RandomOracle.uniform_mem_probability, neighborAcceptanceProbability]
 
 theorem findEncodingNeighbor_failure_fresh (parameter : PublicParameter) (leafIndex : LeafIndex)
     (message : Message) (encoding : Encoding) (cache : QueryCache HashSpec)
@@ -155,8 +151,8 @@ theorem findEncodingNeighbor_success_after_signing
     exact neighbor_rejection_power_lt_sixth encoding hvalid
   have hsum : Pr{let result ← computation}[result.1 = none] +
       Pr{let result ← computation}[result.1 ≠ none] = 1 := by
-    simpa only [probFailure_of_liftM_PMF, tsub_zero] using
-      probEvent_compl computation (fun result => result.1 = none)
+    rw [prEvent_add_prEvent_not_eq_prEvent_true computation (fun result => result.1 = none),
+      prEvent_true_eq_one]
   have hr := congrArg ENNReal.toReal hsum
   rw [ENNReal.toReal_add (prEvent_ne_top _) (prEvent_ne_top _), ENNReal.toReal_one] at hr
   have hf := (ENNReal.toReal_lt_toReal (prEvent_ne_top _) (by finiteness)).mpr hfailure

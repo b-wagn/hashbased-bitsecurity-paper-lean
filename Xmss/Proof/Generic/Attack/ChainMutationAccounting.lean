@@ -43,7 +43,7 @@ theorem impl_requests_eq (cost : spec.Domain → ℕ)
       signingOracleCounted (fun _ => 0) 1 scheme sk =
     (QueryImpl.ofLift spec (WriterT (QueryLog (Unforgeability.SigningSpec Msg Sig L)) (OracleComp spec)) +
         Unforgeability.signingOracle scheme sk).withAddCost (fun | .inl input => cost input | .inr _ => 1) := by
-  funext input
+  ext input : 1
   cases input with
   | inl input => simp only [QueryImpl.add_apply_inl, QueryImpl.withAddCost_apply]
   | inr request => simp only [QueryImpl.add_apply_inr, signingOracleCounted_requests,

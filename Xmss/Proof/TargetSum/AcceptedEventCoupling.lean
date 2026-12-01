@@ -9,6 +9,7 @@ open OracleComp.ProgramLogic.Relational
 
 namespace Xmss.TargetSum
 
+open MeasureTheory in
 theorem accepted_event_weighted_probability_le_of_relTriple {α β : Type}
     {source : ProbComp α} {target : ProbComp β}
     (win accepted : α → Prop) (probe hit : β → Prop) (rate : ℝ≥0∞) (hrate : rate ≤ 1)
@@ -17,38 +18,50 @@ theorem accepted_event_weighted_probability_le_of_relTriple {α β : Type}
     Pr{let x ← source}[win x] + rate * Pr{let x ← target}[probe x] ≤
       rate * Pr{let x ← source}[accepted x] + Pr{let x ← target}[hit x] := by
   classical
-  obtain ⟨coupling, hcoupling⟩ := relTriple_iff_relWP.mp hrel
-  have hleft (event : α → Prop) : Pr{let x ← source}[event x] = Pr{let x ← coupling.1}[(event ∘ Prod.fst) x] := by
-    rw [show Pr{let x ← source}[event x] = Pr{let x ← (𝒟[source] : SPMF α)}[event x] from rfl,
-      ← prEvent_map, coupling.2.map_fst]
-  have hright (event : β → Prop) : Pr{let x ← target}[event x] = Pr{let x ← coupling.1}[(event ∘ Prod.snd) x] := by
-    rw [show Pr{let x ← target}[event x] = Pr{let x ← (𝒟[target] : SPMF β)}[event x] from rfl,
-      ← prEvent_map, coupling.2.map_snd]
-  rw [hleft win, hleft accepted, hright probe, hright hit]
-  simp only [OracleComp.prEvent_eq_tsum_ite, ← ENNReal.tsum_mul_left, ← ENNReal.tsum_add,
-    Function.comp_def]
-  apply ENNReal.tsum_le_tsum
-  intro pair
-  by_cases hpair : pair ∈ support coupling.1
-  · have hpost := hcoupling pair hpair
-    by_cases hwin : win pair.1
-    · obtain ⟨haccepted, hhit⟩ := hpost.1 hwin
-      by_cases hprobe : probe pair.2 <;> simp only [hwin, haccepted, hhit, hprobe,
-        if_true, if_false, mul_zero, add_zero]
-      · exact (add_comm _ _).le
-      · exact le_add_left le_rfl
+  let _ : MeasurableSpace α := ⊤
+  let _ : MeasurableSpace β := ⊤
+  obtain ⟨coupling, hcoupling⟩ := relTriple_iff_relWP.1 hrel
+  have hleft (event : α → Prop) :
+      Pr{let x ← source}[event x] = coupling.joint (Prod.fst ⁻¹' {a | event a}) := by
+    rw [prEvent_eq_evalDist_of_discrete]
+    exact (congrArg (fun μ : Measure α => μ {a | event a}) coupling.isCoupling.fst_eq).symm.trans
+      (Measure.fst_apply MeasurableSet.of_discrete)
+  have hright (event : β → Prop) :
+      Pr{let x ← target}[event x] = coupling.joint (Prod.snd ⁻¹' {b | event b}) := by
+    rw [prEvent_eq_evalDist_of_discrete]
+    exact (congrArg (fun μ : Measure β => μ {b | event b}) coupling.isCoupling.snd_eq).symm.trans
+      (Measure.snd_apply MeasurableSet.of_discrete)
+  have hfst (event : α → Prop) : MeasurableSet (Prod.fst ⁻¹' {a | event a} : Set (α × β)) :=
+    measurable_fst MeasurableSet.of_discrete
+  have hsnd (event : β → Prop) : MeasurableSet (Prod.snd ⁻¹' {b | event b} : Set (α × β)) :=
+    measurable_snd MeasurableSet.of_discrete
+  rw [hleft win, hleft accepted, hright probe, hright hit,
+    ← lintegral_indicator_one (hfst win), ← lintegral_indicator_one (hfst accepted),
+    ← lintegral_indicator_one (hsnd probe), ← lintegral_indicator_one (hsnd hit),
+    ← lintegral_const_mul _ (measurable_one.indicator (hsnd probe)),
+    ← lintegral_const_mul _ (measurable_one.indicator (hfst accepted)),
+    ← lintegral_add_left (measurable_one.indicator (hfst win)),
+    ← lintegral_add_left ((measurable_one.indicator (hfst accepted)).const_mul rate)]
+  refine lintegral_mono_ae (hcoupling.mono fun pair hpair => ?_)
+  obtain ⟨hwinPost, hprobePost⟩ := hpair
+  simp only [Set.indicator_apply, Set.mem_preimage, Set.mem_ofPred_eq, Pi.one_apply]
+  by_cases hwin : win pair.1
+  · obtain ⟨haccepted, hhit⟩ := hwinPost hwin
+    by_cases hprobe : probe pair.2 <;>
+      simp only [hwin, haccepted, hhit, hprobe, ↓reduceIte, mul_one, mul_zero, add_zero]
+    · exact (add_comm _ _).le
+    · exact le_add_left le_rfl
+  · by_cases hprobe : probe pair.2
     · by_cases haccepted : accepted pair.1
-      · by_cases hprobe : probe pair.2 <;> by_cases hhit : hit pair.2 <;>
-          simp only [hwin, haccepted, hprobe, hhit, if_true, if_false, mul_zero, zero_add, add_zero]
-        all_goals first | exact le_add_right le_rfl | exact le_rfl | exact zero_le
-      · by_cases hprobe : probe pair.2
-        · have hhit := (hpost.2 hprobe).resolve_left haccepted
-          simp only [hwin, haccepted, hprobe, hhit, if_true, if_false, mul_zero, zero_add]
-          exact mul_le_of_le_one_left zero_le hrate
-        · simp only [hwin, haccepted, hprobe, if_false, mul_zero, zero_add]
-          exact zero_le
-  · rw [(prEvent_eq_zero_of_not_mem_support _) hpair]
-    simp only [ite_self, mul_zero, add_zero, le_refl]
+      · by_cases hhit : hit pair.2 <;>
+          simp only [hwin, haccepted, hprobe, hhit, ↓reduceIte, mul_one, zero_add, add_zero,
+            le_refl]
+        exact le_add_right le_rfl
+      · have hhit := (hprobePost hprobe).resolve_left haccepted
+        simp only [hwin, haccepted, hprobe, hhit, ↓reduceIte, mul_one, mul_zero, zero_add]
+        exact hrate
+    · simp only [hwin, hprobe, ↓reduceIte, mul_zero, add_zero]
+      exact zero_le
 
 theorem accepted_event_probability_le_of_relTriple {α β : Type}
     {source : ProbComp α} {target : ProbComp β}

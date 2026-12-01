@@ -10,7 +10,6 @@ variable [Code]
 
 open DeterministicSigning
 
-set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 4096
 
 abbrev RequestTapes := SignRequest → TrialTape

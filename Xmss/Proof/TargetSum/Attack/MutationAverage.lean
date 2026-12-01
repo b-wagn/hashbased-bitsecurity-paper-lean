@@ -7,7 +7,6 @@ import Xmss.Proof.TargetSum.EncodingProbability
 open OracleComp OracleSpec ENNReal
 open scoped BigOperators
 
-set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 1000
 
 open Xmss.Generic
@@ -68,9 +67,9 @@ theorem uniformChainVerification_probability
   refine ⟨encoding, Code.decodeDigest_valid
     (CacheView.decodeDigest_of_decodedEncoding hdecode), ?_⟩
   unfold uniformChainVerification
-  rw [← probEvent_eq_eq_probOutput, OracleComp.prEvent_bind_eq_tsum]
-  simp only [bind_pure_comp, prEvent_map, Function.comp_def, decide_eq_true_eq,
-    hprob, probOutput_uniformSample, Fintype.card_fin]
+  rw [OracleComp.prEvent_bind_eq_tsum]
+  simp only [bind_pure_comp, prEvent_map, decide_eq_true_eq, hprob,
+    SampleableType.prEvent_uniformSample_eq_singleton, Fintype.card_fin]
   rw [tsum_fintype, ← Finset.mul_sum]
   simp only [div_eq_mul_inv, mul_comm, code_numChains]
 
