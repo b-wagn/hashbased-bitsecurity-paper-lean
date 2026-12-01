@@ -25,17 +25,14 @@ all any later step needs, because the caches agree wherever the entry is not inv
 
 open OracleComp OracleSpec
 
-set_option backward.isDefEq.respectTransparency false
-
 namespace SlhDsaSecurity.Presample
 
 /-- Writing two different keys commutes. -/
 theorem cacheQuery_comm (cache : QueryCache HashSpec) {left right : Bytes}
     (hne : left ≠ right) (leftValue rightValue : HashOutput) :
     (cache.cacheQuery left leftValue).cacheQuery right rightValue =
-      (cache.cacheQuery right rightValue).cacheQuery left leftValue := by
-  simp only [QueryCache.cacheQuery]
-  exact Function.update_comm hne _ _ _
+      (cache.cacheQuery right rightValue).cacheQuery left leftValue :=
+  QueryCache.cacheQuery_comm cache hne leftValue rightValue
 
 /-! ## Pre-sampling a whole table
 
@@ -74,18 +71,18 @@ rewrites only the left, after which the two sides no longer match and every late
 on a `Range` mismatch that is really just the untouched side. Using `simp only` for that first
 unfolding, which does go under binders, removes the whole difficulty. -/
 
-theorem evalDist_prepend_fresh_world {α : Type} (computation : OracleComp OracleWorld α) :
+theorem evalDistEq_prepend_fresh_world {α : Type} (computation : OracleComp OracleWorld α) :
     ∀ (cache : QueryCache HashSpec) (target : Bytes), cache target = none →
-      𝒟[Prod.fst <$> (simulateQ KeygenUniform.rom computation).run cache] =
-        𝒟[(do
+      Prod.fst <$> (simulateQ KeygenUniform.rom computation).run cache =ᵈ
+        (do
           let value ← ($ᵗ HashOutput : ProbComp HashOutput)
           Prod.fst <$> (simulateQ KeygenUniform.rom computation).run
-            (cache.cacheQuery target value))] := by
+            (cache.cacheQuery target value)) := by
   induction computation using OracleComp.inductionOn with
   | pure result =>
     intro cache target _
     simp only [simulateQ_pure, StateT.run_pure, map_pure]
-    exact (OracleComp.DeferredSampling.evalDist_bind_const_neverFails _ (by simp) _).symm
+    exact (OracleComp.EvalDistEq.bind_const _ _).symm
   | query_bind queried next ih =>
     intro cache target hfresh
     simp only [simulateQ_bind, simulateQ_spec_query, StateT.run_bind, map_bind]
@@ -95,9 +92,9 @@ theorem evalDist_prepend_fresh_world {α : Type} (computation : OracleComp Oracl
             (fun value => (value, probe)) <$>
               ($ᵗ (OracleWorld.Range (Sum.inl coin)) : ProbComp _) := fun _ => rfl
       simp only [hcoin, bind_map_left]
-      refine (OracleComp.DeferredSampling.evalDist_bind_congr_left _ _ _
+      refine (EvalDistEq.bind_right _
         (fun value => ih value cache target hfresh)).trans ?_
-      exact OracleComp.DeferredSampling.evalDist_bind_comm _ _ _
+      exact OracleComp.EvalDistEq.bind_bind_swap _ _ _
     · have hmissAt : ∀ probe : QueryCache HashSpec, probe input = none →
           (KeygenUniform.rom (Sum.inr input)).run probe =
             (fun value => (value, probe.cacheQuery input value)) <$>
@@ -115,24 +112,26 @@ theorem evalDist_prepend_fresh_world {α : Type} (computation : OracleComp Oracl
       by_cases hsame : input = target
       · subst hsame
         simp only [hmissAt cache hfresh, bind_map_left]
-        refine OracleComp.DeferredSampling.evalDist_bind_congr_left _ _ _ (fun value => ?_)
+        refine EvalDistEq.bind_right _ (fun value => ?_)
         simp only [hhitAt (cache.cacheQuery input value) value
           (QueryCache.cacheQuery_self cache input value), pure_bind]
+        exact EvalDistEq.rfl
       · cases hlookup : cache input with
         | some cached =>
           simp only [hhitAt cache cached hlookup, pure_bind]
           refine (ih cached cache target hfresh).trans
-            (OracleComp.DeferredSampling.evalDist_bind_congr_left _ _ _ (fun value => ?_))
+            (EvalDistEq.bind_right _ (fun value => ?_))
           simp only [hhitAt (cache.cacheQuery target value) cached
             (by rw [QueryCache.cacheQuery_of_ne cache value hsame]; exact hlookup), pure_bind]
+          exact EvalDistEq.rfl
         | none =>
           simp only [hmissAt cache hlookup, bind_map_left]
-          refine (OracleComp.DeferredSampling.evalDist_bind_congr_left _ _ _
+          refine (EvalDistEq.bind_right _
             (fun value => ih value (cache.cacheQuery input value) target
               (by rw [QueryCache.cacheQuery_of_ne cache value (Ne.symm hsame)];
                   exact hfresh))).trans ?_
-          refine (OracleComp.DeferredSampling.evalDist_bind_comm _ _ _).trans ?_
-          refine OracleComp.DeferredSampling.evalDist_bind_congr_left _ _ _ (fun extra => ?_)
+          refine (OracleComp.EvalDistEq.bind_bind_swap _ _ _).trans ?_
+          refine EvalDistEq.bind_right _ (fun extra => ?_)
           simp only [hmissAt (cache.cacheQuery target extra)
             (by rw [QueryCache.cacheQuery_of_ne cache extra hsame]; exact hlookup),
             bind_map_left, cacheQuery_comm cache hsame]
@@ -156,15 +155,15 @@ noncomputable def worldEvaluate {State Index : Type} (input : Index → State �
         OracleComp OracleWorld HashOutput)
       worldEvaluate input step nodes (step node state output)
 
-theorem evalDist_prepend_worldEvaluate {α State Index : Type}
+theorem evalDistEq_prepend_worldEvaluate {α State Index : Type}
     (computation : OracleComp OracleWorld α) (input : Index → State → Bytes)
     (step : Index → State → HashOutput → State)
     (hseparated : GraphFreshSampling.Separated input) :
     ∀ (nodes : List Index) (state : State) (cache : QueryCache HashSpec), nodes.Nodup →
       GraphFreshSampling.FreshFor input nodes cache →
-      𝒟[Prod.fst <$> (simulateQ KeygenUniform.rom computation).run cache] =
-        𝒟[Prod.fst <$> (simulateQ KeygenUniform.rom
-          (worldEvaluate input step nodes state >>= fun _ => computation)).run cache] := by
+      Prod.fst <$> (simulateQ KeygenUniform.rom computation).run cache =ᵈ
+        (Prod.fst <$> (simulateQ KeygenUniform.rom
+          (worldEvaluate input step nodes state >>= fun _ => computation)).run cache) := by
   intro nodes
   induction nodes with
   | nil =>
@@ -175,20 +174,20 @@ theorem evalDist_prepend_worldEvaluate {α State Index : Type}
     have hnotMem : node ∉ rest := (List.nodup_cons.mp hnodup).1
     have hrest : rest.Nodup := (List.nodup_cons.mp hnodup).2
     have hhead : cache (input node state) = none := hfresh node (by simp) state
-    refine (evalDist_prepend_fresh_world computation cache (input node state) hhead).trans ?_
+    refine (evalDistEq_prepend_fresh_world computation cache (input node state) hhead).trans ?_
     have hstep : ∀ value : HashOutput,
-        𝒟[Prod.fst <$> (simulateQ KeygenUniform.rom computation).run
-            (cache.cacheQuery (input node state) value)] =
-          𝒟[Prod.fst <$> (simulateQ KeygenUniform.rom
+        Prod.fst <$> (simulateQ KeygenUniform.rom computation).run
+            (cache.cacheQuery (input node state) value) =ᵈ
+          (Prod.fst <$> (simulateQ KeygenUniform.rom
             (worldEvaluate input step rest (step node state value) >>=
-              fun _ => computation)).run (cache.cacheQuery (input node state) value)] := by
+              fun _ => computation)).run (cache.cacheQuery (input node state) value)) := by
       intro value
       refine ih (step node state value) (cache.cacheQuery (input node state) value) hrest ?_
       intro other hother otherState
       rw [QueryCache.cacheQuery_of_ne cache value
         (hseparated other node (fun hsame => hnotMem (hsame ▸ hother)) otherState state)]
       exact hfresh other (by simp [hother]) otherState
-    refine (OracleComp.DeferredSampling.evalDist_bind_congr_left _ _ _ hstep).trans ?_
+    refine (EvalDistEq.bind_right _ hstep).trans ?_
     have hmiss : (KeygenUniform.rom (Sum.inr (input node state))).run cache =
         (fun value => (value, cache.cacheQuery (input node state) value)) <$>
           ($ᵗ (OracleWorld.Range (Sum.inr (input node state))) : ProbComp _) := by
@@ -206,7 +205,7 @@ theorem evalDist_prepend_worldEvaluate {α State Index : Type}
 
 The traversal the experiment's honest parties perform is
 `CanonicalGraph.Programming.warmup`, whose coordinates are the structural nodes in rank order.
-Every hypothesis of `evalDist_prepend_worldEvaluate` is available for it: the order is
+Every hypothesis of `evalDistEq_prepend_worldEvaluate` is available for it: the order is
 duplicate-free (`order_nodup`), distinct nodes have distinct byte inputs
 (`input_separated`), and from the empty cache every input is of course still empty.
 
@@ -223,12 +222,12 @@ noncomputable def worldWarmup (publicSeed secretSeed : Digest) :
     (CanonicalGraph.Programming.initialCells secretSeed)
 
 /-- **The warmup may be prepended to any run from the empty cache.** -/
-theorem evalDist_prepend_warmup {α : Type} (computation : OracleComp OracleWorld α)
+theorem evalDistEq_prepend_warmup {α : Type} (computation : OracleComp OracleWorld α)
     (publicSeed secretSeed : Digest) :
-    𝒟[Prod.fst <$> (simulateQ KeygenUniform.rom computation).run ∅] =
-      𝒟[Prod.fst <$> (simulateQ KeygenUniform.rom
-        (worldWarmup publicSeed secretSeed >>= fun _ => computation)).run ∅] :=
-  evalDist_prepend_worldEvaluate computation _ _
+    Prod.fst <$> (simulateQ KeygenUniform.rom computation).run ∅ =ᵈ
+      (Prod.fst <$> (simulateQ KeygenUniform.rom
+        (worldWarmup publicSeed secretSeed >>= fun _ => computation)).run ∅) :=
+  evalDistEq_prepend_worldEvaluate computation _ _
     (CanonicalGraph.Programming.input_separated publicSeed)
     CanonicalGraph.Programming.order
     (CanonicalGraph.Programming.initialCells secretSeed) ∅
@@ -241,7 +240,7 @@ are coin queries. The warmup can only be written down once those seeds exist, so
 inserted *after* them rather than prepended to the whole run.
 
 That is sound because coin queries leave the hash cache alone — `run_liftM_probComp` — so the
-run still meets the warmup with an empty cache, which is what `evalDist_prepend_warmup`
+run still meets the warmup with an empty cache, which is what `evalDistEq_prepend_warmup`
 requires. -/
 
 /-- Simulating a purely-sampling computation leaves the hash cache untouched.
@@ -263,17 +262,17 @@ theorem run_liftM_probComp {γ : Type} (sample : ProbComp γ) (cache : QueryCach
     rfl
 
 /-- **The warmup may be inserted after the seeds are sampled.** -/
-theorem evalDist_prepend_warmup_after {α γ : Type} (sample : ProbComp γ)
+theorem evalDistEq_prepend_warmup_after {α γ : Type} (sample : ProbComp γ)
     (rest : γ → OracleComp OracleWorld α) (publicSeed secretSeed : γ → Digest) :
-    𝒟[Prod.fst <$> (simulateQ KeygenUniform.rom
-        ((liftM sample : OracleComp OracleWorld γ) >>= rest)).run ∅] =
-      𝒟[Prod.fst <$> (simulateQ KeygenUniform.rom
+    Prod.fst <$> (simulateQ KeygenUniform.rom
+        ((liftM sample : OracleComp OracleWorld γ) >>= rest)).run ∅ =ᵈ
+      (Prod.fst <$> (simulateQ KeygenUniform.rom
         ((liftM sample : OracleComp OracleWorld γ) >>= fun value =>
-          worldWarmup (publicSeed value) (secretSeed value) >>= fun _ => rest value)).run ∅] := by
+          worldWarmup (publicSeed value) (secretSeed value) >>= fun _ => rest value)).run ∅) := by
   simp only [simulateQ_bind, StateT.run_bind, map_bind, run_liftM_probComp, bind_map_left]
-  refine OracleComp.DeferredSampling.evalDist_bind_congr_left _ _ _ (fun value => ?_)
+  refine EvalDistEq.bind_right _ (fun value => ?_)
   simpa only [simulateQ_bind, StateT.run_bind, map_bind] using
-    evalDist_prepend_warmup (rest value) (publicSeed value) (secretSeed value)
+    evalDistEq_prepend_warmup (rest value) (publicSeed value) (secretSeed value)
 
 /-! ## The world traversal is the lifted one
 
@@ -350,16 +349,68 @@ theorem countAllHashes_liftM_bind {α γ : Type} (sample : ProbComp γ)
 /-- **The experiment, warmed.** Inserting the warmup after the seeds leaves the law of the
 counted run's value unchanged — the warmup is outside the counter, so it costs nothing, and
 the seeds are coin queries, so pulling them out of the counter costs nothing either. -/
-theorem evalDist_counted_warmed {α γ : Type} (sample : ProbComp γ)
+theorem evalDistEq_counted_warmed {α γ : Type} (sample : ProbComp γ)
+    (rest : γ → OracleComp OracleWorld α) (publicSeed secretSeed : γ → Digest) :
+    Prod.fst <$> (simulateQ KeygenUniform.rom
+        (Security.countAllHashes ((liftM sample : OracleComp OracleWorld γ) >>= rest))).run ∅ =ᵈ
+      (Prod.fst <$> (simulateQ KeygenUniform.rom
+        ((liftM sample : OracleComp OracleWorld γ) >>= fun value =>
+          worldWarmup (publicSeed value) (secretSeed value) >>= fun _ =>
+            Security.countAllHashes (rest value))).run ∅) := by
+  rw [countAllHashes_liftM_bind]
+  exact evalDistEq_prepend_warmup_after sample
+    (fun value => Security.countAllHashes (rest value)) publicSeed secretSeed
+
+/-! ## Output-measure forms
+
+Each statement above, read on the output measures under any measurable structure. -/
+
+theorem evalDist_prepend_fresh_world {α : Type} [MeasurableSpace α]
+    (computation : OracleComp OracleWorld α) (cache : QueryCache HashSpec) (target : Bytes)
+    (hfresh : cache target = none) :
+    𝒟[Prod.fst <$> (simulateQ KeygenUniform.rom computation).run cache] =
+      𝒟[(do
+        let value ← ($ᵗ HashOutput : ProbComp HashOutput)
+        Prod.fst <$> (simulateQ KeygenUniform.rom computation).run
+          (cache.cacheQuery target value))] :=
+  (evalDistEq_prepend_fresh_world computation cache target hfresh).evalDist_eq
+
+theorem evalDist_prepend_worldEvaluate {α State Index : Type} [MeasurableSpace α]
+    (computation : OracleComp OracleWorld α) (input : Index → State → Bytes)
+    (step : Index → State → HashOutput → State)
+    (hseparated : GraphFreshSampling.Separated input) (nodes : List Index) (state : State)
+    (cache : QueryCache HashSpec) (hnodup : nodes.Nodup)
+    (hfresh : GraphFreshSampling.FreshFor input nodes cache) :
+    𝒟[Prod.fst <$> (simulateQ KeygenUniform.rom computation).run cache] =
+      𝒟[Prod.fst <$> (simulateQ KeygenUniform.rom
+        (worldEvaluate input step nodes state >>= fun _ => computation)).run cache] :=
+  (evalDistEq_prepend_worldEvaluate computation input step hseparated nodes state cache hnodup
+    hfresh).evalDist_eq
+
+theorem evalDist_prepend_warmup {α : Type} [MeasurableSpace α]
+    (computation : OracleComp OracleWorld α) (publicSeed secretSeed : Digest) :
+    𝒟[Prod.fst <$> (simulateQ KeygenUniform.rom computation).run ∅] =
+      𝒟[Prod.fst <$> (simulateQ KeygenUniform.rom
+        (worldWarmup publicSeed secretSeed >>= fun _ => computation)).run ∅] :=
+  (evalDistEq_prepend_warmup computation publicSeed secretSeed).evalDist_eq
+
+theorem evalDist_prepend_warmup_after {α γ : Type} [MeasurableSpace α] (sample : ProbComp γ)
+    (rest : γ → OracleComp OracleWorld α) (publicSeed secretSeed : γ → Digest) :
+    𝒟[Prod.fst <$> (simulateQ KeygenUniform.rom
+        ((liftM sample : OracleComp OracleWorld γ) >>= rest)).run ∅] =
+      𝒟[Prod.fst <$> (simulateQ KeygenUniform.rom
+        ((liftM sample : OracleComp OracleWorld γ) >>= fun value =>
+          worldWarmup (publicSeed value) (secretSeed value) >>= fun _ => rest value)).run ∅] :=
+  (evalDistEq_prepend_warmup_after sample rest publicSeed secretSeed).evalDist_eq
+
+theorem evalDist_counted_warmed {α γ : Type} [MeasurableSpace α] (sample : ProbComp γ)
     (rest : γ → OracleComp OracleWorld α) (publicSeed secretSeed : γ → Digest) :
     𝒟[Prod.fst <$> (simulateQ KeygenUniform.rom
         (Security.countAllHashes ((liftM sample : OracleComp OracleWorld γ) >>= rest))).run ∅] =
       𝒟[Prod.fst <$> (simulateQ KeygenUniform.rom
         ((liftM sample : OracleComp OracleWorld γ) >>= fun value =>
           worldWarmup (publicSeed value) (secretSeed value) >>= fun _ =>
-            Security.countAllHashes (rest value))).run ∅] := by
-  rw [countAllHashes_liftM_bind]
-  exact evalDist_prepend_warmup_after sample
-    (fun value => Security.countAllHashes (rest value)) publicSeed secretSeed
+            Security.countAllHashes (rest value))).run ∅] :=
+  (evalDistEq_counted_warmed sample rest publicSeed secretSeed).evalDist_eq
 
 end SlhDsaSecurity.Presample
