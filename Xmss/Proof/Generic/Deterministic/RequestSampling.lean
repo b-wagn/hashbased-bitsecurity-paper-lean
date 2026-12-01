@@ -156,12 +156,6 @@ theorem evalDistEq_uncurry_tapes :
   SampleableType.map_uniformSample_evalDistEq_of_bijective
     (Equiv.curry SignRequest Trial Digest).symm.bijective
 
-omit [Code] in
-/-- The output-measure form of `evalDistEq_uncurry_tapes`. -/
-theorem evalDist_uncurry_tapes [MeasurableSpace RandomizerOutputs] :
-    𝒟[Function.uncurry <$> sampleRequestTapes] = 𝒟[sampleRandomizerOutputs] :=
-  evalDistEq_uncurry_tapes.evalDist_eq
-
 theorem evalDistEq_tableRequests {α : Type} {used : Set SignRequest}
     (hash : QueryImpl HashSpec (StateT State ProbComp)) (secretKey : Xmss.Generic.SecretKey)
     (computation : OracleComp (OracleWorld + SigningSpec) α) (hfresh : FreshRequests used computation) (state : State) :

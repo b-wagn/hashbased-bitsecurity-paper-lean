@@ -391,24 +391,6 @@ theorem evalDistEq_rootTree_run_treeNode_then_rootTree
           funext rightResult
           simp [hlevel]
 
-/-- The output-measure form of `evalDistEq_rootTree_run_treeNode_then_rootTree`. -/
-theorem evalDist_rootTree_run_eq_treeNode_then_rootTree
-    [MeasurableSpace (Digest × QueryCache HashSpec)]
-    (parameter : PublicParameter) (secret : LeafIndex → ChainIndex → Digest)
-    (levels : Nat) (node : MerkleNode) (hlevels : levels ≤ treeHeight)
-    (hvalid : TreeSubtreeValid levels node) (initialCache : QueryCache HashSpec) :
-    𝒟[(simulateQ randomOracle
-      (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-        OracleComp HashSpec Digest)).run initialCache] =
-    𝒟[(simulateQ randomOracle
-      (Merkle.treeNode parameter secret levels node :
-        OracleComp HashSpec Digest)).run initialCache >>= fun warmResult =>
-          (simulateQ randomOracle
-            (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-              OracleComp HashSpec Digest)).run warmResult.2] :=
-  (evalDistEq_rootTree_run_treeNode_then_rootTree parameter secret levels node hlevels
-    hvalid initialCache).evalDist_eq
-
 def TreeValueIndex :=
   (height : Fin (treeHeight + 1)) ×' Fin (2 ^ (treeHeight - height.val))
 
@@ -880,20 +862,6 @@ theorem evalDistEq_rootTree_run_treeValues_root_cache
           treeHeight Merkle.rootNode, tree.2)) <$>
             treeValues parameter secret allTreeValueIndices initialCache) := by
       simp [map_eq_bind_pure_comp]
-
-/-- The output-measure form of `evalDistEq_rootTree_run_treeValues_root_cache`. -/
-theorem evalDist_rootTree_run_eq_treeValues_root_cache
-    [MeasurableSpace (Digest × QueryCache HashSpec)]
-    (parameter : PublicParameter) (secret : LeafIndex → ChainIndex → Digest)
-    (initialCache : QueryCache HashSpec) :
-    𝒟[(simulateQ randomOracle
-      (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-        OracleComp HashSpec Digest)).run initialCache] =
-    𝒟[(fun tree : List Digest × QueryCache HashSpec =>
-      (CacheReplay.treeNode tree.2 parameter secret
-        treeHeight Merkle.rootNode, tree.2)) <$>
-          treeValues parameter secret allTreeValueIndices initialCache] :=
-  (evalDistEq_rootTree_run_treeValues_root_cache parameter secret initialCache).evalDist_eq
 
 theorem globalTreeValuesReplay_eq_treeNode
     (leftParameter rightParameter : PublicParameter)

@@ -134,21 +134,6 @@ theorem evalDistEq_counted_sign_twice_tableSign
   rw [signFrom_lift_hash_eq_world, tableSignFrom_lift_hash_eq_world]
   exact evalDistEq_counted_signFrom_twice_tableSignFrom _ _ _ _ _ _ _ _ hcache
 
-theorem evalDist_counted_sign_eq_twice_tableSign
-    [MeasurableSpace ((Option Generic.Signature × ℕ) × QueryCache HashSpec)]
-    (seed : MasterSeed) (secretKey : Generic.SecretKey)
-    (randomizers : Seeded.RandomizerOutputs) (leafIndex : LeafIndex) (message : Message)
-    (cache : QueryCache HashSpec)
-    (hcache : ∀ position, cache (Seeded.randomizerInputs secretKey.parameter seed position) =
-      some (randomizers position)) :
-    𝒟[(simulateQ romImpl (countHashQueries
-      (Seeded.scheme.sign ⟨seed, secretKey⟩ leafIndex message))).run cache] =
-      𝒟[(fun result => ((result.1.1, 2 * result.1.2), result.2)) <$>
-        (simulateQ romImpl (countHashQueries
-          ((Seeded.tableScheme randomizers).sign secretKey leafIndex message))).run cache] :=
-  (evalDistEq_counted_sign_twice_tableSign seed secretKey randomizers leafIndex message cache
-    hcache).evalDist_eq
-
 /-- info: 'Xmss.TargetSum.Seeded.evalDistEq_counted_sign_twice_tableSign' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms evalDistEq_counted_sign_twice_tableSign

@@ -95,15 +95,6 @@ theorem evalDistEq_keygenTree_split (parameter : PublicParameter) :
   simp only [bind_assoc, pure_bind]
   exact EvalDistEq.rfl
 
-theorem evalDist_keygenTree_split
-    [MeasurableSpace ((LeafIndex → ChainIndex → Digest) × Digest × QueryCache HashSpec)]
-    (parameter : PublicParameter) :
-    𝒟[keygenTree parameter] =
-      𝒟[subtrees parameter >>= fun sample =>
-        (fun output => (sample.1, (output, splitCache parameter sample output))) <$>
-          ($ᵗ Digest)] :=
-  (evalDistEq_keygenTree_split parameter).evalDist_eq
-
 /-- An event of the key-generation cache that does not depend on the root has the probability
 of the same event with the root resampled. -/
 theorem probEvent_subtrees_eq_keygenTree (parameter : PublicParameter)

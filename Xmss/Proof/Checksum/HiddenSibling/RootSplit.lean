@@ -166,21 +166,4 @@ theorem evalDistEq_rootTree_split (parameter : PublicParameter)
   rw [hrun, map_eq_bind_pure_comp]
   exact EvalDistEq.rfl
 
-theorem evalDist_rootTree_split [MeasurableSpace (Digest × QueryCache HashSpec)]
-    (parameter : PublicParameter) (secret : LeafIndex → ChainIndex → Digest) :
-    𝒟[(simulateQ randomOracle
-      (Generic.Merkle.treeNode parameter secret treeHeight Generic.Merkle.rootNode :
-        OracleComp HashSpec Digest)).run ∅] =
-      𝒟[do
-        let left ← (simulateQ randomOracle
-          (Generic.Merkle.treeNode parameter secret (treeHeight - 1)
-            (Generic.Merkle.childNode Generic.Merkle.rootNode false) : OracleComp HashSpec Digest)).run ∅
-        let right ← (simulateQ randomOracle
-          (Generic.Merkle.treeNode parameter secret (treeHeight - 1)
-            (Generic.Merkle.childNode Generic.Merkle.rootNode true) : OracleComp HashSpec Digest)).run left.2
-        let output ← $ᵗ Digest
-        pure (output,
-          right.2.cacheQuery (topInput parameter left.1 right.1) output)] :=
-  (evalDistEq_rootTree_split parameter secret).evalDist_eq
-
 end Xmss.Checksum.HiddenSibling

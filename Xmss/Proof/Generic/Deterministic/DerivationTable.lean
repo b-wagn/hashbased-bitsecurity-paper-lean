@@ -85,12 +85,4 @@ theorem evalDistEq_prepareRandomizers (seed : MasterSeed) (parameterOutput : Dig
   evalDistEq_queryTable_fresh _ (randomizerInputs_injective _ seed) _
     (derivationCache_randomizer_fresh seed parameterOutput outputs)
 
-theorem evalDist_prepareRandomizers [MeasurableSpace (RandomizerOutputs × QueryCache HashSpec)]
-    (seed : MasterSeed) (parameterOutput : Digest) (outputs : ChainSecrets) :
-    𝒟[(simulateQ randomOracle (prepareRandomizers (parameterOutput) seed)).run
-      (derivationCache seed parameterOutput outputs)] =
-        𝒟[(fun randomizers => (randomizers, signingDerivationCache seed parameterOutput outputs randomizers)) <$>
-          sampleRandomizerOutputs] :=
-  (evalDistEq_prepareRandomizers seed parameterOutput outputs).evalDist_eq
-
 end Xmss.Generic.Seeded
