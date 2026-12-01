@@ -22,7 +22,12 @@ theorem xmssTargetSum_sufCma_exact (Z : Finset QueryKind) (hZ : .hash ∈ Z) :
     SUFCMA.securityGame.HasExactClassicalSecurityBits xmssTargetSum Z
       (if Z ⊆ {.hash, .sign} then 122 else 127) := by
   rw [TargetSum.xmssTargetSum_eq]
-  convert TargetSum.sufCma_exact_of_hash_mem Z hZ using 1 <;> first | rfl | decide +revert
+  have hbits : (if Z ⊆ {.hash, .sign} then 122 else 127) =
+      (if QueryKind.keygen ∈ Z ∨ QueryKind.signer ∈ Z ∨ QueryKind.verifier ∈ Z then 127
+      else 122) := by
+    revert hZ; revert Z; decide
+  rw [hbits]
+  exact TargetSum.sufCma_exact_of_hash_mem Z hZ
 
 /-- Checksum: 127 bits with keygen or verification counted; otherwise 122, 123, or 124. -/
 theorem xmssChecksum_sufCma_exact (Z : Finset QueryKind) (hZ : .hash ∈ Z) :
