@@ -27,7 +27,7 @@ theorem sourcePrefix_freshAccepted_probability_le (adversary : Adversary)
     (key : CappedExecution.ProgrammedGlobalChainKeygenView)
     (hkey : key ∈ support CappedExecution.trajectoryProgrammedGlobalChainKeygen)
     (D : ℕ) (hD : Direct.IsDirectQueryBound adversary D) :
-    Pr[SourcePrefixFreshAccepted key | Deciding.sourcePrefixExecution adversary key] ≤
+    Pr{let x ← Deciding.sourcePrefixExecution adversary key}[(SourcePrefixFreshAccepted key) x] ≤
       TargetSum.acceptanceProbability * (D : ℝ≥0∞) := by
   have hbound := probEvent_freshAccepted_le_direct_budget key.publicKey
     (Keygen.materializePrecomputation key.cache key.secretKey) (adversary.main key.publicKey) key.cache
@@ -38,7 +38,7 @@ theorem sourcePrefix_freshAccepted_probability_le (adversary : Adversary)
   rw [Keygen.materializePrecomputation_parameter] at hbound
   rw [← CappedExecution.cappedBothTracedMappedAdversaryImpl_actionProjection key.publicKey
     (Keygen.materializePrecomputation key.cache key.secretKey)
-    (adversary.main key.publicKey) ((key.cache, []), []) [], probEvent_map] at hbound
+    (adversary.main key.publicKey) ((key.cache, []), []) [], prEvent_map] at hbound
   apply le_trans _ hbound
   apply probEvent_mono''
   rintro result ⟨hfresh, encoding, hdecode⟩

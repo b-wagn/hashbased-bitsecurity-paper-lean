@@ -68,16 +68,14 @@ theorem map_fst_runBySource (adversary : Adversary) :
 theorem advantage_securityGame (adversary : Adversary) :
     securityGame.advantage () adversary = totalAdvantage adversary := by
   unfold Xmss.SecurityGame.advantage totalAdvantage
-  change Pr[fun result => result.1 = true |
-      (fun result => (decide (Wins result.1), result.2)) <$> runBySource adversary] = _
-  calc Pr[fun result => result.1 = true |
-        (fun result => (decide (Wins result.1), result.2)) <$> runBySource adversary]
-      = Pr[Wins | Prod.fst <$> runBySource adversary] := by
-        rw [probEvent_map, probEvent_map]
+  change Pr{let result ← (fun result => (decide (Wins result.1), result.2)) <$> runBySource adversary}[result.1 = true] = _
+  calc Pr{let result ← (fun result => (decide (Wins result.1), result.2)) <$> runBySource adversary}[result.1 = true]
+      = Pr{let x ← Prod.fst <$> runBySource adversary}[Wins x] := by
+        rw [prEvent_map, prEvent_map]
         exact probEvent_congr' (fun result _ => by simp) rfl
-    _ = Pr[Wins | Prod.fst <$> runAll adversary] := by rw [map_fst_runBySource]
-    _ = Pr[fun result => Wins result.1 | runAll adversary] := by
-        rw [probEvent_map]
+    _ = Pr{let x ← Prod.fst <$> runAll adversary}[Wins x] := by rw [map_fst_runBySource]
+    _ = Pr{let result ← runAll adversary}[Wins result.1] := by
+        rw [prEvent_map]
         rfl
 
 /-! ## Key generation's count -/
@@ -162,7 +160,7 @@ theorem tailBudgetW_of {adversary : Adversary} {q : Nat}
       WarmedGame.warmedRun adversary) := by
     rw [support_map]
     exact ⟨_, WarmedCharges.mem_support_warmedRun hwalk hresult, rfl⟩
-  rw [Averaging.support_eq_of_evalDist_eq (WarmedGame.evalDist_outcome adversary),
+  rw [Averaging.support_eq_of_evalDistEq (WarmedGame.evalDist_outcome adversary),
     support_map] at houtcome
   obtain ⟨inner, hinner, houter⟩ := houtcome
   have hall := WholeGameStructural.mem_support_runAll_of_mem_support hinner

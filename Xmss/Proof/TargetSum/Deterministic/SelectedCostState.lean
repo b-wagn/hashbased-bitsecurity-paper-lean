@@ -57,10 +57,9 @@ theorem expectedQueries_eq_selectedCostWorld {α : Type}
     (selected : HashInput → Prop) [DecidablePred selected]
     (computation : OracleComp OracleWorld α) (cache : QueryCache HashSpec) :
     expectedSimulatedQueryCount romImpl (Seeded.hashBad selected) computation cache =
-      ∑' result, Pr[= result |
-        (simulateQ (Seeded.worldHandler (selectedCostHash selected)) computation).run (cache, 0)] *
+      ∑' result, Pr{let x ← (simulateQ (Seeded.worldHandler (selectedCostHash selected)) computation).run (cache, 0)}[x = result] *
           (result.2.2 : ℝ≥0∞) := by
-  rw [run_selectedCostWorld, tsum_probOutput_map_mul, expectedSimulatedQueryCount_eq_counted]
+  rw [run_selectedCostWorld, OracleComp.tsum_prEvent_map_mul, expectedSimulatedQueryCount_eq_counted]
   simp only [Nat.zero_add]
 
 /-- info: 'Xmss.TargetSum.Seeded.expectedQueries_eq_selectedCostWorld' depends on axioms: [propext, Classical.choice, Quot.sound] -/

@@ -51,7 +51,7 @@ theorem neighborAcceptanceProbability_lower (encoding : Encoding) (hvalid : Code
 
 theorem neighborAcceptanceProbability_le_one (encoding : Encoding) : neighborAcceptanceProbability encoding ≤ 1 := by
   rw [neighborAcceptanceProbability, ← RandomOracle.uniform_mem_probability]
-  exact probEvent_le_one
+  exact (prEvent_le_one _)
 
 /-- `(1 - p)^n ≤ e^(-n p) ≤ 1 / (1 + n p + (n p)^2 / 2 + (n p)^3 / 6)`, here with
 `n p ≥ 220 · 2^122 / 2^128`. -/
@@ -98,7 +98,7 @@ theorem neighbor_rejection_power_lt_sixth (encoding : Encoding) (hvalid : Code.V
     _ < _ := by simpa using hsixth
 
 theorem uniform_reject_neighbors (encoding : Encoding) :
-    Pr[fun output : Digest => output ∉ neighborDigests encoding | $ᵗ Digest] =
+    Pr{let output ← $ᵗ Digest}[output ∉ neighborDigests encoding] =
       1 - neighborAcceptanceProbability encoding := by
   classical
   apply ENNReal.eq_sub_of_add_eq (by unfold neighborAcceptanceProbability; finiteness)
@@ -109,8 +109,7 @@ theorem uniform_reject_neighbors (encoding : Encoding) :
 theorem findEncodingNeighbor_failure_fresh (parameter : PublicParameter) (leafIndex : LeafIndex)
     (message : Message) (encoding : Encoding) (cache : QueryCache HashSpec)
     (hfresh : ∀ i, i < neighborSearchSteps → cache (neighborSearchInput parameter leafIndex message i) = none) :
-    Pr[fun result => result.1 = none |
-      (simulateQ randomOracle (findEncodingNeighbor parameter leafIndex message encoding)).run cache] =
+    Pr{let result ← (simulateQ randomOracle (findEncodingNeighbor parameter leafIndex message encoding)).run cache}[result.1 = none] =
       (1 - neighborAcceptanceProbability encoding) ^ neighborSearchSteps := by
   classical
   unfold findEncodingNeighbor
@@ -150,24 +149,23 @@ theorem findEncodingNeighbor_success_after_signing
     (message : Message) (hne : message ≠ request.message)
     (encoding : Encoding) (hvalid : Code.Valid encoding)
     (hgood : GoodEncoding encoding) :
-    5 / 6 < Pr[fun result => result.1 ≠ none |
-      (simulateQ randomOracle (findEncodingNeighbor keyResult.1.2.parameter request.epoch message encoding)).run signCache] := by
+    5 / 6 < Pr{let result ← (simulateQ randomOracle (findEncodingNeighbor keyResult.1.2.parameter request.epoch message encoding)).run signCache}[result.1 ≠ none] := by
   let computation := (simulateQ randomOracle
     (findEncodingNeighbor keyResult.1.2.parameter request.epoch message encoding)).run signCache
-  have hfailure : Pr[fun result => result.1 = none | computation] < 1 / 6 := by
+  have hfailure : Pr{let result ← computation}[result.1 = none] < 1 / 6 := by
     rw [findEncodingNeighbor_failure_fresh _ _ _ _ _ (fun i _ =>
       neighborSearchInput_fresh_after_signing keyResult hkey request answer signCache hsign message hne i)]
     exact neighbor_rejection_power_lt_sixth encoding hvalid hgood
-  have hsum : Pr[fun result => result.1 = none | computation] +
-      Pr[fun result => result.1 ≠ none | computation] = 1 := by
+  have hsum : Pr{let result ← computation}[result.1 = none] +
+      Pr{let result ← computation}[result.1 ≠ none] = 1 := by
     simpa only [probFailure_of_liftM_PMF, tsub_zero] using
       probEvent_compl computation (fun result => result.1 = none)
   have hr := congrArg ENNReal.toReal hsum
-  rw [ENNReal.toReal_add probEvent_ne_top probEvent_ne_top, ENNReal.toReal_one] at hr
-  have hf := (ENNReal.toReal_lt_toReal probEvent_ne_top (by finiteness)).mpr hfailure
-  apply (ENNReal.toReal_lt_toReal (by finiteness) probEvent_ne_top).mp
+  rw [ENNReal.toReal_add (prEvent_ne_top _) (prEvent_ne_top _), ENNReal.toReal_one] at hr
+  have hf := (ENNReal.toReal_lt_toReal (prEvent_ne_top _) (by finiteness)).mpr hfailure
+  apply (ENNReal.toReal_lt_toReal (by finiteness) (prEvent_ne_top _)).mp
   norm_num [ENNReal.toReal_div] at hf ⊢
-  change 5 / 6 < (Pr[fun result => result.1 ≠ none | computation]).toReal
+  change 5 / 6 < (Pr{let result ← computation}[result.1 ≠ none]).toReal
   linarith
 
 theorem findEncodingNeighbor_queryBound (parameter : PublicParameter) (leafIndex : LeafIndex)

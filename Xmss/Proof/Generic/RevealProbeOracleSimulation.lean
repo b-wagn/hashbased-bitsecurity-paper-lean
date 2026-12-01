@@ -289,15 +289,12 @@ theorem tableHits_extendTable_eq_true_iff
 omit [Code] in
 theorem eagerFinalize_true_probability_le
     (state : AdaptiveRevealMonitor.State Index) (hvalid : StateValid state) :
-    Pr[(fun hit : Bool => hit = true) |
-      (fun base : Index → Digest => tableHits state (extendTable state base)) <$>
-        ($ᵗ (Index → Digest))] ≤
+    Pr{let hit ← ((fun base : Index → Digest => tableHits state (extendTable state base)) <$>
+        ($ᵗ (Index → Digest)))}[hit = true] ≤
       (state.pendingCount : ℝ≥0∞) *
         ((2 ^ digestBits : Nat) : ℝ≥0∞)⁻¹ := by
-  rw [probEvent_map]
-  change Pr[(fun base : Index → Digest =>
-    tableHits state (extendTable state base) = true) |
-      $ᵗ (Index → Digest)] ≤ _
+  rw [prEvent_map]
+  change Pr{let base ← $ᵗ (Index → Digest)}[tableHits state (extendTable state base) = true] ≤ _
   have hevent :
       (fun base : Index → Digest =>
         tableHits state (extendTable state base) = true) =
@@ -308,14 +305,10 @@ theorem eagerFinalize_true_probability_le
     exact propext (tableHits_extendTable_eq_true_iff state hvalid base)
   rw [hevent]
   calc
-    Pr[fun base : Index → Digest =>
-          ∃ index ∈ (Finset.univ : Finset Index),
-            ∃ target ∈ state.pending index, base index = target |
-        $ᵗ (Index → Digest)] ≤
+    Pr{let base ← $ᵗ (Index → Digest)}[∃ index ∈ (Finset.univ : Finset Index),
+            ∃ target ∈ state.pending index, base index = target] ≤
       ∑ index ∈ (Finset.univ : Finset Index),
-        Pr[fun base : Index → Digest =>
-            ∃ target ∈ state.pending index, base index = target |
-          $ᵗ (Index → Digest)] :=
+        Pr{let base ← $ᵗ (Index → Digest)}[∃ target ∈ state.pending index, base index = target] :=
         probEvent_exists_finset_le_sum Finset.univ ($ᵗ (Index → Digest))
           (fun index base =>
             ∃ target ∈ state.pending index, base index = target)
@@ -325,12 +318,9 @@ theorem eagerFinalize_true_probability_le
       apply Finset.sum_le_sum
       intro index _hindex
       calc
-        Pr[fun base : Index → Digest =>
-              ∃ target ∈ state.pending index, base index = target |
-            $ᵗ (Index → Digest)] ≤
+        Pr{let base ← $ᵗ (Index → Digest)}[∃ target ∈ state.pending index, base index = target] ≤
           ∑ target ∈ state.pending index,
-            Pr[fun base : Index → Digest => base index = target |
-              $ᵗ (Index → Digest)] :=
+            Pr{let base ← $ᵗ (Index → Digest)}[base index = target] :=
             probEvent_exists_finset_le_sum (state.pending index)
               ($ᵗ (Index → Digest))
               (fun target base => base index = target)
@@ -350,23 +340,22 @@ theorem eagerFinalize_true_probability_le
 
 omit [Code] in
 theorem uniformDigest_mem_finset_le (targets : Finset Digest) :
-    Pr[(fun value : Digest => value ∈ targets) | $ᵗ Digest] ≤
+    Pr{let value ← $ᵗ Digest}[value ∈ targets] ≤
       (targets.card : ℝ≥0∞) *
         ((2 ^ digestBits : Nat) : ℝ≥0∞)⁻¹ := by
   calc
-    Pr[(fun value : Digest => value ∈ targets) | $ᵗ Digest] =
-      Pr[(fun value : Digest => ∃ target ∈ targets, value = target) |
-        $ᵗ Digest] := by
+    Pr{let value ← $ᵗ Digest}[value ∈ targets] =
+      Pr{let value ← $ᵗ Digest}[∃ target ∈ targets, value = target] := by
       apply probEvent_congr' (fun value _ => by simp) rfl
     _ ≤ ∑ target ∈ targets,
-        Pr[(fun value : Digest => value = target) | $ᵗ Digest] :=
+        Pr{let value ← $ᵗ Digest}[value = target] :=
       probEvent_exists_finset_le_sum targets ($ᵗ Digest)
         (fun target value => value = target)
     _ = ∑ _target ∈ targets,
         ((2 ^ digestBits : Nat) : ℝ≥0∞)⁻¹ := by
       apply Finset.sum_congr rfl
       intro target _htarget
-      rw [probEvent_uniformSample]
+      rw [SampleableType.prEvent_uniformSample]
       have hfilter :
           (Finset.univ.filter (fun value : Digest => value = target)) =
             {target} := by

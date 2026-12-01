@@ -13,21 +13,17 @@ namespace Xmss.Checksum.HiddenSibling
 
 theorem hashFree_signedProbability_le_signRate (adversary : Adversary)
     (hweighted : ∀ pk, IsWeightedBound 3 (adversary.main pk) 3) :
-    Pr[fun execution : GameOutcome × QueryCache HashSpec => execution.1.signingLog ≠ [] |
-      detailedGameWithCache precomputedScheme (hashFree adversary)] ≤
-      ∑' keyResult, Pr[= keyResult | (simulateQ romImpl precomputedScheme.keygen).run ∅] *
+    Pr{let execution ← detailedGameWithCache precomputedScheme (hashFree adversary)}[execution.1.signingLog ≠ []] ≤
+      ∑' keyResult, Pr{let x ← (simulateQ romImpl precomputedScheme.keygen).run ∅}[x = keyResult] *
         signRate adversary keyResult.1.1 := by
   classical
   rw [probEvent_game_phases]
   refine ENNReal.tsum_le_tsum fun keyResult => mul_le_mul' le_rfl ?_
-  have hlog : (∑' before, Pr[= before |
-      realRun keyResult.1.2 ((hashFree adversary).main keyResult.1.1) keyResult.2] *
-        Pr[fun execution : GameOutcome × QueryCache HashSpec => execution.1.signingLog ≠ [] |
-          (simulateQ romImpl (Deciding.verificationPhase keyResult.1.1 keyResult.1.2
-            before.1)).run before.2]) =
-      Pr[fun before => before.1.2 ≠ [] |
-        realRun keyResult.1.2 ((hashFree adversary).main keyResult.1.1) keyResult.2] := by
-    rw [probEvent_eq_tsum_ite]
+  have hlog : (∑' before, Pr{let x ← realRun keyResult.1.2 ((hashFree adversary).main keyResult.1.1) keyResult.2}[x = before] *
+        Pr{let execution ← ((simulateQ romImpl (Deciding.verificationPhase keyResult.1.1 keyResult.1.2
+            before.1)).run before.2)}[execution.1.signingLog ≠ []]) =
+      Pr{let before ← realRun keyResult.1.2 ((hashFree adversary).main keyResult.1.1) keyResult.2}[before.1.2 ≠ []] := by
+    rw [OracleComp.prEvent_eq_tsum_ite]
     apply tsum_congr
     intro before
     rw [Deciding.probEvent_verificationPhase_log _ _ _ _ (fun log => log ≠ [])]
@@ -58,46 +54,38 @@ theorem threeBudget_with_seed_le (adversary : Adversary)
   let unsigned := fun keyResult : (PublicKey × Generic.SecretKey) × QueryCache HashSpec =>
     unsignedRate adversary keyResult.1.1 + idealSize adversary keyResult.1.1 +
       (count keyResult + unsignedPrefixProbability adversary keyResult)
-  have hsigned : Pr[fun execution : GameOutcome × QueryCache HashSpec =>
-      execution.1.won = true ∧ execution.1.signingLog ≠ [] |
-      detailedGameWithCache precomputedScheme adversary] ≤
-      48 * digestInverse * ∑' keyResult, Pr[= keyResult | keygenRun] * rate keyResult := by
+  have hsigned : Pr{let execution ← detailedGameWithCache precomputedScheme adversary}[execution.1.won = true ∧ execution.1.signingLog ≠ []] ≤
+      48 * digestInverse * ∑' keyResult, Pr{let x ← keygenRun}[x = keyResult] * rate keyResult := by
     rw [signed_won_eq_hashFree adversary hweighted]
     exact (hashFree_signed_probability_le (hashFree adversary)
       (fun pk => Direct.pruneDirect_isQueryBoundP 0 _)).trans
         (mul_le_mul' le_rfl (hashFree_signedProbability_le_signRate adversary hweighted))
-  have hunsigned : Pr[fun execution : GameOutcome × QueryCache HashSpec =>
-      execution.1.won = true ∧ execution.1.signingLog = [] |
-      detailedGameWithCache precomputedScheme adversary] ≤
-      digestInverse * ∑' keyResult, Pr[= keyResult | keygenRun] * unsigned keyResult := by
+  have hunsigned : Pr{let execution ← detailedGameWithCache precomputedScheme adversary}[execution.1.won = true ∧ execution.1.signingLog = []] ≤
+      digestInverse * ∑' keyResult, Pr{let x ← keygenRun}[x = keyResult] * unsigned keyResult := by
     unfold detailedGameWithCache detailedGameCore
     simp only [Deciding.detailedGameAfterKeygen_eq_phases]
-    rw [simulateQ_bind, StateT.run_bind, probEvent_bind_eq_tsum]
+    rw [simulateQ_bind, StateT.run_bind, OracleComp.prEvent_bind_eq_tsum]
     calc
-      _ ≤ ∑' keyResult, Pr[= keyResult | keygenRun] *
-          (Pr[fun before : (Forgery × QueryLog SigningSpec) × QueryCache HashSpec =>
-              HiddenSiblingGuessed keyResult.2 keyResult.1.2 before.1.1 ∧ before.1.2 = [] |
-            (simulateQ romImpl (Deciding.adversaryPhase adversary keyResult.1.1 keyResult.1.2)).run
-              keyResult.2] +
+      _ ≤ ∑' keyResult, Pr{let x ← keygenRun}[x = keyResult] *
+          (Pr{let before ← ((simulateQ romImpl (Deciding.adversaryPhase adversary keyResult.1.1 keyResult.1.2)).run
+              keyResult.2)}[HiddenSiblingGuessed keyResult.2 keyResult.1.2 before.1.1 ∧ before.1.2 = []] +
             digestInverse * (count keyResult + unsignedPrefixProbability adversary keyResult)) := by
         apply ENNReal.tsum_le_tsum
         intro keyResult
         by_cases hkeygen : keyResult ∈ support keygenRun
         · exact mul_le_mul' le_rfl (unsigned_top_keyResult_le adversary keyResult hkeygen)
-        · change Pr[= keyResult | keygenRun] * _ ≤ Pr[= keyResult | keygenRun] * _
-          simp [probOutput_eq_zero_of_not_mem_support hkeygen]
-      _ = (∑' keyResult, Pr[= keyResult | keygenRun] *
-            Pr[fun before : (Forgery × QueryLog SigningSpec) × QueryCache HashSpec =>
-                HiddenSiblingGuessed keyResult.2 keyResult.1.2 before.1.1 ∧ before.1.2 = [] |
-              (simulateQ romImpl (Deciding.adversaryPhase adversary keyResult.1.1 keyResult.1.2)).run
-                keyResult.2]) +
-          digestInverse * ∑' keyResult, Pr[= keyResult | keygenRun] *
+        · change Pr{let x ← keygenRun}[x = keyResult] * _ ≤ Pr{let x ← keygenRun}[x = keyResult] * _
+          simp [(prEvent_eq_zero_of_not_mem_support _) hkeygen]
+      _ = (∑' keyResult, Pr{let x ← keygenRun}[x = keyResult] *
+            Pr{let before ← ((simulateQ romImpl (Deciding.adversaryPhase adversary keyResult.1.1 keyResult.1.2)).run
+                keyResult.2)}[HiddenSiblingGuessed keyResult.2 keyResult.1.2 before.1.1 ∧ before.1.2 = []]) +
+          digestInverse * ∑' keyResult, Pr{let x ← keygenRun}[x = keyResult] *
             (count keyResult + unsignedPrefixProbability adversary keyResult) := by
         rw [← ENNReal.tsum_mul_left, ← ENNReal.tsum_add]
         exact tsum_congr fun keyResult => by ring
-      _ ≤ digestInverse * (∑' keyResult, Pr[= keyResult | keygenRun] *
+      _ ≤ digestInverse * (∑' keyResult, Pr{let x ← keygenRun}[x = keyResult] *
             (unsignedRate adversary keyResult.1.1 + idealSize adversary keyResult.1.1)) +
-          digestInverse * ∑' keyResult, Pr[= keyResult | keygenRun] *
+          digestInverse * ∑' keyResult, Pr{let x ← keygenRun}[x = keyResult] *
             (count keyResult + unsignedPrefixProbability adversary keyResult) := by
         apply add_le_add _ le_rfl
         dsimp only [keygenRun]
@@ -109,7 +97,7 @@ theorem threeBudget_with_seed_le (adversary : Adversary)
         exact tsum_congr fun keyResult => by simp only [unsigned]; ring
   have hseed : TargetSum.Direct.expectedDirectSeedQueries adversary /
       ((2 ^ 256 : ℕ) : ℝ≥0∞) ≤
-      digestInverse * ∑' keyResult, Pr[= keyResult | keygenRun] * count keyResult := by
+      digestInverse * ∑' keyResult, Pr{let x ← keygenRun}[x = keyResult] * count keyResult := by
     rw [TargetSum.Direct.expectedDirectSeedQueries, div_eq_mul_inv, mul_comm]
     apply mul_le_mul'
     · apply ENNReal.inv_le_inv.mpr
@@ -149,24 +137,19 @@ theorem threeBudget_with_seed_le (adversary : Adversary)
       _ ≤ 37 * 1 + 3 + 2 * 3 + 1 + 1 := by gcongr
       _ = 48 := by norm_num
   rw [forgeAdvantage_eq_detailedGameWithCache]
-  have hsplit : Pr[fun execution : GameOutcome × QueryCache HashSpec => execution.1.won = true |
-      detailedGameWithCache precomputedScheme adversary] ≤
-      Pr[fun execution : GameOutcome × QueryCache HashSpec =>
-        execution.1.won = true ∧ execution.1.signingLog ≠ [] |
-        detailedGameWithCache precomputedScheme adversary] +
-      Pr[fun execution : GameOutcome × QueryCache HashSpec =>
-        execution.1.won = true ∧ execution.1.signingLog = [] |
-        detailedGameWithCache precomputedScheme adversary] := by
-    refine (probEvent_mono fun execution _ hwin => ?_).trans (probEvent_or_le _ _ _)
+  have hsplit : Pr{let execution ← detailedGameWithCache precomputedScheme adversary}[execution.1.won = true] ≤
+      Pr{let execution ← detailedGameWithCache precomputedScheme adversary}[execution.1.won = true ∧ execution.1.signingLog ≠ []] +
+      Pr{let execution ← detailedGameWithCache precomputedScheme adversary}[execution.1.won = true ∧ execution.1.signingLog = []] := by
+    refine (prEvent_mono fun execution _ hwin => ?_).trans (prEvent_or_le _ _ _)
     by_cases hlog : execution.1.signingLog = []
     · exact Or.inr ⟨hwin, hlog⟩
     · exact Or.inl ⟨hwin, hlog⟩
   calc
-    _ ≤ (48 * digestInverse * ∑' keyResult, Pr[= keyResult | keygenRun] * rate keyResult) +
-        (digestInverse * ∑' keyResult, Pr[= keyResult | keygenRun] * unsigned keyResult) +
-        (digestInverse * ∑' keyResult, Pr[= keyResult | keygenRun] * count keyResult) :=
+    _ ≤ (48 * digestInverse * ∑' keyResult, Pr{let x ← keygenRun}[x = keyResult] * rate keyResult) +
+        (digestInverse * ∑' keyResult, Pr{let x ← keygenRun}[x = keyResult] * unsigned keyResult) +
+        (digestInverse * ∑' keyResult, Pr{let x ← keygenRun}[x = keyResult] * count keyResult) :=
       add_le_add (hsplit.trans (add_le_add hsigned hunsigned)) hseed
-    _ = digestInverse * ∑' keyResult, Pr[= keyResult | keygenRun] *
+    _ = digestInverse * ∑' keyResult, Pr{let x ← keygenRun}[x = keyResult] *
         (48 * rate keyResult + unsigned keyResult + count keyResult) := by
       simp only [mul_add, ENNReal.tsum_add]
       simp_rw [mul_left_comm _ (48 : ℝ≥0∞), ENNReal.tsum_mul_left]

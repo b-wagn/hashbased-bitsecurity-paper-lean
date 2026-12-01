@@ -111,51 +111,51 @@ theorem length_le_freshMass (inClass : Bytes → Prop) (initial final : QueryCac
 /-- **An expectation splits along a bind.** -/
 theorem tsum_bind_mul {β γ : Type} (run : ProbComp β) (next : β → ProbComp γ)
     (value : γ → ℝ≥0∞) :
-    ∑' output, Pr[= output | run >>= next] * value output =
-      ∑' middle, Pr[= middle | run] * ∑' output, Pr[= output | next middle] * value output := by
-  calc ∑' output, Pr[= output | run >>= next] * value output
-      = ∑' output, (∑' middle, Pr[= middle | run] * Pr[= output | next middle]) *
+    ∑' output, Pr{let x ← run >>= next}[x = output] * value output =
+      ∑' middle, Pr{let x ← run}[x = middle] * ∑' output, Pr{let x ← next middle}[x = output] * value output := by
+  calc ∑' output, Pr{let x ← run >>= next}[x = output] * value output
+      = ∑' output, (∑' middle, Pr{let x ← run}[x = middle] * Pr{let x ← next middle}[x = output]) *
           value output :=
-        tsum_congr fun output => by rw [probOutput_bind_eq_tsum]
-    _ = ∑' output, ∑' middle, Pr[= middle | run] * Pr[= output | next middle] *
+        tsum_congr fun output => by rw [OracleComp.prEvent_bind_eq_tsum]
+    _ = ∑' output, ∑' middle, Pr{let x ← run}[x = middle] * Pr{let x ← next middle}[x = output] *
           value output :=
         tsum_congr fun output => ENNReal.tsum_mul_right.symm
-    _ = ∑' middle, ∑' output, Pr[= middle | run] *
-          (Pr[= output | next middle] * value output) := by
+    _ = ∑' middle, ∑' output, Pr{let x ← run}[x = middle] *
+          (Pr{let x ← next middle}[x = output] * value output) := by
         rw [ENNReal.tsum_comm]
         exact tsum_congr fun middle => tsum_congr fun output => by ring
     _ = _ := tsum_congr fun middle => ENNReal.tsum_mul_left
 
 /-- **An expectation splits along a map.** -/
 theorem tsum_map_mul {β γ : Type} (run : ProbComp β) (reshape : β → γ) (value : γ → ℝ≥0∞) :
-    ∑' output, Pr[= output | reshape <$> run] * value output =
-      ∑' middle, Pr[= middle | run] * value (reshape middle) := by
+    ∑' output, Pr{let x ← reshape <$> run}[x = output] * value output =
+      ∑' middle, Pr{let x ← run}[x = middle] * value (reshape middle) := by
   classical
   rw [map_eq_bind_pure_comp, tsum_bind_mul]
   refine tsum_congr fun middle => ?_
   classical
   rw [Function.comp_apply, tsum_eq_single (reshape middle) fun other hother => by
-    rw [probOutput_eq_zero_of_not_mem_support (by simp [hother]), zero_mul],
+    rw [(prEvent_eq_zero_of_not_mem_support _) (by simp [hother]), zero_mul],
     probOutput_pure_self, one_mul]
 
 /-- **A pointwise bound on the support bounds the expectation.** -/
 theorem tsum_mul_le {β : Type} (run : ProbComp β) (left right : β → ℝ≥0∞)
     (hle : ∀ value ∈ support run, left value ≤ right value) :
-    ∑' value, Pr[= value | run] * left value ≤ ∑' value, Pr[= value | run] * right value := by
+    ∑' value, Pr{let x ← run}[x = value] * left value ≤ ∑' value, Pr{let x ← run}[x = value] * right value := by
   refine ENNReal.tsum_le_tsum fun value => ?_
   by_cases hmem : value ∈ support run
   · exact mul_le_mul' le_rfl (hle value hmem)
-  · rw [probOutput_eq_zero_of_not_mem_support hmem, zero_mul, zero_mul]
+  · rw [(prEvent_eq_zero_of_not_mem_support _) hmem, zero_mul, zero_mul]
 
 /-- **A constant bound on the support bounds the expectation**, the run's mass being at most
 one. -/
 theorem tsum_mul_le_const {β : Type} (run : ProbComp β) (value : β → ℝ≥0∞) (bound : ℝ≥0∞)
     (hle : ∀ output ∈ support run, value output ≤ bound) :
-    ∑' output, Pr[= output | run] * value output ≤ bound := by
-  calc ∑' output, Pr[= output | run] * value output
-      ≤ ∑' output, Pr[= output | run] * bound := tsum_mul_le run _ _ hle
-    _ = (∑' output, Pr[= output | run]) * bound := ENNReal.tsum_mul_right
-    _ ≤ 1 * bound := mul_le_mul' tsum_probOutput_le_one le_rfl
+    ∑' output, Pr{let x ← run}[x = output] * value output ≤ bound := by
+  calc ∑' output, Pr{let x ← run}[x = output] * value output
+      ≤ ∑' output, Pr{let x ← run}[x = output] * bound := tsum_mul_le run _ _ hle
+    _ = (∑' output, Pr{let x ← run}[x = output]) * bound := ENNReal.tsum_mul_right
+    _ ≤ 1 * bound := mul_le_mul' (OracleComp.tsum_prEvent_le_one _) le_rfl
     _ = bound := one_mul bound
 
 /-! ## The charge -/
@@ -168,13 +168,12 @@ started clean ends with a bad cached answer with probability at most `rate` time
 number of inputs of the class it installed. -/
 theorem prob_bad_le_expected_fresh (inClass : Bytes → Prop) (bad : Bytes → HashOutput → Prop)
     (rate : ℝ≥0∞)
-    (hrate : ∀ input, Pr[fun answer : HashOutput => bad input answer |
-      ($ᵗ HashOutput : ProbComp HashOutput)] ≤ rate)
+    (hrate : ∀ input, Pr{let answer ← ($ᵗ HashOutput : ProbComp HashOutput)}[bad input answer] ≤ rate)
     (hclass : ∀ input answer, bad input answer → inClass input)
     {α : Type} (computation : OracleComp OracleWorld α) :
     ∀ (initial : QueryCache HashSpec), CleanBad bad initial →
-      Pr[Bad bad | (simulateQ KeygenUniform.rom computation).run initial] ≤
-        (∑' result, Pr[= result | (simulateQ KeygenUniform.rom computation).run initial] *
+      Pr{let x ← (simulateQ KeygenUniform.rom computation).run initial}[(Bad bad) x] ≤
+        (∑' result, Pr{let x ← (simulateQ KeygenUniform.rom computation).run initial}[x = result] *
           freshMass inClass initial result.2) * rate := by
   classical
   induction computation using OracleComp.inductionOn with
@@ -192,7 +191,7 @@ theorem prob_bad_le_expected_fresh (inClass : Bytes → Prop) (bad : Bytes → H
     rw [simulateQ_bind, simulateQ_spec_query, StateT.run_bind]
     rcases queried with coin | input
     · -- A coin leaves the cache alone.
-      rw [probEvent_bind_eq_tsum, tsum_bind_mul, ← ENNReal.tsum_mul_right]
+      rw [OracleComp.prEvent_bind_eq_tsum, tsum_bind_mul, ← ENNReal.tsum_mul_right]
       have hstep : ∀ step ∈ support ((KeygenUniform.rom (Sum.inl coin)).run initial),
           step.2 = initial := by
         intro step hstep
@@ -205,7 +204,7 @@ theorem prob_bad_le_expected_fresh (inClass : Bytes → Prop) (bad : Bytes → H
       by_cases hmem : step ∈ support ((KeygenUniform.rom (Sum.inl coin)).run initial)
       · rw [mul_assoc, hstep step hmem]
         exact mul_le_mul' le_rfl (ih step.1 initial hclean)
-      · rw [probOutput_eq_zero_of_not_mem_support hmem]
+      · rw [(prEvent_eq_zero_of_not_mem_support _) hmem]
         simp
     · cases hcached : initial input with
       | some cached =>
@@ -225,20 +224,20 @@ theorem prob_bad_le_expected_fresh (inClass : Bytes → Prop) (bad : Bytes → H
           simp [uniformSampleImpl]
         rw [hrun]
         erw [bind_map_left]
-        rw [probEvent_bind_eq_tsum, tsum_bind_mul]
+        rw [OracleComp.prEvent_bind_eq_tsum, tsum_bind_mul]
         -- After a miss, the tail's fresh mass is the step's own unit plus the tail's.
         have htail : ∀ answer : HashOutput,
-            ∑' result, Pr[= result | (simulateQ KeygenUniform.rom (next answer)).run
-                (initial.cacheQuery input answer)] * freshMass inClass initial result.2 =
+            ∑' result, Pr{let x ← ((simulateQ KeygenUniform.rom (next answer)).run
+                (initial.cacheQuery input answer))}[x = result] * freshMass inClass initial result.2 =
               (if inClass input then 1 else 0) +
-                ∑' result, Pr[= result | (simulateQ KeygenUniform.rom (next answer)).run
-                  (initial.cacheQuery input answer)] *
+                ∑' result, Pr{let x ← ((simulateQ KeygenUniform.rom (next answer)).run
+                  (initial.cacheQuery input answer))}[x = result] *
                   freshMass inClass (initial.cacheQuery input answer) result.2 := by
           intro answer
-          calc ∑' result, Pr[= result | (simulateQ KeygenUniform.rom (next answer)).run
-                (initial.cacheQuery input answer)] * freshMass inClass initial result.2
-              = ∑' result, Pr[= result | (simulateQ KeygenUniform.rom (next answer)).run
-                  (initial.cacheQuery input answer)] *
+          calc ∑' result, Pr{let x ← ((simulateQ KeygenUniform.rom (next answer)).run
+                (initial.cacheQuery input answer))}[x = result] * freshMass inClass initial result.2
+              = ∑' result, Pr{let x ← ((simulateQ KeygenUniform.rom (next answer)).run
+                  (initial.cacheQuery input answer))}[x = result] *
                   ((if inClass input then 1 else 0) +
                     freshMass inClass (initial.cacheQuery input answer) result.2) := by
                 refine tsum_congr fun result => ?_
@@ -249,28 +248,28 @@ theorem prob_bad_le_expected_fresh (inClass : Bytes → Prop) (bad : Bytes → H
                     (QueryCache.cacheQuery_self _ _ _)
                   rw [freshMass_cacheQuery inClass initial result.2 input answer hcached
                     (by rw [hpersist]; simp)]
-                · rw [probOutput_eq_zero_of_not_mem_support hmem, zero_mul, zero_mul]
-            _ = (∑' result, Pr[= result | (simulateQ KeygenUniform.rom (next answer)).run
-                  (initial.cacheQuery input answer)] * (if inClass input then 1 else 0)) +
-                ∑' result, Pr[= result | (simulateQ KeygenUniform.rom (next answer)).run
-                  (initial.cacheQuery input answer)] *
+                · rw [(prEvent_eq_zero_of_not_mem_support _) hmem, zero_mul, zero_mul]
+            _ = (∑' result, Pr{let x ← ((simulateQ KeygenUniform.rom (next answer)).run
+                  (initial.cacheQuery input answer))}[x = result] * (if inClass input then 1 else 0)) +
+                ∑' result, Pr{let x ← ((simulateQ KeygenUniform.rom (next answer)).run
+                  (initial.cacheQuery input answer))}[x = result] *
                   freshMass inClass (initial.cacheQuery input answer) result.2 := by
                 rw [← ENNReal.tsum_add]
                 exact tsum_congr fun result => mul_add _ _ _
             _ = _ := by
-                rw [ENNReal.tsum_mul_right, tsum_probOutput_eq_one' (by simp), one_mul]
+                rw [ENNReal.tsum_mul_right, OracleComp.tsum_prEvent_eq_one (by simp), one_mul]
         simp_rw [htail]
         have hpointwise : ∀ answer : HashOutput,
-            Pr[Bad bad | (simulateQ KeygenUniform.rom (next answer)).run
-                (initial.cacheQuery input answer)] ≤
+            Pr{let x ← ((simulateQ KeygenUniform.rom (next answer)).run
+                (initial.cacheQuery input answer))}[(Bad bad) x] ≤
               (if bad input answer then 1 else 0) +
-                (∑' result, Pr[= result | (simulateQ KeygenUniform.rom (next answer)).run
-                  (initial.cacheQuery input answer)] *
+                (∑' result, Pr{let x ← ((simulateQ KeygenUniform.rom (next answer)).run
+                  (initial.cacheQuery input answer))}[x = result] *
                   freshMass inClass (initial.cacheQuery input answer) result.2) * rate := by
           intro answer
           by_cases hbadness : bad input answer
           · rw [if_pos hbadness]
-            exact le_add_right probEvent_le_one
+            exact le_add_right (prEvent_le_one _)
           · rw [if_neg hbadness, zero_add]
             exact ih answer (initial.cacheQuery input answer) (hclean.cacheQuery hbadness)
         refine le_trans (ENNReal.tsum_le_tsum fun answer =>
@@ -279,16 +278,14 @@ theorem prob_bad_le_expected_fresh (inClass : Bytes → Prop) (bad : Bytes → H
         rw [ENNReal.tsum_add, ENNReal.tsum_add, add_mul]
         refine add_le_add ?_ ?_
         · have hbadMass : (∑' answer : HashOutput,
-                Pr[= answer | ($ᵗ HashOutput : ProbComp HashOutput)] *
+                Pr{let x ← ($ᵗ HashOutput : ProbComp HashOutput)}[x = answer] *
                   (if bad input answer then (1 : ℝ≥0∞) else 0)) =
-              Pr[fun answer : HashOutput => bad input answer |
-                ($ᵗ HashOutput : ProbComp HashOutput)] := by
-            rw [probEvent_eq_tsum_ite]
+              Pr{let answer ← ($ᵗ HashOutput : ProbComp HashOutput)}[bad input answer] := by
+            rw [OracleComp.prEvent_eq_tsum_ite]
             refine tsum_congr fun answer => ?_
             by_cases hbadness : bad input answer <;> simp [hbadness]
           erw [hbadMass]
-          calc Pr[fun answer : HashOutput => bad input answer |
-                ($ᵗ HashOutput : ProbComp HashOutput)]
+          calc Pr{let answer ← ($ᵗ HashOutput : ProbComp HashOutput)}[bad input answer]
               ≤ (if inClass input then 1 else 0) * rate := by
                 by_cases hmember : inClass input
                 · rw [if_pos hmember, one_mul]
@@ -296,9 +293,9 @@ theorem prob_bad_le_expected_fresh (inClass : Bytes → Prop) (bad : Bytes → H
                 · rw [if_neg hmember, zero_mul]
                   exact le_of_eq (probEvent_eq_zero fun answer _ hbadness =>
                     hmember (hclass input answer hbadness))
-            _ = (∑' answer : HashOutput, Pr[= answer | ($ᵗ HashOutput : ProbComp HashOutput)] *
+            _ = (∑' answer : HashOutput, Pr{let x ← ($ᵗ HashOutput : ProbComp HashOutput)}[x = answer] *
                   (if inClass input then 1 else 0)) * rate := by
-                rw [ENNReal.tsum_mul_right, tsum_probOutput_eq_one' (by simp), one_mul]
+                rw [ENNReal.tsum_mul_right, OracleComp.tsum_prEvent_eq_one (by simp), one_mul]
         · rw [← ENNReal.tsum_mul_right]
           refine le_of_eq (tsum_congr fun answer => ?_)
           ring

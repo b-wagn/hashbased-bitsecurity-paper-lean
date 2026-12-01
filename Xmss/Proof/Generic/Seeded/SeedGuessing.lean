@@ -10,7 +10,7 @@ abbrev SeedHit := DerivationSeedHit
 
 omit [Code] in
 theorem probEvent_seedHit_le (input : HashInput) :
-    Pr[SeedHit input | sampleMasterSeed] ≤ 1 / ((2 ^ 256 : Nat) : ℝ≥0∞) :=
+    Pr{let x ← sampleMasterSeed}[(SeedHit input) x] ≤ 1 / ((2 ^ 256 : Nat) : ℝ≥0∞) :=
   probEvent_derivationSeedHit_le input
 
 def SeedHitLog (inputs : List HashInput) (seed : MasterSeed) : Prop :=
@@ -19,7 +19,7 @@ def SeedHitLog (inputs : List HashInput) (seed : MasterSeed) : Prop :=
 omit [Code] in
 /-- A list chosen independently of the seed contributes at most one 256-bit guess per input. -/
 theorem probEvent_seedHitLog_le (inputs : List HashInput) :
-    Pr[SeedHitLog inputs | sampleMasterSeed] ≤ inputs.length / ((2 ^ 256 : Nat) : ℝ≥0∞) := by
+    Pr{let x ← sampleMasterSeed}[(SeedHitLog inputs) x] ≤ inputs.length / ((2 ^ 256 : Nat) : ℝ≥0∞) := by
   induction inputs with
   | nil => simp [SeedHitLog]
   | cons input inputs ih =>
@@ -29,8 +29,8 @@ theorem probEvent_seedHitLog_le (inputs : List HashInput) :
         simp [SeedHitLog]
       rw [hevent]
       calc
-        _ ≤ Pr[SeedHit input | sampleMasterSeed] + Pr[SeedHitLog inputs | sampleMasterSeed] :=
-          probEvent_or_le _ _ _
+        _ ≤ Pr{let x ← sampleMasterSeed}[(SeedHit input) x] + Pr{let x ← sampleMasterSeed}[(SeedHitLog inputs) x] :=
+          prEvent_or_le _ _ _
         _ ≤ 1 / ((2 ^ 256 : Nat) : ℝ≥0∞) + inputs.length / ((2 ^ 256 : Nat) : ℝ≥0∞) :=
           add_le_add (probEvent_seedHit_le input) ih
         _ = _ := by simp [List.length_cons, Nat.cast_add, ENNReal.add_div, add_comm]

@@ -66,7 +66,7 @@ noncomputable def applyEncodingRequest
           if hit then pure true else resume output (some nextState)
 
 theorem evalDist_sample_applyEncodingRequest
-    (sample : ProbComp β) (hmass : Pr[⊥ | sample] = 0)
+    (sample : ProbComp β) (hmass : prFail sample = 0)
     (request : EncodingRequest)
     (resume : β → Digest → Option EncodingMonitor.State → ProbComp Bool)
     (state : Option EncodingMonitor.State) :
@@ -151,10 +151,10 @@ theorem applyEncodingRequest_true_probability_le
     (resume : Digest → Option EncodingMonitor.State → ProbComp Bool)
     (state : Option EncodingMonitor.State) (fuel : Nat)
     (hresume : ∀ output nextState,
-      Pr[(· = true) | resume output nextState] ≤
+      Pr{let x ← resume output nextState}[x = true] ≤
         (fuel : ENNReal) * ((2 ^ digestBits : Nat) : ENNReal)⁻¹ +
           encodingPendingRisk nextState) :
-    Pr[(· = true) | applyEncodingRequest request resume state] ≤
+    Pr{let x ← applyEncodingRequest request resume state}[x = true] ≤
       ((fuel + request.cost : Nat) : ENNReal) *
           ((2 ^ digestBits : Nat) : ENNReal)⁻¹ +
         encodingPendingRisk state := by
@@ -163,7 +163,7 @@ theorem applyEncodingRequest_true_probability_le
       cases state with
       | none =>
           unfold applyEncodingRequest EncodingRequest.cost encodingPendingRisk
-          refine (probEvent_bind_le_of_forall_le fun output _ =>
+          refine (prEvent_bind_le_of_forall_le fun output _ =>
             hresume output none).trans ?_
           simp only [encodingPendingRisk, add_zero]
           rw [Nat.cast_add, Nat.cast_one, add_mul, one_mul]
@@ -199,7 +199,7 @@ theorem applyEncodingRequest_true_probability_le
       cases state with
       | none =>
           unfold applyEncodingRequest EncodingRequest.cost encodingPendingRisk
-          exact probEvent_bind_le_of_forall_le fun output _ =>
+          exact prEvent_bind_le_of_forall_le fun output _ =>
             hresume output none
       | some state =>
           cases hsigned : state.signed leafIndex with
@@ -228,7 +228,7 @@ theorem applyEncodingRequest_true_probability_le
                       hresume output (some nextState)
           | some target =>
               unfold applyEncodingRequest EncodingRequest.observed
-              refine (probEvent_bind_le_of_forall_le
+              refine (prEvent_bind_le_of_forall_le
                 (ε := (fuel : ENNReal) *
                     ((2 ^ digestBits : Nat) : ENNReal)⁻¹ +
                   encodingPendingRisk (some state))
@@ -261,14 +261,14 @@ theorem applyRevealRequest_true_probability_le
     (resume : Digest → AdaptiveRevealMonitor.State Index → ProbComp Bool)
     (fuel : Nat) (offset : ENNReal)
     (hresume : ∀ value,
-      Pr[(· = true) | resume value (state.install index value)] ≤
+      Pr{let x ← resume value (state.install index value)}[x = true] ≤
         ((fuel + (state.install index value).pendingCount : Nat) : ENNReal) *
             ((2 ^ digestBits : Nat) : ENNReal)⁻¹ + offset) :
-    Pr[(· = true) | applyRevealRequest state index resume] ≤
+    Pr{let x ← applyRevealRequest state index resume}[x = true] ≤
       ((fuel + state.pendingCount : Nat) : ENNReal) *
           ((2 ^ digestBits : Nat) : ENNReal)⁻¹ + offset := by
   let installedCount := (state.install index 0).pendingCount
-  refine (probEvent_bind_le_probEvent_add
+  refine (prEvent_bind_le_prEvent_add
     (mx := ($ᵗ Digest))
     (my := fun value =>
       if value ∈ state.pending index then pure true
@@ -658,11 +658,10 @@ theorem eagerFinalize_true_probability_le
     (chainState : AdaptiveRevealMonitor.State Index)
     (hvalid : RevealProbeOracleSimulation.StateValid chainState)
     (fuel : Nat) :
-    Pr[(fun hit : Bool => hit = true) |
-      (fun base : Index → Digest =>
+    Pr{let hit ← ((fun base : Index → Digest =>
         RevealProbeOracleSimulation.tableHits chainState
           (RevealProbeOracleSimulation.extendTable chainState base)) <$>
-        RevealProbeOracleSimulation.eagerTableSample] ≤
+        RevealProbeOracleSimulation.eagerTableSample)}[hit = true] ≤
       potential fuel encodingState chainState := by
   refine (RevealProbeOracleSimulation.eagerFinalize_true_probability_le
     chainState hvalid).trans ?_
@@ -677,17 +676,15 @@ theorem structuralExperiment_true_probability_le
     (chainState : AdaptiveRevealMonitor.State Index)
     (hvalid : RevealProbeOracleSimulation.StateValid chainState)
     (fuel : Nat) (computation : OracleComp (World Index) α) :
-    Pr[(fun hit : Bool => hit = true) |
-      structuralExperiment encodingState chainState fuel computation] ≤
+    Pr{let hit ← structuralExperiment encodingState chainState fuel computation}[hit = true] ≤
       potential fuel encodingState chainState := by
   induction computation using OracleComp.inductionOn generalizing
       encodingState chainState fuel with
   | pure result =>
-      change Pr[(fun hit : Bool => hit = true) |
-        (fun base : Index → Digest =>
+      change Pr{let hit ← ((fun base : Index → Digest =>
           RevealProbeOracleSimulation.tableHits chainState
             (RevealProbeOracleSimulation.extendTable chainState base)) <$>
-          RevealProbeOracleSimulation.eagerTableSample] ≤ _
+          RevealProbeOracleSimulation.eagerTableSample)}[hit = true] ≤ _
       exact eagerFinalize_true_probability_le encodingState chainState hvalid fuel
   | query_bind input next ih =>
       cases input with
@@ -706,7 +703,7 @@ theorem structuralExperiment_true_probability_le
             (oa' := (liftM (unifSpec.query n) : ProbComp _) >>= fun output =>
               structuralExperiment encodingState chainState fuel (next output))
             (fun _ _ => Iff.rfl) hdist).le.trans ?_
-          exact probEvent_bind_le_of_forall_le fun output _ =>
+          exact prEvent_bind_le_of_forall_le fun output _ =>
             ih output encodingState chainState hvalid fuel
       | encodingQuery leafIndex =>
           cases fuel with
@@ -793,9 +790,8 @@ theorem structuralExperiment_true_probability_le
               | some value =>
                   rw [structuralExperiment_query_bind]
                   simp only [runEagerQuery, hrevealed]
-                  change Pr[(fun hit : Bool => hit = true) |
-                    structuralExperiment encodingState chainState remaining
-                      (next ())] ≤ _
+                  change Pr{let hit ← (structuralExperiment encodingState chainState remaining
+                      (next ()))}[hit = true] ≤ _
                   refine (ih () encodingState chainState hvalid remaining).trans ?_
                   unfold potential
                   gcongr
@@ -803,10 +799,9 @@ theorem structuralExperiment_true_probability_le
               | none =>
                   rw [structuralExperiment_query_bind]
                   simp only [runEagerQuery, hrevealed]
-                  change Pr[(fun hit : Bool => hit = true) |
-                    structuralExperiment encodingState
+                  change Pr{let hit ← (structuralExperiment encodingState
                       (chainState.addPending index target) remaining
-                        (next ())] ≤ _
+                        (next ()))}[hit = true] ≤ _
                   refine (ih () encodingState
                     (chainState.addPending index target)
                     (hvalid.addPending index target hrevealed) remaining).trans ?_
@@ -832,9 +827,8 @@ theorem structuralExperiment_true_probability_le
               simp only [runEagerQuery, hrevealed]
               simp only [RevealProbeOracleSimulation.extendTable, hrevealed,
                 Option.getD_some]
-              change Pr[(fun hit : Bool => hit = true) |
-                structuralExperiment encodingState chainState fuel
-                  (next value)] ≤ _
+              change Pr{let hit ← (structuralExperiment encodingState chainState fuel
+                  (next value))}[hit = true] ≤ _
               exact ih value encodingState chainState hvalid fuel
           | none =>
               let resume := fun value nextState =>
@@ -865,14 +859,11 @@ theorem structuralExperiment_true_probability_le
 theorem combinedHit_probability_eq_structuralExperiment
     (fuel : Nat) (computation : OracleComp (World Index) α)
     (hbound : computation.IsQueryBoundP IsHazardQuery fuel) :
-    Pr[fun result : (Index → Digest) × (α × ActionTrace Index) =>
-        CombinedHit result.1 result.2.2 |
-      eagerExperiment computation] =
-    Pr[(fun hit : Bool => hit = true) |
-      structuralExperiment (some EncodingMonitor.State.empty)
-        AdaptiveRevealMonitor.State.empty fuel computation] := by
+    Pr{let result ← eagerExperiment computation}[CombinedHit result.1 result.2.2] =
+    Pr{let hit ← (structuralExperiment (some EncodingMonitor.State.empty)
+        AdaptiveRevealMonitor.State.empty fuel computation)}[hit = true] := by
   unfold eagerExperiment structuralExperiment
-  rw [probEvent_bind_eq_tsum, probEvent_bind_eq_tsum]
+  rw [OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_bind_eq_tsum]
   apply tsum_congr
   intro table
   congr 1
@@ -880,18 +871,15 @@ theorem combinedHit_probability_eq_structuralExperiment
       let result ← (simulateQ (eagerTraceImpl table) computation).run
       pure (table, result)) =
     Prod.mk table <$> (simulateQ (eagerTraceImpl table) computation).run by rfl]
-  rw [probEvent_map]
-  change Pr[(fun result => CombinedHit table result.2) |
-      (simulateQ (eagerTraceImpl table) computation).run] =
-    Pr[(fun hit : Bool => hit = true) |
-      runStructural table (some EncodingMonitor.State.empty)
-        AdaptiveRevealMonitor.State.empty fuel computation]
+  rw [prEvent_map]
+  change Pr{let result ← (simulateQ (eagerTraceImpl table) computation).run}[CombinedHit table result.2] =
+    Pr{let hit ← (runStructural table (some EncodingMonitor.State.empty)
+        AdaptiveRevealMonitor.State.empty fuel computation)}[hit = true]
   calc
-    _ = Pr[(fun hit : Bool => hit = true) |
-        (runObserved table (some EncodingMonitor.State.empty)
+    _ = Pr{let hit ← ((runObserved table (some EncodingMonitor.State.empty)
           AdaptiveRevealMonitor.State.empty ∘ Prod.snd) <$>
-            (simulateQ (eagerTraceImpl table) computation).run] := by
-      rw [probEvent_map]
+            (simulateQ (eagerTraceImpl table) computation).run)}[hit = true] := by
+      rw [prEvent_map]
       apply probEvent_congr' (oa' :=
         (simulateQ (eagerTraceImpl table) computation).run)
       · intro result _
@@ -904,9 +892,8 @@ theorem combinedHit_probability_eq_structuralExperiment
 
 theorem structuralExperiment_empty_true_probability_le
     (fuel : Nat) (computation : OracleComp (World Index) α) :
-    Pr[(fun hit : Bool => hit = true) |
-      structuralExperiment (some EncodingMonitor.State.empty)
-        AdaptiveRevealMonitor.State.empty fuel computation] ≤
+    Pr{let hit ← (structuralExperiment (some EncodingMonitor.State.empty)
+        AdaptiveRevealMonitor.State.empty fuel computation)}[hit = true] ≤
       (fuel : ENNReal) / ((2 ^ digestBits : Nat) : ENNReal) := by
   simpa [potential, encodingPendingRisk,
     AdaptiveRevealMonitor.State.pendingCount_empty,

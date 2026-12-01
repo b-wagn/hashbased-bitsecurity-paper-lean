@@ -9,7 +9,7 @@ import «SLH-DSA-SHAKE-128s».Proof.AnswerSide
 `forgetRecord` drops the record from a recorder run's result and keeps the whole recorder state.
 Events that read only the outcome, the count and the recorder state (the cache and the
 recordings) are the *same proposition* at either value type, so a bound proved at the run without
-the record transports along this map by `probEvent_map` with nothing lost or assumed. -/
+the record transports along this map by `prEvent_map` with nothing lost or assumed. -/
 
 open OracleComp OracleSpec ENNReal
 

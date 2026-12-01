@@ -25,8 +25,8 @@ noncomputable def mixedEncodingPrefixProgram (adversary : Adversary) : ProbComp 
   pure (prefixPair, output)
 
 noncomputable def mixedEncodingPrefixProbability (adversary : Adversary) : ℝ≥0∞ :=
-  Pr[fun pair => MixedEncodingPrefixEvent pair.1.1 pair.1.2
-    (Code.decodeDigest (pair.2)) | mixedEncodingPrefixProgram adversary]
+  Pr{let pair ← mixedEncodingPrefixProgram adversary}[MixedEncodingPrefixEvent pair.1.1 pair.1.2
+    (Code.decodeDigest (pair.2))]
 
 theorem mixedEncodingPrefixProbability_le (adversary : Adversary) (limit : Nat)
     (hbudget : ∀ key ∈ support CappedExecution.trajectoryProgrammedGlobalChainKeygen,
@@ -42,14 +42,14 @@ theorem mixedEncodingPrefixProbability_le (adversary : Adversary) (limit : Nat)
   let credit := TargetSum.acceptanceProbability *
     (Direct.expectedDirectEncodingQueries adversary + Direct.expectedSourceSignerHashes adversary)
   unfold mixedEncodingPrefixProbability mixedEncodingPrefixProgram
-  rw [probEvent_bind_eq_tsum]
+  rw [OracleComp.prEvent_bind_eq_tsum]
   calc
-    _ ≤ ∑' output : Digest, Pr[= output | $ᵗ Digest] *
+    _ ≤ ∑' output : Digest, Pr{let x ← $ᵗ Digest}[x = output] *
         (base + rate * (credit + if Code.ValidDigest (output) then 1 else 0)) := by
       apply ENNReal.tsum_le_tsum
       intro output
       apply mul_le_mul' le_rfl
-      simp only [bind_pure_comp, probEvent_map, Function.comp_def]
+      simp only [bind_pure_comp, prEvent_map, Function.comp_def]
       have h := mixedEncodingPrefixEvent_probability_le_source_credit adversary limit hbudget
         (Code.decodeDigest (output))
       have hvalid : (Code.decodeDigest (output)).isSome ↔
@@ -60,12 +60,12 @@ theorem mixedEncodingPrefixProbability_le (adversary : Adversary) (limit : Nat)
       rw [mul_add]
       simp_rw [mul_add]
       rw [ENNReal.tsum_add, ENNReal.tsum_mul_right,
-        tsum_probOutput_eq_one' (probFailure_of_liftM_PMF _), one_mul]
+        OracleComp.tsum_prEvent_eq_one (probFailure_of_liftM_PMF _), one_mul]
       congr 1
       rw [ENNReal.tsum_add, ENNReal.tsum_mul_right,
-        tsum_probOutput_eq_one' (probFailure_of_liftM_PMF _), one_mul]
+        OracleComp.tsum_prEvent_eq_one (probFailure_of_liftM_PMF _), one_mul]
       congr 1
-      rw [← TargetSum.probEvent_validDigest_uniform, probEvent_eq_tsum_ite,
+      rw [← TargetSum.probEvent_validDigest_uniform, OracleComp.prEvent_eq_tsum_ite,
         ← ENNReal.tsum_mul_left]
       apply tsum_congr
       intro output

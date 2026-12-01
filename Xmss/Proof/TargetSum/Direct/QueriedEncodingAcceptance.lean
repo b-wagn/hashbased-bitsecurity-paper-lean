@@ -16,12 +16,12 @@ namespace Xmss.TargetSum.Direct
 
 theorem hasAcceptedEncoding_randomOracle_probability_le (parameter : PublicParameter)
     (input : HashInput) (cache : QueryCache HashSpec) :
-    Pr[fun result => HasAcceptedEncoding parameter result.2 | (randomOracle (spec := HashSpec) input).run cache] ≤
+    Pr{let result ← (randomOracle (spec := HashSpec) input).run cache}[HasAcceptedEncoding parameter result.2] ≤
       (if HasAcceptedEncoding parameter cache then 1 else 0) +
         (if cache input = none then TargetSum.acceptanceProbability else 0) := by
   by_cases haccepted : HasAcceptedEncoding parameter cache
   · rw [if_pos haccepted]
-    exact le_add_right probEvent_le_one
+    exact le_add_right (prEvent_le_one _)
   rw [if_neg haccepted, zero_add]
   cases hcache : cache input with
   | none =>
@@ -64,23 +64,18 @@ theorem expectedStructuralQueries_withForgedEncodingQuery_eq (adversary : Advers
 
 theorem acceptedPrefix_withForgedEncodingQuery_probability_le (adversary : Adversary)
     (publicKey : PublicKey) (secretKey : Generic.SecretKey) (initialCache : QueryCache HashSpec) :
-    Pr[fun result => HasAcceptedEncoding secretKey.parameter result.2 |
-      (simulateQ romImpl (Deciding.adversaryPhase (Direct.withForgedEncodingQuery adversary) publicKey secretKey)).run
-        initialCache] ≤
-      Pr[fun result => HasAcceptedEncoding secretKey.parameter result.2 |
-        (simulateQ romImpl (Deciding.adversaryPhase adversary publicKey secretKey)).run initialCache] +
-      TargetSum.acceptanceProbability * Pr[fun result =>
-        result.2 (Direct.forgeryEncodingInput publicKey result.1.1) = none |
-        (simulateQ romImpl (Deciding.adversaryPhase adversary publicKey secretKey)).run initialCache] := by
+    Pr{let result ← ((simulateQ romImpl (Deciding.adversaryPhase (Direct.withForgedEncodingQuery adversary) publicKey secretKey)).run
+        initialCache)}[HasAcceptedEncoding secretKey.parameter result.2] ≤
+      Pr{let result ← (simulateQ romImpl (Deciding.adversaryPhase adversary publicKey secretKey)).run initialCache}[HasAcceptedEncoding secretKey.parameter result.2] +
+      TargetSum.acceptanceProbability * Pr{let result ← (simulateQ romImpl (Deciding.adversaryPhase adversary publicKey secretKey)).run initialCache}[result.2 (Direct.forgeryEncodingInput publicKey result.1.1) = none] := by
   rw [adversaryPhase_withForgedEncodingQuery_eq, simulateQ_bind, StateT.run_bind,
-    probEvent_bind_eq_tsum, probEvent_eq_tsum_ite, probEvent_eq_tsum_ite,
+    OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_eq_tsum_ite, OracleComp.prEvent_eq_tsum_ite,
     ← ENNReal.tsum_mul_left, ← ENNReal.tsum_add]
   apply ENNReal.tsum_le_tsum
   intro result
   rw [simulateQ_bind, StateT.run_bind, simulateQ_spec_query]
-  simp only [simulateQ_pure, StateT.run_pure, bind_pure_comp, probEvent_map]
-  have h := mul_le_mul' (le_refl (Pr[= result |
-      (simulateQ romImpl (Deciding.adversaryPhase adversary publicKey secretKey)).run initialCache]))
+  simp only [simulateQ_pure, StateT.run_pure, bind_pure_comp, prEvent_map]
+  have h := mul_le_mul' (le_refl (Pr{let x ← (simulateQ romImpl (Deciding.adversaryPhase adversary publicKey secretKey)).run initialCache}[x = result]))
     (hasAcceptedEncoding_randomOracle_probability_le secretKey.parameter
       (Direct.forgeryEncodingInput publicKey result.1.1) result.2)
   apply h.trans_eq
@@ -92,14 +87,12 @@ theorem acceptedPrefix_withForgedEncodingQuery_probability_le (adversary : Adver
 theorem acceptedPrefix_withForgedEncodingQuery_probability_le_expected (adversary : Adversary)
     (publicKey : PublicKey) (secretKey : Generic.SecretKey) (initialCache : QueryCache HashSpec)
     (hcache : ¬HasAcceptedEncoding secretKey.parameter initialCache) :
-    Pr[fun result => HasAcceptedEncoding secretKey.parameter result.2 |
-      (simulateQ romImpl (Deciding.adversaryPhase (Direct.withForgedEncodingQuery adversary) publicKey secretKey)).run
-        initialCache] ≤
+    Pr{let result ← ((simulateQ romImpl (Deciding.adversaryPhase (Direct.withForgedEncodingQuery adversary) publicKey secretKey)).run
+        initialCache)}[HasAcceptedEncoding secretKey.parameter result.2] ≤
       TargetSum.acceptanceProbability *
         (expectedSimulatedQueryCount romImpl (CappedEncodingMonitor.IsEncodingHashQuery secretKey.parameter)
           (Deciding.adversaryPhase adversary publicKey secretKey) initialCache +
-        Pr[fun result => result.2 (Direct.forgeryEncodingInput publicKey result.1.1) = none |
-          (simulateQ romImpl (Deciding.adversaryPhase adversary publicKey secretKey)).run initialCache]) := by
+        Pr{let result ← (simulateQ romImpl (Deciding.adversaryPhase adversary publicKey secretKey)).run initialCache}[result.2 (Direct.forgeryEncodingInput publicKey result.1.1) = none]) := by
   rw [mul_add]
   exact (acceptedPrefix_withForgedEncodingQuery_probability_le adversary publicKey secretKey initialCache).trans
     (add_le_add (probEvent_hasAcceptedEncoding_le_expectedQueries _ _ _ hcache) le_rfl)

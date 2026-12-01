@@ -96,15 +96,15 @@ theorem keygen_publicKey_parameter_eq
 omit [Code] in
 theorem tsum_probOutput_mul_le_of_mem_support {β : Type} (computation : ProbComp β)
     (f : β → ℝ≥0∞) (bound : ℝ≥0∞) (h : ∀ x ∈ support computation, f x ≤ bound) :
-    ∑' x, Pr[= x | computation] * f x ≤ bound :=
+    ∑' x, Pr{let y ← computation}[y = x] * f x ≤ bound :=
   calc
-    _ ≤ ∑' x, Pr[= x | computation] * bound := by
+    _ ≤ ∑' x, Pr{let y ← computation}[y = x] * bound := by
       apply ENNReal.tsum_le_tsum
       intro x
       by_cases hx : x ∈ support computation
       · gcongr
         exact h x hx
-      · rw [probOutput_eq_zero_of_not_mem_support hx, zero_mul, zero_mul]
+      · rw [(prEvent_eq_zero_of_not_mem_support _) hx, zero_mul, zero_mul]
     _ ≤ bound := Direct.tsum_probOutput_mul_le _ _ _ fun _ => le_rfl
 
 /-! ## The bound after key generation -/
@@ -144,11 +144,9 @@ theorem decidingSecondLane_afterKeygen_le (adversary : Adversary) (D : ℕ)
           (RandomOracle.IsRelevantHashQuery fun input =>
             decidingTargetInput keyResult.1.2 keyResult.2 leafIndex chain input ≠ input)
           (precomputedScheme.verify keyResult.1.1 leafIndex message signature) initialCache ≤ 48) :
-    Pr[fun execution : GameOutcome × QueryCache HashSpec =>
-        execution.1.won = true ∧ ¬ OutcomeBadEventOccurs execution.2 execution.1 .encoding ∧
-          ¬ DecidingChainValueRevealed execution.2 execution.1 |
-      (simulateQ romImpl (adversaryPhase adversary keyResult.1.1 keyResult.1.2 >>=
-        verificationPhase keyResult.1.1 keyResult.1.2)).run keyResult.2] ≤
+    Pr{let execution ← ((simulateQ romImpl (adversaryPhase adversary keyResult.1.1 keyResult.1.2 >>=
+        verificationPhase keyResult.1.1 keyResult.1.2)).run keyResult.2)}[execution.1.won = true ∧ ¬ OutcomeBadEventOccurs execution.2 execution.1 .encoding ∧
+          ¬ DecidingChainValueRevealed execution.2 execution.1] ≤
       (D : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞) +
         (48 : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞) := by
   classical
@@ -161,14 +159,14 @@ theorem decidingSecondLane_afterKeygen_le (adversary : Adversary) (D : ℕ)
   let adversaryRun := (simulateQ romImpl
     (adversaryPhase adversary keyResult.1.1 keyResult.1.2)).run keyResult.2
   have hpointwise : ∀ prefixResult ∈ support adversaryRun,
-      Pr[event | (simulateQ romImpl
-          (verificationPhase keyResult.1.1 keyResult.1.2 prefixResult.1)).run prefixResult.2] ≤
+      Pr{let x ← ((simulateQ romImpl
+          (verificationPhase keyResult.1.1 keyResult.1.2 prefixResult.1)).run prefixResult.2)}[event x] ≤
         (if collision prefixResult then 1 else 0) +
           (48 : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞) := by
     intro prefixResult hprefix
     by_cases hcollision : collision prefixResult
     · rw [if_pos hcollision]
-      exact le_add_right probEvent_le_one
+      exact le_add_right (prEvent_le_one _)
     · rw [if_neg hcollision, zero_add]
       calc
         _ ≤ expectedSimulatedQueryCount romImpl
@@ -187,12 +185,12 @@ theorem decidingSecondLane_afterKeygen_le (adversary : Adversary) (D : ℕ)
           gcongr
           rw [expectedQueries_verificationPhase_eq]
           exact hcount _ _ _ _ _
-  rw [simulateQ_bind, StateT.run_bind, probEvent_bind_eq_tsum]
+  rw [simulateQ_bind, StateT.run_bind, OracleComp.prEvent_bind_eq_tsum]
   calc
-    ∑' prefixResult, Pr[= prefixResult | adversaryRun] *
-        Pr[event | (simulateQ romImpl
-          (verificationPhase keyResult.1.1 keyResult.1.2 prefixResult.1)).run prefixResult.2] ≤
-      ∑' prefixResult, Pr[= prefixResult | adversaryRun] *
+    ∑' prefixResult, Pr{let x ← adversaryRun}[x = prefixResult] *
+        Pr{let x ← ((simulateQ romImpl
+          (verificationPhase keyResult.1.1 keyResult.1.2 prefixResult.1)).run prefixResult.2)}[event x] ≤
+      ∑' prefixResult, Pr{let x ← adversaryRun}[x = prefixResult] *
         ((if collision prefixResult then 1 else 0) +
           (48 : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞)) := by
       apply ENNReal.tsum_le_tsum
@@ -200,10 +198,10 @@ theorem decidingSecondLane_afterKeygen_le (adversary : Adversary) (D : ℕ)
       by_cases hprefix : prefixResult ∈ support adversaryRun
       · gcongr
         exact hpointwise prefixResult hprefix
-      · rw [probOutput_eq_zero_of_not_mem_support hprefix, zero_mul, zero_mul]
-    _ = (∑' prefixResult, Pr[= prefixResult | adversaryRun] *
+      · rw [(prEvent_eq_zero_of_not_mem_support _) hprefix, zero_mul, zero_mul]
+    _ = (∑' prefixResult, Pr{let x ← adversaryRun}[x = prefixResult] *
           (if collision prefixResult then 1 else 0)) +
-        ∑' prefixResult, Pr[= prefixResult | adversaryRun] *
+        ∑' prefixResult, Pr{let x ← adversaryRun}[x = prefixResult] *
           ((48 : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞)) := by
       rw [← ENNReal.tsum_add]
       apply tsum_congr
@@ -211,15 +209,15 @@ theorem decidingSecondLane_afterKeygen_le (adversary : Adversary) (D : ℕ)
       rw [mul_add]
     _ ≤ _ := by
       gcongr
-      · have hind : (∑' prefixResult, Pr[= prefixResult | adversaryRun] *
-            (if collision prefixResult then 1 else 0)) = Pr[collision | adversaryRun] := by
-          rw [probEvent_eq_tsum_ite]
+      · have hind : (∑' prefixResult, Pr{let x ← adversaryRun}[x = prefixResult] *
+            (if collision prefixResult then 1 else 0)) = Pr{let x ← adversaryRun}[collision x] := by
+          rw [OracleComp.prEvent_eq_tsum_ite]
           apply tsum_congr
           intro prefixResult
           split_ifs <;> simp
         rw [hind]
         calc
-          Pr[collision | adversaryRun] ≤
+          Pr{let x ← adversaryRun}[collision x] ≤
               expectedSimulatedQueryCount romImpl
                 (RandomOracle.IsRelevantHashQuery fun input =>
                   keygenStructuralTargetInput keyResult.1.2 keyResult.2 input ≠ input)
@@ -271,14 +269,12 @@ theorem decidingSecondLane_probability_le (adversary : Adversary) (D : ℕ)
           (RandomOracle.IsRelevantHashQuery fun input =>
             decidingTargetInput secretKey cache leafIndex chain input ≠ input)
           (precomputedScheme.verify publicKey leafIndex message signature) initialCache ≤ 48) :
-    Pr[fun execution : GameOutcome × QueryCache HashSpec =>
-        execution.1.won = true ∧ ¬ OutcomeBadEventOccurs execution.2 execution.1 .encoding ∧
-          ¬ DecidingChainValueRevealed execution.2 execution.1 |
-      detailedGameWithCache precomputedScheme adversary] ≤
+    Pr{let execution ← detailedGameWithCache precomputedScheme adversary}[execution.1.won = true ∧ ¬ OutcomeBadEventOccurs execution.2 execution.1 .encoding ∧
+          ¬ DecidingChainValueRevealed execution.2 execution.1] ≤
       ((D + 48 : ℕ) : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞) := by
   unfold detailedGameWithCache detailedGameCore
   simp only [detailedGameAfterKeygen_eq_phases]
-  rw [simulateQ_bind, StateT.run_bind, probEvent_bind_eq_tsum, Nat.cast_add, ENNReal.add_div]
+  rw [simulateQ_bind, StateT.run_bind, OracleComp.prEvent_bind_eq_tsum, Nat.cast_add, ENNReal.add_div]
   apply tsum_probOutput_mul_le_of_mem_support
   intro keyResult hkeygen
   have hparameter := keygen_publicKey_parameter_eq keyResult hkeygen
@@ -294,10 +290,8 @@ encoding query fixes the deciding path before verification and leaves the game d
 unchanged. -/
 theorem decidingSecondLane_probability_le_direct (adversary : Adversary) (D : ℕ)
     (hD : Direct.IsDirectQueryBound adversary D) :
-    Pr[fun execution : GameOutcome × QueryCache HashSpec =>
-        execution.1.won = true ∧ ¬ OutcomeBadEventOccurs execution.2 execution.1 .encoding ∧
-          ¬ DecidingChainValueRevealed execution.2 execution.1 |
-      detailedGameWithCache precomputedScheme adversary] ≤
+    Pr{let execution ← detailedGameWithCache precomputedScheme adversary}[execution.1.won = true ∧ ¬ OutcomeBadEventOccurs execution.2 execution.1 .encoding ∧
+          ¬ DecidingChainValueRevealed execution.2 execution.1] ≤
       ((D + 49 : ℕ) : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞) := by
   have hbound := decidingSecondLane_probability_le (Direct.withForgedEncodingQuery adversary)
     (D + 1) (Direct.withForgedEncodingQuery_isDirectQueryBound adversary D hD)

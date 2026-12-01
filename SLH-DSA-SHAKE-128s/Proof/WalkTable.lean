@@ -44,14 +44,14 @@ be allowed to use where the run can be. -/
 theorem evalDist_bind_congr_support {α β : Type} (oa : ProbComp α) (f g : α → ProbComp β)
     (h : ∀ a ∈ support oa, 𝒟[f a] = 𝒟[g a]) : 𝒟[oa >>= f] = 𝒟[oa >>= g] := by
   refine SPMF.ext fun x => ?_
-  rw [show 𝒟[oa >>= f] x = Pr[= x | oa >>= f] from (probOutput_def _ _).symm,
-    show 𝒟[oa >>= g] x = Pr[= x | oa >>= g] from (probOutput_def _ _).symm,
-    probOutput_bind_eq_tsum, probOutput_bind_eq_tsum]
+  rw [show 𝒟[oa >>= f] x = Pr{let y ← oa >>= f}[y = x] from (prEvent_eq_evalDist_singleton _ _).symm,
+    show 𝒟[oa >>= g] x = Pr{let y ← oa >>= g}[y = x] from (prEvent_eq_evalDist_singleton _ _).symm,
+    OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_bind_eq_tsum]
   refine tsum_congr fun a => ?_
   by_cases hmem : a ∈ support oa
-  · rw [show Pr[= x | f a] = Pr[= x | g a] from by
-      rw [probOutput_def, probOutput_def, h a hmem]]
-  · rw [probOutput_eq_zero_of_not_mem_support hmem, zero_mul, zero_mul]
+  · rw [show Pr{let y ← f a}[y = x] = Pr{let y ← g a}[y = x] from by
+      rw [prEvent_eq_evalDist_singleton, prEvent_eq_evalDist_singleton, h a hmem]]
+  · rw [(prEvent_eq_zero_of_not_mem_support _) hmem, zero_mul, zero_mul]
 
 /-! ## The walk a table determines -/
 
@@ -89,7 +89,7 @@ theorem mem_support_graphWalk_walkOfTable (prfSeed publicSeed : Digest)
   refine ⟨(table.1 Node.secretSeed, prfSeed, publicSeed), by simp [seeds],
     (table.1, Programming.cacheFrom publicSeed table.1 (fullOutput table.1 table.2)
       Programming.order ∅), ?_, rfl⟩
-  rw [Averaging.support_eq_of_evalDist_eq
+  rw [Averaging.support_eq_of_evalDistEq
     (Programming.warmup_uniform publicSeed (table.1 Node.secretSeed)), support_map]
   refine ⟨fullOutput table.1 table.2, by simp, ?_⟩
   simp only [cellsOfOutputs_fullOutput]
@@ -105,7 +105,7 @@ theorem secretSeed_of_mem_support (publicSeed secretSeed : Digest)
     (hresult : result ∈ support
       ((simulateQ randomOracle (Programming.warmup publicSeed secretSeed)).run ∅)) :
     result.1 Node.secretSeed = secretSeed := by
-  rw [Averaging.support_eq_of_evalDist_eq (Programming.warmup_uniform publicSeed secretSeed),
+  rw [Averaging.support_eq_of_evalDistEq (Programming.warmup_uniform publicSeed secretSeed),
     support_map] at hresult
   obtain ⟨outputs, -, houtputs⟩ := hresult
   rw [← houtputs]

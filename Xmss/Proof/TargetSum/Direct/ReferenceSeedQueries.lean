@@ -68,7 +68,7 @@ theorem expectedSeedQueries_gameRest_eq (adversary : Adversary)
   exact expectedSeedQueries_adversaryPhase_eq adversary publicKey secretKey cache
 
 noncomputable def expectedDirectSeedQueries (adversary : Adversary) : ℝ≥0∞ :=
-  ∑' keyResult, Pr[= keyResult | (simulateQ romImpl precomputedScheme.keygen).run ∅] *
+  ∑' keyResult, Pr{let x ← (simulateQ romImpl precomputedScheme.keygen).run ∅}[x = keyResult] *
     expectedSimulatedQueryCount (cappedUnloggedMappedAdversaryImpl keyResult.1.1 keyResult.1.2)
       IsDirectSeedQuery (adversary.main keyResult.1.1) keyResult.2
 

@@ -39,8 +39,7 @@ theorem sourcePrefixFinish_eq_uniform_afterHash (key : CappedExecution.Programme
 theorem sourcePrefixFinishAfterHash_revealed_probability_eq_zero_of_invalid
     (key : CappedExecution.ProgrammedGlobalChainKeygenView) (prefixResult : Forgery × CappedExecution.SourceExactTracedState)
     (output : Digest) (hinvalid : ¬Code.ValidDigest (output)) :
-    Pr[fun result => SourceWinningRevealedEvent (key, result) |
-      sourcePrefixFinishAfterHash key prefixResult output] = 0 := by
+    Pr{let result ← sourcePrefixFinishAfterHash key prefixResult output}[SourceWinningRevealedEvent (key, result)] = 0 := by
   unfold sourcePrefixFinishAfterHash
   rw [verifyAfterDigest_eq_false_of_invalid _ _ _ _ hinvalid]
   simp [SourceWinningRevealedEvent, CappedExecution.cappedBothEncodingProjection, CappedExecution.sourceGlobalExactProgramResult,

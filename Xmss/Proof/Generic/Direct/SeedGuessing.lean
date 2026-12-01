@@ -333,10 +333,10 @@ def DerivationHit (seed : MasterSeed) (input : HashInput) : Prop :=
 
 omit [Code] in
 theorem probEvent_traceHits_derivationHit_le (inputs : List HashInput) :
-    Pr[fun seed => TraceHits (DerivationHit seed) inputs | sampleMasterSeed] ≤
+    Pr{let seed ← sampleMasterSeed}[TraceHits (DerivationHit seed) inputs] ≤
       (inputs.filter (fun input => decide (MaySeedHit input))).length /
         ((2 ^ 256 : Nat) : ℝ≥0∞) := by
-  refine (probEvent_mono ?_).trans
+  refine (prEvent_mono ?_).trans
     (probEvent_seedHitLog_le (inputs.filter (fun input => decide (MaySeedHit input))))
   rintro seed _ ⟨input, hinput, hseed, hmay⟩
   exact ⟨input, List.mem_filter.mpr ⟨hinput, by simpa using hmay⟩, hseed⟩
@@ -346,26 +346,26 @@ omit [Code] in
 theorem probOutput_stopBefore_derivationHit_le {α : Type} (computation : OracleComp OracleWorld α)
     (cache : QueryCache HashSpec) (D : ℕ)
     (hbound : computation.IsQueryBoundP (hashBad MaySeedHit) D) :
-    Pr[= none | sampleMasterSeed >>= fun seed =>
-      (simulateQ romImpl (stopBefore (hashBad (DerivationHit seed)) computation)).run' cache] ≤
+    Pr{let x ← (sampleMasterSeed >>= fun seed =>
+      (simulateQ romImpl (stopBefore (hashBad (DerivationHit seed)) computation)).run' cache)}[x = none] ≤
         D / ((2 ^ 256 : Nat) : ℝ≥0∞) := by
   classical
   let trace := (simulateQ romImpl (traceHashes computation)).run' cache
   calc
-    _ = Pr[= true | sampleMasterSeed >>= fun seed =>
-        (fun result => decide (TraceHits (DerivationHit seed) result.2)) <$> trace] := by
-      simp only [probOutput_bind_eq_tsum, probOutput_stopBefore_none, probOutput_map,
+    _ = Pr{let x ← (sampleMasterSeed >>= fun seed =>
+        (fun result => decide (TraceHits (DerivationHit seed) result.2)) <$> trace)}[x = true] := by
+      simp only [OracleComp.prEvent_bind_eq_tsum, probOutput_stopBefore_none, prEvent_map,
         decide_eq_true_eq]
       rfl
-    _ = Pr[= true | trace >>= fun result =>
-        (fun seed => decide (TraceHits (DerivationHit seed) result.2)) <$> sampleMasterSeed] := by
+    _ = Pr{let x ← (trace >>= fun result =>
+        (fun seed => decide (TraceHits (DerivationHit seed) result.2)) <$> sampleMasterSeed)}[x = true] := by
       simp only [← bind_pure_comp]
-      exact probOutput_bind_bind_swap _ _ _ _
+      exact OracleComp.prEvent_bind_bind_swap _ _ _ _
     _ ≤ _ := by
       rw [← probEvent_eq_eq_probOutput]
-      apply probEvent_bind_le_of_forall_le
+      apply prEvent_bind_le_of_forall_le
       intro result hresult
-      simp only [probEvent_map, Function.comp_def, decide_eq_true_eq]
+      simp only [prEvent_map, Function.comp_def, decide_eq_true_eq]
       exact (probEvent_traceHits_derivationHit_le result.2).trans
         (ENNReal.div_le_div
           (by exact_mod_cast traceHashes_filter_length_le computation cache D hbound result hresult)
@@ -378,20 +378,20 @@ theorem probEvent_random_cache_change_derivationHit_le {α : Type}
     (initial : MasterSeed → QueryCache HashSpec) (cache : QueryCache HashSpec)
     (hagree : ∀ seed, AgreeOutside (DerivationHit seed) (initial seed) cache)
     (D : ℕ) (hbound : computation.IsQueryBoundP (hashBad MaySeedHit) D) (event : α → Prop) :
-    Pr[event | sampleMasterSeed >>= fun seed => (simulateQ romImpl computation).run' (initial seed)] ≤
-      Pr[event | (simulateQ romImpl computation).run' cache] + D / ((2 ^ 256 : Nat) : ℝ≥0∞) := by
+    Pr{let x ← sampleMasterSeed >>= fun seed => (simulateQ romImpl computation).run' (initial seed)}[event x] ≤
+      Pr{let x ← (simulateQ romImpl computation).run' cache}[event x] + D / ((2 ^ 256 : Nat) : ℝ≥0∞) := by
   classical
   let stopped := fun seed =>
     (simulateQ romImpl (stopBefore (hashBad (DerivationHit seed)) computation)).run' cache
   calc
-    _ ≤ Pr[event | sampleMasterSeed >>= fun _ => (simulateQ romImpl computation).run' cache] +
-        Pr[= none | sampleMasterSeed >>= stopped] := by
-      simp only [probEvent_bind_eq_tsum, probOutput_bind_eq_tsum, ← ENNReal.tsum_add]
+    _ ≤ Pr{let x ← sampleMasterSeed >>= fun _ => (simulateQ romImpl computation).run' cache}[event x] +
+        Pr{let x ← sampleMasterSeed >>= stopped}[x = none] := by
+      simp only [OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_bind_eq_tsum, ← ENNReal.tsum_add]
       exact ENNReal.tsum_le_tsum fun seed =>
         (mul_le_mul' le_rfl (probEvent_cache_change_le (DerivationHit seed)
           computation (initial seed) cache (hagree seed) event)).trans_eq (mul_add ..)
     _ ≤ _ := by
-      simpa [stopped] using add_le_add (le_refl (Pr[event | (simulateQ romImpl computation).run' cache]))
+      simpa [stopped] using add_le_add (le_refl (Pr{let x ← (simulateQ romImpl computation).run' cache}[event x]))
         (probOutput_stopBefore_derivationHit_le computation cache D hbound)
 
 theorem signingDerivationCache_agreeOutside_derivationHit (seed : MasterSeed)
@@ -419,19 +419,19 @@ theorem signingDerivationCache_agreeOutside_derivationHit (seed : MasterSeed)
 
 theorem forgeAdvantage_deterministic_le_table_direct (adversary : Adversary) (D : ℕ)
     (hD : Direct.IsDirectQueryBound adversary D) :
-    forgeAdvantage scheme adversary ≤ Pr[= true | independentTableGame adversary] +
+    forgeAdvantage scheme adversary ≤ Pr{let x ← independentTableGame adversary}[x = true] +
       D / ((2 ^ 256 : Nat) : ℝ≥0∞) := by
   classical
   unfold forgeAdvantage independentTableGame
-  simp only [probOutput_def, evalDist_gameCore_deterministic_programmed,
+  simp only [prEvent_eq_evalDist_singleton, evalDist_gameCore_deterministic_programmed,
     evalDist_programmedDeterministicGame_seed_last]
-  change Pr[= true | drawSigningMaterial >>= fun material => sampleMasterSeed >>= fun seed =>
+  change Pr{let x ← (drawSigningMaterial >>= fun material => sampleMasterSeed >>= fun seed =>
       (simulateQ romImpl (tableGameAfterSecrets adversary (material.1)
         (material.2.1) material.2.2)).run'
-        (signingDerivationCache seed material.1 material.2.1 material.2.2)] ≤
-    Pr[= true | drawSigningMaterial >>= fun material =>
+        (signingDerivationCache seed material.1 material.2.1 material.2.2))}[x = true] ≤
+    Pr{let x ← (drawSigningMaterial >>= fun material =>
       (simulateQ romImpl (tableGameAfterSecrets adversary (material.1)
-        (material.2.1) material.2.2)).run' ∅] + _
+        (material.2.1) material.2.2)).run' ∅)}[x = true] + _
   rw [← probEvent_eq_eq_probOutput, ← probEvent_eq_eq_probOutput]
   apply probEvent_bind_congr_le_add
   intro material _

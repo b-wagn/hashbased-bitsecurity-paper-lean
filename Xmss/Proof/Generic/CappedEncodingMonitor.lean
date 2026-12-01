@@ -51,12 +51,12 @@ omit [Code] in
 theorem uniformDigest_if_eq_probability_le
     (target : Digest) (resume : Digest → ProbComp Bool) (ε : ℝ≥0∞)
     (hresume : ∀ digest, digest ≠ target →
-      Pr[(· = true) | resume digest] ≤ ε) :
-    Pr[(· = true) | do
+      Pr{let x ← resume digest}[x = true] ≤ ε) :
+    Pr{let x ← (do
       let digest ← $ᵗ Digest
-      if digest = target then pure true else resume digest] ≤
+      if digest = target then pure true else resume digest)}[x = true] ≤
       (Fintype.card Digest : ℝ≥0∞)⁻¹ + ε := by
-  refine (probEvent_bind_le_probEvent_add
+  refine (prEvent_bind_le_prEvent_add
     (p := fun digest : Digest => digest = target) (ε := ε) ?_).trans ?_
   · intro digest _hdigest hmiss
     simpa [hmiss] using hresume digest hmiss
@@ -64,7 +64,7 @@ theorem uniformDigest_if_eq_probability_le
 
 theorem uniformDigest_valid_bonus_sum_eq :
     ∑ digest : Digest,
-        Pr[= digest | $ᵗ Digest] *
+        Pr{let x ← $ᵗ Digest}[x = digest] *
           (if Code.ValidDigest digest then
             (Code.validDigests.card : ℝ≥0∞)⁻¹ else 0) =
       (Fintype.card Digest : ℝ≥0∞)⁻¹ := by
@@ -88,7 +88,7 @@ theorem uniformDigest_valid_bonus_sum_eq :
 omit [Code] in
 theorem uniformDigest_mem_bonus_sum_eq (targets : Finset Digest) :
     ∑ digest : Digest,
-        Pr[= digest | $ᵗ Digest] *
+        Pr{let x ← $ᵗ Digest}[x = digest] *
           (if digest ∈ targets then 1 else 0) =
       (targets.card : ℝ≥0∞) *
         (Fintype.card Digest : ℝ≥0∞)⁻¹ := by
@@ -103,7 +103,7 @@ theorem uniformDigest_mem_bonus_sum_eq (targets : Finset Digest) :
 
 theorem uniformDigest_valid_scaled_bonus_sum_eq (scale : Nat) :
     ∑ digest : Digest,
-        Pr[= digest | $ᵗ Digest] *
+        Pr{let x ← $ᵗ Digest}[x = digest] *
           (if Code.ValidDigest digest then
             (scale : ℝ≥0∞) *
               (Code.validDigests.card : ℝ≥0∞)⁻¹ else 0) =
@@ -112,7 +112,7 @@ theorem uniformDigest_valid_scaled_bonus_sum_eq (scale : Nat) :
   calc
     _ = (scale : ℝ≥0∞) *
         (∑ digest : Digest,
-          Pr[= digest | $ᵗ Digest] *
+          Pr{let x ← $ᵗ Digest}[x = digest] *
             (if Code.ValidDigest digest then
               (Code.validDigests.card : ℝ≥0∞)⁻¹ else 0)) := by
           rw [Finset.mul_sum]
@@ -126,7 +126,7 @@ theorem uniformDigest_valid_scaled_bonus_sum_eq (scale : Nat) :
 
 theorem uniformDigest_sign_bonus_sum_le (targets : Finset Digest) :
     ∑ digest : Digest,
-        Pr[= digest | $ᵗ Digest] *
+        Pr{let x ← $ᵗ Digest}[x = digest] *
           (if Code.ValidDigest digest then
             if digest ∈ targets then 1 else 0
           else
@@ -138,7 +138,7 @@ theorem uniformDigest_sign_bonus_sum_le (targets : Finset Digest) :
     (Code.validDigests.card : ℝ≥0∞)⁻¹
   calc
     _ ≤ ∑ digest : Digest,
-        Pr[= digest | $ᵗ Digest] *
+        Pr{let x ← $ᵗ Digest}[x = digest] *
           ((if digest ∈ targets then 1 else 0) +
             if Code.ValidDigest digest then 0 else removed) := by
           apply Finset.sum_le_sum
@@ -153,25 +153,25 @@ theorem uniformDigest_sign_bonus_sum_le (targets : Finset Digest) :
             · simp only [hvalid, hmem, ↓reduceIte, zero_add]
               exact le_rfl
     _ = (∑ digest : Digest,
-          Pr[= digest | $ᵗ Digest] *
+          Pr{let x ← $ᵗ Digest}[x = digest] *
             (if digest ∈ targets then 1 else 0)) +
         ∑ digest : Digest,
-          Pr[= digest | $ᵗ Digest] *
+          Pr{let x ← $ᵗ Digest}[x = digest] *
             (if Code.ValidDigest digest then 0 else removed) := by
               simp_rw [mul_add]
               rw [Finset.sum_add_distrib]
     _ = (∑ digest : Digest,
-          Pr[= digest | $ᵗ Digest] *
+          Pr{let x ← $ᵗ Digest}[x = digest] *
             (if Code.ValidDigest digest then removed else 0)) +
         ∑ digest : Digest,
-          Pr[= digest | $ᵗ Digest] *
+          Pr{let x ← $ᵗ Digest}[x = digest] *
             (if Code.ValidDigest digest then 0 else removed) := by
               have hfirst :
                 ∑ digest : Digest,
-                    Pr[= digest | $ᵗ Digest] *
+                    Pr{let x ← $ᵗ Digest}[x = digest] *
                       (if digest ∈ targets then 1 else 0) =
                   ∑ digest : Digest,
-                    Pr[= digest | $ᵗ Digest] *
+                    Pr{let x ← $ᵗ Digest}[x = digest] *
                       (if Code.ValidDigest digest then removed else 0) := by
                 calc
                   _ = (targets.card : ℝ≥0∞) *
@@ -182,14 +182,14 @@ theorem uniformDigest_sign_bonus_sum_le (targets : Finset Digest) :
                     exact (uniformDigest_valid_scaled_bonus_sum_eq targets.card).symm
               rw [hfirst]
     _ = ∑ digest : Digest,
-        Pr[= digest | $ᵗ Digest] * removed := by
+        Pr{let x ← $ᵗ Digest}[x = digest] * removed := by
           rw [← Finset.sum_add_distrib]
           apply Finset.sum_congr rfl
           intro digest _hdigest
           by_cases hvalid : Code.ValidDigest digest <;> simp [hvalid]
     _ = removed := by
           rw [← Finset.sum_mul]
-          have hmass : ∑ digest : Digest, Pr[= digest | $ᵗ Digest] = 1 :=
+          have hmass : ∑ digest : Digest, Pr{let x ← $ᵗ Digest}[x = digest] = 1 :=
             sum_probOutput_eq_one (mx := ($ᵗ Digest)) (by simp)
           rw [hmass, one_mul]
 
@@ -211,19 +211,19 @@ theorem applyUniformSignAttemptMonitor_true_probability_le
     (resume : Digest → EncodingMonitor.State → ProbComp Bool)
     (state : EncodingMonitor.State) (fuel : Nat)
     (hresume : ∀ digest nextState,
-      Pr[(· = true) | resume digest nextState] ≤
+      Pr{let x ← resume digest nextState}[x = true] ≤
         (fuel : ℝ≥0∞) * (Fintype.card Digest : ℝ≥0∞)⁻¹ +
           State.pendingRisk nextState) :
-    Pr[(· = true) | applyUniformSignAttemptMonitor leafIndex resume state] ≤
+    Pr{let x ← applyUniformSignAttemptMonitor leafIndex resume state}[x = true] ≤
       (fuel : ℝ≥0∞) * (Fintype.card Digest : ℝ≥0∞)⁻¹ +
         State.pendingRisk state := by
   cases hsigned : state.signed leafIndex with
   | some target =>
       unfold applyUniformSignAttemptMonitor
-      rw [probEvent_bind_eq_tsum, tsum_fintype]
+      rw [OracleComp.prEvent_bind_eq_tsum, tsum_fintype]
       calc
         _ ≤ ∑ digest : Digest,
-            Pr[= digest | $ᵗ Digest] *
+            Pr{let x ← $ᵗ Digest}[x = digest] *
               ((fuel : ℝ≥0∞) * (Fintype.card Digest : ℝ≥0∞)⁻¹ +
                 State.pendingRisk state) := by
                   apply Finset.sum_le_sum
@@ -234,7 +234,7 @@ theorem applyUniformSignAttemptMonitor_true_probability_le
                   · simpa [hvalid] using hresume digest state
         _ = _ := by
               rw [← Finset.sum_mul]
-              have hmass : ∑ digest : Digest, Pr[= digest | $ᵗ Digest] = 1 :=
+              have hmass : ∑ digest : Digest, Pr{let x ← $ᵗ Digest}[x = digest] = 1 :=
                 sum_probOutput_eq_one (mx := ($ᵗ Digest)) (by simp)
               rw [hmass, one_mul]
   | none =>
@@ -245,10 +245,10 @@ theorem applyUniformSignAttemptMonitor_true_probability_le
       have hrisk : remaining + removed = State.pendingRisk state := by
         exact State.pendingRisk_install_add state leafIndex 0
       unfold applyUniformSignAttemptMonitor
-      rw [probEvent_bind_eq_tsum, tsum_fintype]
+      rw [OracleComp.prEvent_bind_eq_tsum, tsum_fintype]
       calc
         _ ≤ ∑ digest : Digest,
-            Pr[= digest | $ᵗ Digest] *
+            Pr{let x ← $ᵗ Digest}[x = digest] *
               (base + remaining +
                 if Code.ValidDigest digest then
                   if digest ∈ state.pending leafIndex then 1 else 0
@@ -269,26 +269,26 @@ theorem applyUniformSignAttemptMonitor_true_probability_le
                         hresume digest (state.install leafIndex digest)
                   · simp only [hvalid, ↓reduceIte]
                     calc
-                      Pr[(· = true) | resume digest state] ≤
+                      Pr{let x ← resume digest state}[x = true] ≤
                           base + State.pendingRisk state := by
                             simpa [base] using hresume digest state
                       _ = base + remaining + removed := by rw [← hrisk]; ac_rfl
         _ = (base + remaining) +
             ∑ digest : Digest,
-              Pr[= digest | $ᵗ Digest] *
+              Pr{let x ← $ᵗ Digest}[x = digest] *
                 (if Code.ValidDigest digest then
                   if digest ∈ state.pending leafIndex then 1 else 0
                 else removed) := by
                   rw [show (∑ digest : Digest,
-                      Pr[= digest | $ᵗ Digest] *
+                      Pr{let x ← $ᵗ Digest}[x = digest] *
                         (base + remaining +
                           (if Code.ValidDigest digest then
                             if digest ∈ state.pending leafIndex then 1 else 0
                           else removed))) =
                       (∑ digest : Digest,
-                        Pr[= digest | $ᵗ Digest] * (base + remaining)) +
+                        Pr{let x ← $ᵗ Digest}[x = digest] * (base + remaining)) +
                       ∑ digest : Digest,
-                        Pr[= digest | $ᵗ Digest] *
+                        Pr{let x ← $ᵗ Digest}[x = digest] *
                           (if Code.ValidDigest digest then
                             if digest ∈ state.pending leafIndex then 1 else 0
                           else removed) by
@@ -297,7 +297,7 @@ theorem applyUniformSignAttemptMonitor_true_probability_le
                             intro digest _hdigest
                             rw [mul_add]]
                   rw [← Finset.sum_mul]
-                  have hmass : ∑ digest : Digest, Pr[= digest | $ᵗ Digest] = 1 :=
+                  have hmass : ∑ digest : Digest, Pr{let x ← $ᵗ Digest}[x = digest] = 1 :=
                     sum_probOutput_eq_one (mx := ($ᵗ Digest)) (by simp)
                   rw [hmass, one_mul]
         _ ≤ (base + remaining) + removed := by
@@ -323,10 +323,10 @@ theorem applyUniformQueryMonitor_true_probability_le
     (resume : Digest → EncodingMonitor.State → ProbComp Bool)
     (state : EncodingMonitor.State) (fuel : Nat)
     (hresume : ∀ digest nextState,
-      Pr[(· = true) | resume digest nextState] ≤
+      Pr{let x ← resume digest nextState}[x = true] ≤
         (fuel : ℝ≥0∞) * (Fintype.card Digest : ℝ≥0∞)⁻¹ +
           State.pendingRisk nextState) :
-    Pr[(· = true) | applyUniformQueryMonitor leafIndex resume state] ≤
+    Pr{let x ← applyUniformQueryMonitor leafIndex resume state}[x = true] ≤
       (fuel.succ : ℝ≥0∞) * (Fintype.card Digest : ℝ≥0∞)⁻¹ +
         State.pendingRisk state := by
   cases hsigned : state.signed leafIndex with
@@ -343,16 +343,15 @@ theorem applyUniformQueryMonitor_true_probability_le
         ac_rfl
   | none =>
       unfold applyUniformQueryMonitor
-      rw [hsigned, probEvent_bind_eq_tsum, tsum_fintype]
+      rw [hsigned, OracleComp.prEvent_bind_eq_tsum, tsum_fintype]
       calc
         ∑ digest : Digest,
-            Pr[= digest | $ᵗ Digest] *
-              Pr[(· = true) |
-                if Code.ValidDigest digest then
+            Pr{let x ← $ᵗ Digest}[x = digest] *
+              Pr{let x ← (if Code.ValidDigest digest then
                   resume digest (state.addPending leafIndex digest)
-                else resume digest state] ≤
+                else resume digest state)}[x = true] ≤
           ∑ digest : Digest,
-            Pr[= digest | $ᵗ Digest] *
+            Pr{let x ← $ᵗ Digest}[x = digest] *
               ((fuel : ℝ≥0∞) * (Fintype.card Digest : ℝ≥0∞)⁻¹ +
                 State.pendingRisk state +
                 if Code.ValidDigest digest then
@@ -363,8 +362,7 @@ theorem applyUniformQueryMonitor_true_probability_le
                     by_cases hvalid : Code.ValidDigest digest
                     · simp only [hvalid, ↓reduceIte]
                       calc
-                        Pr[(· = true) |
-                            resume digest (state.addPending leafIndex digest)] ≤
+                        Pr{let x ← resume digest (state.addPending leafIndex digest)}[x = true] ≤
                           (fuel : ℝ≥0∞) *
                               (Fintype.card Digest : ℝ≥0∞)⁻¹ +
                             State.pendingRisk (state.addPending leafIndex digest) :=
@@ -384,7 +382,7 @@ theorem applyUniformQueryMonitor_true_probability_le
               simp_rw [mul_add]
               rw [Finset.sum_add_distrib, Finset.sum_add_distrib,
                 ← Finset.sum_mul, ← Finset.sum_mul]
-              have hmass : ∑ digest : Digest, Pr[= digest | $ᵗ Digest] = 1 :=
+              have hmass : ∑ digest : Digest, Pr{let x ← $ᵗ Digest}[x = digest] = 1 :=
                 sum_probOutput_eq_one (mx := ($ᵗ Digest)) (by simp)
               rw [hmass, one_mul, uniformDigest_valid_bonus_sum_eq, one_mul]
         _ = (fuel.succ : ℝ≥0∞) *

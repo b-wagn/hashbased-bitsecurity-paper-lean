@@ -22,11 +22,10 @@ theorem fresh_verification_probability_le (adversary : Generic.Adversary)
       (adversaryPhase adversary keyResult.1.1 keyResult.1.2)).run keyResult.2))
     (hfresh : before.2 (forgeryEncodingInput keyResult.1.1 before.1.1) = none)
     (signed : Digest) :
-    Pr[fun result : GameOutcome × QueryCache HashSpec => result.1.won = true |
-      (simulateQ romImpl (verificationPhase keyResult.1.1 keyResult.1.2 before.1)).run before.2] ≤
-      Pr[fun digest => before.1.1.signature.chainValue (freshChain signed digest) =
+    Pr{let result ← (simulateQ romImpl (verificationPhase keyResult.1.1 keyResult.1.2 before.1)).run before.2}[result.1.won = true] ≤
+      Pr{let digest ← ($ᵗ Digest)}[before.1.1.signature.chainValue (freshChain signed digest) =
           honestChainValue before.2 keyResult.1.2 before.1.1.epoch (freshChain signed digest)
-            (encode digest (freshChain signed digest)) | ($ᵗ Digest)] +
+            (encode digest (freshChain signed digest))] +
         ((663 : ℝ≥0∞) / 16) / ((2 ^ digestBits : ℕ) : ℝ≥0∞) := by
   classical
   let input := forgeryEncodingInput keyResult.1.1 before.1.1
@@ -43,15 +42,14 @@ theorem fresh_verification_probability_le (adversary : Generic.Adversary)
   have hcollision := zeroHash_prefix_no_structural_collision adversary hzero keyResult.1.1
     keyResult.1.2 keyResult.2 before hbefore
   have hpointwise (digest : Digest) :
-      Pr[fun result : GameOutcome × QueryCache HashSpec => result.1.won = true |
-        (simulateQ romImpl (verificationPhase keyResult.1.1 keyResult.1.2 before.1)).run
-          (before.2.cacheQuery input digest)] ≤
+      Pr{let result ← ((simulateQ romImpl (verificationPhase keyResult.1.1 keyResult.1.2 before.1)).run
+          (before.2.cacheQuery input digest))}[result.1.won = true] ≤
         (if guess digest then 1 else 0) +
           ((decidingQueryBound - (encode digest (freshChain signed digest)).val : ℕ) : ℝ≥0∞) /
             ((2 ^ digestBits : ℕ) : ℝ≥0∞) := by
     by_cases hguess : guess digest
     · rw [if_pos hguess]
-      exact le_add_right probEvent_le_one
+      exact le_add_right (prEvent_le_one _)
     · rw [if_neg hguess, zero_add]
       have hprefix := fresh_encoding_prefix_support adversary keyResult.1.1 keyResult.1.2
         keyResult.2 before hbefore hfresh digest
@@ -75,23 +73,23 @@ theorem fresh_verification_probability_le (adversary : Generic.Adversary)
         exact no_structural_collision_cacheQuery_encoding keyResult.1.2 keyResult.2 before.2
           hle before.1.1.epoch before.1.1.message before.1.1.signature.randomness digest
           (by rw [← hinput]; exact hfresh) hcollision
-      refine (probEvent_mono fun result _ hwon => (result.1.won_eq_true_iff.mp hwon).2.2).trans ?_
+      refine (prEvent_mono fun result _ hwon => (result.1.won_eq_true_iff.mp hwon).2.2).trans ?_
       exact path_verification_probability_le (withForgedEncodingQuery adversary) keyResult hkey
         (before.1, before.2.cacheQuery input digest) hprefix (encode digest)
         (freshChain signed digest) hdecode hvalue hnone
-  rw [verificationPhase_run_fresh_cached _ _ _ _ hfresh, probEvent_bind_eq_tsum]
+  rw [verificationPhase_run_fresh_cached _ _ _ _ hfresh, OracleComp.prEvent_bind_eq_tsum]
   calc
-    _ ≤ ∑' digest, Pr[= digest | ($ᵗ Digest)] *
+    _ ≤ ∑' digest, Pr{let x ← ($ᵗ Digest)}[x = digest] *
         ((if guess digest then 1 else 0) +
           ((decidingQueryBound - (encode digest (freshChain signed digest)).val : ℕ) : ℝ≥0∞) /
             ((2 ^ digestBits : ℕ) : ℝ≥0∞)) := by
       exact ENNReal.tsum_le_tsum fun digest => mul_le_mul' le_rfl (hpointwise digest)
-    _ = Pr[guess | ($ᵗ Digest)] +
-        (∑' digest, Pr[= digest | ($ᵗ Digest)] *
+    _ = Pr{let x ← ($ᵗ Digest)}[guess x] +
+        (∑' digest, Pr{let x ← ($ᵗ Digest)}[x = digest] *
           ((decidingQueryBound - (encode digest (freshChain signed digest)).val : ℕ) : ℝ≥0∞)) /
             ((2 ^ digestBits : ℕ) : ℝ≥0∞) := by
       simp_rw [mul_add, div_eq_mul_inv, ← mul_assoc]
-      rw [ENNReal.tsum_add, ENNReal.tsum_mul_right, probEvent_eq_tsum_ite]
+      rw [ENNReal.tsum_add, ENNReal.tsum_mul_right, OracleComp.prEvent_eq_tsum_ite]
       congr 1
       apply tsum_congr
       intro digest

@@ -62,7 +62,7 @@ theorem expectedTableSeedQueries_memo_eq_reference (adversary : Adversary) :
         (gameCore precomputedScheme (Seeded.memoAdversary adversary)) ∅ := by
   unfold expectedTableSeedQueries
   simp_rw [expectedQueries_eq_selectedCostWorld]
-  rw [← tsum_probOutput_bind_mul]
+  rw [← OracleComp.tsum_prEvent_bind_mul]
   apply tsum_congr
   intro result
   rw [probOutput_congr rfl (evalDist_independentTableRun_memo (selectedCostHash MaySeedHit) adversary (∅, 0))]
@@ -90,7 +90,7 @@ theorem forgeAdvantage_deterministic_le_reference_expectedReferenceSeed (adversa
         (gameCore precomputedScheme (Seeded.memoAdversary adversary)) ∅ / ((2 ^ 256 : Nat) : ℝ≥0∞) := by
   calc
     _ ≤ forgeAdvantage Seeded.scheme (Seeded.memoAdversary adversary) := forgeAdvantage_seeded_le_memo adversary
-    _ ≤ Pr[= true | Seeded.independentTableGame (Seeded.memoAdversary adversary)] +
+    _ ≤ Pr{let x ← Seeded.independentTableGame (Seeded.memoAdversary adversary)}[x = true] +
         expectedTableSeedQueries (Seeded.memoAdversary adversary) / ((2 ^ 256 : Nat) : ℝ≥0∞) :=
       forgeAdvantage_deterministic_le_table_expectedSeed (Seeded.memoAdversary adversary)
     _ = _ := by

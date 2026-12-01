@@ -121,14 +121,13 @@ theorem checkTrials_run_of_fails :
 `true`. -/
 theorem probEvent_signingFails_le_check {α : Type} (computation : OracleComp OracleWorld α)
     (cache : QueryCache HashSpec) :
-    Pr[fun result => SigningFails parameter seed leafIndex message result.2 |
-        (simulateQ romImpl computation).run cache] ≤
-      Pr[fun result => result = true | (simulateQ romImpl
+    Pr{let result ← (simulateQ romImpl computation).run cache}[SigningFails parameter seed leafIndex message result.2] ≤
+      Pr{let result ← ((simulateQ romImpl
         (computation >>= fun _ =>
-          checkTrials parameter seed leafIndex message signingAttemptLimit 0)).run' cache] := by
+          checkTrials parameter seed leafIndex message signingAttemptLimit 0)).run' cache)}[result = true] := by
   classical
-  rw [simulateQ_bind, StateT.run'_eq, StateT.run_bind, probEvent_map, probEvent_bind_eq_tsum,
-    probEvent_eq_tsum_ite]
+  rw [simulateQ_bind, StateT.run'_eq, StateT.run_bind, prEvent_map, OracleComp.prEvent_bind_eq_tsum,
+    OracleComp.prEvent_eq_tsum_ite]
   refine ENNReal.tsum_le_tsum fun result => ?_
   split_ifs with hfails
   · rw [checkTrials_run_of_fails parameter seed leafIndex message signingAttemptLimit 0 result.2
@@ -307,25 +306,23 @@ theorem checkTrials_true_of_cached :
 /-- The event that the trials failed, after any computation run from the empty cache, is at most
 as likely as the presampled trials all failing. -/
 theorem probEvent_signingFails_le_presampled {α : Type} (computation : OracleComp OracleWorld α) :
-    Pr[fun result => SigningFails parameter seed leafIndex message result.2 |
-        (simulateQ romImpl computation).run ∅] ≤
-      Pr[fun presampled => ∀ index < signingAttemptLimit,
-          TrialFails parameter seed leafIndex message presampled index |
-        presampleChain parameter seed leafIndex message signingAttemptLimit 0 ∅] := by
+    Pr{let result ← (simulateQ romImpl computation).run ∅}[SigningFails parameter seed leafIndex message result.2] ≤
+      Pr{let presampled ← presampleChain parameter seed leafIndex message signingAttemptLimit 0 ∅}[∀ index < signingAttemptLimit,
+          TrialFails parameter seed leafIndex message presampled index] := by
   classical
   refine (probEvent_signingFails_le_check parameter seed leafIndex message computation ∅).trans ?_
   rw [probEvent_congr' (fun _ _ => Iff.rfl)
     (evalDist_run'_eq_presampleChain parameter seed leafIndex message
       (computation >>= fun _ => checkTrials parameter seed leafIndex message signingAttemptLimit 0)
       signingAttemptLimit 0 ∅ (by simp [signingAttemptLimit]) (fun _ _ => rfl)),
-    probEvent_bind_eq_tsum, probEvent_eq_tsum_ite]
+    OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_eq_tsum_ite]
   refine ENNReal.tsum_le_tsum fun presampled => ?_
   by_cases hsupport : presampled ∈ support
       (presampleChain parameter seed leafIndex message signingAttemptLimit 0 ∅)
   · obtain ⟨-, hchain⟩ := presampleChain_support parameter seed leafIndex message
       signingAttemptLimit 0 ∅ (by simp [signingAttemptLimit]) (fun _ _ => rfl) presampled hsupport
     split_ifs with hfails
-    · exact mul_le_of_le_one_right' probEvent_le_one
+    · exact mul_le_of_le_one_right' (prEvent_le_one _)
     · rw [probEvent_eq_zero (fun result hresult htrue => hfails fun index hindex => ?_), mul_zero]
       rw [simulateQ_bind, StateT.run'_eq, StateT.run_bind, support_map, Set.mem_image] at hresult
       obtain ⟨⟨checked, finalCache⟩, hchecked, rfl⟩ := hresult
@@ -334,7 +331,7 @@ theorem probEvent_signingFails_le_presampled {α : Type} (computation : OracleCo
       simpa using checkTrials_true_of_cached parameter seed leafIndex message signingAttemptLimit
         0 presampled middleCache (xmssRom_cache_le computation presampled _ hmiddle) hchain _
         hchecked htrue index hindex
-  · rw [probOutput_eq_zero_of_not_mem_support hsupport, zero_mul]
+  · rw [(prEvent_eq_zero_of_not_mem_support _) hsupport, zero_mul]
     exact zero_le
 
 /-! ### The presampled trials all fail with small probability -/
@@ -375,8 +372,7 @@ theorem card_cachedRandomizers_cacheQuery_le (cache : QueryCache HashSpec) (inpu
     rwa [QueryCache.cacheQuery_of_ne _ _ hne] at hother
 
 theorem probEvent_invalid_uniform :
-    Pr[fun output : Digest => Code.decodeDigest (output) = none |
-      $ᵗ Digest] = 1 - TargetSum.acceptanceProbability := by
+    Pr{let output ← $ᵗ Digest}[Code.decodeDigest (output) = none] = 1 - TargetSum.acceptanceProbability := by
   rw [← code_acceptanceProbability, ← Code.probEvent_invalidDigest_uniformHashOutput]
   congr 1
   funext output
@@ -389,14 +385,13 @@ theorem probEvent_presampleChain_fails_le :
       (∀ index < count,
         cache (randomizerInput parameter seed leafIndex message (trial + index)) = none) →
       (cachedRandomizers parameter leafIndex message cache).card ≤ bound →
-      Pr[fun presampled => ∀ index < count,
-          TrialFails parameter seed leafIndex message presampled (trial + index) |
-        presampleChain parameter seed leafIndex message count trial cache] ≤
+      Pr{let presampled ← presampleChain parameter seed leafIndex message count trial cache}[∀ index < count,
+          TrialFails parameter seed leafIndex message presampled (trial + index)] ≤
       (1 - TargetSum.acceptanceProbability +
         ((bound + count : ℕ) : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞)) ^ count := by
   intro count
   induction count with
-  | zero => intro _ _ _ _ _ _; exact probEvent_le_one.trans (le_of_eq (pow_zero _).symm)
+  | zero => intro _ _ _ _ _ _; exact (prEvent_le_one _).trans (le_of_eq (pow_zero _).symm)
   | succ count ih =>
       intro trial cache bound hbound hfresh hcard
       classical
@@ -407,16 +402,13 @@ theorem probEvent_presampleChain_fails_le :
           (∀ index < count,
             other (randomizerInput parameter seed leafIndex message (trial + 1 + index)) = none) →
           (cachedRandomizers parameter leafIndex message other).card ≤ bound + 1 →
-          Pr[fun presampled => ∀ index < count,
-              TrialFails parameter seed leafIndex message presampled (trial + 1 + index) |
-            presampleChain parameter seed leafIndex message count (trial + 1) other] ≤ rest := by
+          Pr{let presampled ← presampleChain parameter seed leafIndex message count (trial + 1) other}[∀ index < count,
+              TrialFails parameter seed leafIndex message presampled (trial + 1 + index)] ≤ rest := by
         intro other hotherFresh hotherCard
         have := ih (trial + 1) other (bound + 1) (by omega) hotherFresh hotherCard
         simpa [hrest, Nat.add_assoc, Nat.add_comm 1] using this
       have hstep : ∀ randomizerOutput : Digest,
-          Pr[fun presampled => ∀ index < count + 1,
-              TrialFails parameter seed leafIndex message presampled (trial + index) |
-            (match (cache.cacheQuery (randomizerInput parameter seed leafIndex message trial)
+          Pr{let presampled ← (match (cache.cacheQuery (randomizerInput parameter seed leafIndex message trial)
                 randomizerOutput) (digestInput parameter leafIndex message randomizerOutput) with
               | some _ => presampleChain parameter seed leafIndex message count (trial + 1)
                   (cache.cacheQuery (randomizerInput parameter seed leafIndex message trial)
@@ -426,7 +418,8 @@ theorem probEvent_presampleChain_fails_le :
                   presampleChain parameter seed leafIndex message count (trial + 1)
                     ((cache.cacheQuery (randomizerInput parameter seed leafIndex message trial)
                       randomizerOutput).cacheQuery
-                        (digestInput parameter leafIndex message randomizerOutput) digestOutput))] ≤
+                        (digestInput parameter leafIndex message randomizerOutput) digestOutput))}[∀ index < count + 1,
+              TrialFails parameter seed leafIndex message presampled (trial + index)] ≤
             (if randomizerOutput ∈
                 cachedRandomizers parameter leafIndex message cache then rest else 0) +
               (1 - TargetSum.acceptanceProbability) * rest := by
@@ -454,22 +447,21 @@ theorem probEvent_presampleChain_fails_le :
             rw [hcached]
             simp
           rw [if_pos hmem]
-          refine le_add_right ((probEvent_mono fun presampled _ hall =>
+          refine le_add_right ((prEvent_mono fun presampled _ hall =>
             hshift presampled hall).trans (hrestBound _ hfreshAfter ?_))
           rw [hcard₁]
           omega
         · rename_i hnone
           refine le_add_left ?_
-          rw [probEvent_bind_eq_tsum]
+          rw [OracleComp.prEvent_bind_eq_tsum]
           calc
-            ∑' digestOutput, Pr[= digestOutput | $ᵗ Digest] *
-                Pr[fun presampled => ∀ index < count + 1,
-                  TrialFails parameter seed leafIndex message presampled (trial + index) |
-                presampleChain parameter seed leafIndex message count (trial + 1)
+            ∑' digestOutput, Pr{let x ← $ᵗ Digest}[x = digestOutput] *
+                Pr{let presampled ← (presampleChain parameter seed leafIndex message count (trial + 1)
                   ((cache.cacheQuery (randomizerInput parameter seed leafIndex message trial)
                     randomizerOutput).cacheQuery
-                      (digestInput parameter leafIndex message randomizerOutput) digestOutput)] ≤
-              ∑' digestOutput, Pr[= digestOutput | $ᵗ Digest] *
+                      (digestInput parameter leafIndex message randomizerOutput) digestOutput))}[∀ index < count + 1,
+                  TrialFails parameter seed leafIndex message presampled (trial + index)] ≤
+              ∑' digestOutput, Pr{let x ← $ᵗ Digest}[x = digestOutput] *
                 (if Code.decodeDigest (digestOutput) = none then rest
                   else 0) := by
               refine ENNReal.tsum_le_tsum fun digestOutput => mul_le_mul_right ?_ _
@@ -483,7 +475,7 @@ theorem probEvent_presampleChain_fails_le :
                   (randomizerInput_ne_digestInput parameter seed leafIndex message _ _)]
                 exact hfreshAfter index hindex
               split_ifs with hdecode
-              · refine (probEvent_mono fun presampled _ hall =>
+              · refine (prEvent_mono fun presampled _ hall =>
                   hshift presampled hall).trans (hrestBound _ hfresh₂ ?_)
                 refine (card_cachedRandomizers_cacheQuery_le parameter leafIndex message _ _
                   digestOutput (randomizerOutput) rfl).trans ?_
@@ -517,34 +509,33 @@ theorem probEvent_presampleChain_fails_le :
                 rw [hdigest'] at h₂
                 rw [Option.some.inj h₂] at hdecode'
                 exact hdecode hdecode'
-            _ = Pr[fun output : Digest =>
-                  Code.decodeDigest (output) = none | $ᵗ Digest] * rest := by
-              rw [probEvent_eq_tsum_ite, ← ENNReal.tsum_mul_right]
+            _ = Pr{let output ← $ᵗ Digest}[Code.decodeDigest (output) = none] * rest := by
+              rw [OracleComp.prEvent_eq_tsum_ite, ← ENNReal.tsum_mul_right]
               congr 1
               funext digestOutput
               split_ifs <;> simp
             _ = (1 - TargetSum.acceptanceProbability) * rest := by rw [probEvent_invalid_uniform]
       simp only [presampleChain]
-      rw [probEvent_bind_eq_tsum]
+      rw [OracleComp.prEvent_bind_eq_tsum]
       calc
-        _ ≤ ∑' randomizerOutput, Pr[= randomizerOutput | $ᵗ Digest] *
+        _ ≤ ∑' randomizerOutput, Pr{let x ← $ᵗ Digest}[x = randomizerOutput] *
               ((if randomizerOutput ∈
                   cachedRandomizers parameter leafIndex message cache then rest else 0) +
                 (1 - TargetSum.acceptanceProbability) * rest) :=
           ENNReal.tsum_le_tsum fun randomizerOutput => mul_le_mul_right (hstep randomizerOutput) _
-        _ ≤ Pr[fun output : Digest => output ∈
-                cachedRandomizers parameter leafIndex message cache | $ᵗ Digest] * rest +
+        _ ≤ Pr{let output ← $ᵗ Digest}[output ∈
+                cachedRandomizers parameter leafIndex message cache] * rest +
               (1 - TargetSum.acceptanceProbability) * rest := by
           simp only [mul_add]
           rw [ENNReal.tsum_add]
           refine add_le_add (le_of_eq ?_) ?_
-          · rw [probEvent_eq_tsum_ite, ← ENNReal.tsum_mul_right]
+          · rw [OracleComp.prEvent_eq_tsum_ite, ← ENNReal.tsum_mul_right]
             refine tsum_congr fun randomizerOutput => ?_
             split_ifs <;> simp
           · rw [ENNReal.tsum_mul_right]
             calc
               _ ≤ 1 * ((1 - TargetSum.acceptanceProbability) * rest) :=
-                mul_le_mul_left tsum_probOutput_le_one _
+                mul_le_mul_left (OracleComp.tsum_prEvent_le_one _) _
               _ = _ := one_mul _
         _ ≤ ((bound : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞)) * rest +
               (1 - TargetSum.acceptanceProbability) * rest := by
@@ -593,8 +584,7 @@ theorem trialFailure_pow_le :
 /-- Whatever computation runs, the probability that its final cache shows all trials of a
 signing request failing is at most `2^-(2^16)`. -/
 theorem probEvent_signingFails_le {α : Type} (computation : OracleComp OracleWorld α) :
-    Pr[fun result => SigningFails parameter seed leafIndex message result.2 |
-      (simulateQ romImpl computation).run ∅] ≤ (1 / 2) ^ (2 ^ 16) := by
+    Pr{let result ← (simulateQ romImpl computation).run ∅}[SigningFails parameter seed leafIndex message result.2] ≤ (1 / 2) ^ (2 ^ 16) := by
   have hchain := probEvent_presampleChain_fails_le parameter seed leafIndex message
     signingAttemptLimit 0 ∅ 0 (by simp [signingAttemptLimit]) (fun _ _ => by simp)
     (by simp [cachedRandomizers])

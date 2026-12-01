@@ -51,18 +51,15 @@ theorem decidingSecondLane_afterKeygen_le_expected_accepted (adversary : Adversa
         (Deciding.adversaryPhase adversary keyResult.1.1 keyResult.1.2)).run keyResult.2),
       prefixResult.2 (CacheView.encodingInput keyResult.1.2.parameter prefixResult.1.1.epoch
         (prefixResult.1.1.message, prefixResult.1.1.signature.randomness)) ≠ none) :
-    Pr[fun execution : GameOutcome × QueryCache HashSpec =>
-        execution.1.won = true ∧ ¬ OutcomeBadEventOccurs execution.2 execution.1 .encoding ∧
-          ¬ Deciding.DecidingChainValueRevealed execution.2 execution.1 |
-      (simulateQ romImpl (Deciding.adversaryPhase adversary keyResult.1.1 keyResult.1.2 >>=
-        Deciding.verificationPhase keyResult.1.1 keyResult.1.2)).run keyResult.2] ≤
+    Pr{let execution ← ((simulateQ romImpl (Deciding.adversaryPhase adversary keyResult.1.1 keyResult.1.2 >>=
+        Deciding.verificationPhase keyResult.1.1 keyResult.1.2)).run keyResult.2)}[execution.1.won = true ∧ ¬ OutcomeBadEventOccurs execution.2 execution.1 .encoding ∧
+          ¬ Deciding.DecidingChainValueRevealed execution.2 execution.1] ≤
       expectedSimulatedQueryCount romImpl
         (RandomOracle.IsRelevantHashQuery fun input =>
           keygenStructuralTargetInput keyResult.1.2 keyResult.2 input ≠ input)
         (Deciding.adversaryPhase adversary keyResult.1.1 keyResult.1.2) keyResult.2 /
           ((2 ^ digestBits : ℕ) : ℝ≥0∞) +
-        Pr[fun result => HasAcceptedEncoding keyResult.1.2.parameter result.2 |
-          (simulateQ romImpl (Deciding.adversaryPhase adversary keyResult.1.1 keyResult.1.2)).run keyResult.2] *
+        Pr{let result ← (simulateQ romImpl (Deciding.adversaryPhase adversary keyResult.1.1 keyResult.1.2)).run keyResult.2}[HasAcceptedEncoding keyResult.1.2.parameter result.2] *
             ((48 : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞)) := by
   classical
   let event : GameOutcome × QueryCache HashSpec → Prop := fun execution =>
@@ -77,15 +74,15 @@ theorem decidingSecondLane_afterKeygen_le_expected_accepted (adversary : Adversa
     (Deciding.adversaryPhase adversary keyResult.1.1 keyResult.1.2)).run keyResult.2
   let rate := (48 : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞)
   have hpointwise : ∀ result ∈ support adversaryRun,
-      Pr[event | (simulateQ romImpl
-        (Deciding.verificationPhase keyResult.1.1 keyResult.1.2 result.1)).run result.2] ≤
+      Pr{let x ← ((simulateQ romImpl
+        (Deciding.verificationPhase keyResult.1.1 keyResult.1.2 result.1)).run result.2)}[event x] ≤
           (if collision result then 1 else 0) + (if accepted result then rate else 0) := by
     intro result hresult
     by_cases haccepted : accepted result
     · rw [if_pos haccepted]
       by_cases hcollision : collision result
       · rw [if_pos hcollision]
-        exact le_add_right probEvent_le_one
+        exact le_add_right (prEvent_le_one _)
       · rw [if_neg hcollision, zero_add]
         calc
           _ ≤ expectedSimulatedQueryCount romImpl
@@ -107,27 +104,27 @@ theorem decidingSecondLane_afterKeygen_le_expected_accepted (adversary : Adversa
               Deciding.expectedSimulatedQueryCount_verify_deciding_le keyResult.1.2 keyResult.2
                 keyResult.1.1 (Deciding.keygen_publicKey_parameter_eq keyResult hkey)
                 result.1.1.epoch result.1.1.message result.1.1.signature _ result.2
-    · have hzero : Pr[event | (simulateQ romImpl
-          (Deciding.verificationPhase keyResult.1.1 keyResult.1.2 result.1)).run result.2] = 0 := by
+    · have hzero : Pr{let x ← ((simulateQ romImpl
+          (Deciding.verificationPhase keyResult.1.1 keyResult.1.2 result.1)).run result.2)}[event x] = 0 := by
         apply probEvent_eq_zero
         intro execution hexecution hwin
         exact haccepted (winning_verification_hasAcceptedEncoding_at_prefix adversary keyResult
           hkey result hresult (hcached result hresult) execution hexecution hwin.1)
       rw [hzero]
       exact zero_le
-  rw [simulateQ_bind, StateT.run_bind, probEvent_bind_eq_tsum]
+  rw [simulateQ_bind, StateT.run_bind, OracleComp.prEvent_bind_eq_tsum]
   calc
-    _ ≤ ∑' result, Pr[= result | adversaryRun] *
+    _ ≤ ∑' result, Pr{let x ← adversaryRun}[x = result] *
         ((if collision result then 1 else 0) + (if accepted result then rate else 0)) := by
       apply ENNReal.tsum_le_tsum
       intro result
       by_cases hresult : result ∈ support adversaryRun
       · exact mul_le_mul' le_rfl (hpointwise result hresult)
-      · change Pr[= result | adversaryRun] * _ ≤ _
-        rw [probOutput_eq_zero_of_not_mem_support hresult, zero_mul, zero_mul]
-    _ = Pr[collision | adversaryRun] + Pr[accepted | adversaryRun] * rate := by
+      · change Pr{let x ← adversaryRun}[x = result] * _ ≤ _
+        rw [(prEvent_eq_zero_of_not_mem_support _) hresult, zero_mul, zero_mul]
+    _ = Pr{let x ← adversaryRun}[collision x] + Pr{let x ← adversaryRun}[accepted x] * rate := by
       simp_rw [mul_add]
-      rw [ENNReal.tsum_add, probEvent_eq_tsum_ite, probEvent_eq_tsum_ite,
+      rw [ENNReal.tsum_add, OracleComp.prEvent_eq_tsum_ite, OracleComp.prEvent_eq_tsum_ite,
         ← ENNReal.tsum_mul_right]
       congr 1 <;> apply tsum_congr <;> intro result <;> split_ifs <;> simp
     _ ≤ _ := add_le_add
@@ -135,7 +132,7 @@ theorem decidingSecondLane_afterKeygen_le_expected_accepted (adversary : Adversa
         (fun _ _ h => h)) le_rfl
 
 noncomputable def expectedPrefixEncodingQueries (adversary : Adversary) : ℝ≥0∞ :=
-  ∑' keyResult, Pr[= keyResult | (simulateQ romImpl precomputedScheme.keygen).run ∅] *
+  ∑' keyResult, Pr{let x ← (simulateQ romImpl precomputedScheme.keygen).run ∅}[x = keyResult] *
     expectedSimulatedQueryCount romImpl
       (CappedEncodingMonitor.IsEncodingHashQuery keyResult.1.2.parameter)
       (Deciding.adversaryPhase adversary keyResult.1.1 keyResult.1.2) keyResult.2

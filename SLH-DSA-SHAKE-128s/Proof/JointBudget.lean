@@ -110,11 +110,10 @@ theorem probEvent_realFlat_le {adversary : Adversary} {q : Nat}
     (hbudget : TailBudgetW adversary q) (prfSeed publicSeed : Digest) (table : Cells × Padding)
     (event : (((Forgery × Multiplicative Tally) × (Bool × Tally)) × SigningLog) ×
       QueryCache HashSpec → Prop) :
-    Pr[fun r => event r ∧ r.1.1.2.1 = true |
-        realFlat adversary (keysOf prfSeed publicSeed table)
-          (walkOfTable prfSeed publicSeed table).2] ≤
-      Pr[event | ShareJoint.realFlatJ adversary (q - 569) (keysOf prfSeed publicSeed table)
-        (walkOfTable prfSeed publicSeed table).2] :=
+    Pr{let r ← (realFlat adversary (keysOf prfSeed publicSeed table)
+          (walkOfTable prfSeed publicSeed table).2)}[event r ∧ r.1.1.2.1 = true] ≤
+      Pr{let x ← (ShareJoint.realFlatJ adversary (q - 569) (keysOf prfSeed publicSeed table)
+        (walkOfTable prfSeed publicSeed table).2)}[event x] :=
   ShareJoint.probEvent_realFlat_le adversary (q - 569) _ _ event
     (accepted_le hbudget prfSeed publicSeed table) (verify_le hbudget prfSeed publicSeed table)
 

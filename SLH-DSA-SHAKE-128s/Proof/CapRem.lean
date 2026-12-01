@@ -86,27 +86,26 @@ theorem probEvent_le_capCompRem (impl : QueryImpl spec (StateT S ProbComp)) (wei
     (event : β → Prop) :
     ∀ (oa : OracleComp spec α) (limit : Nat) (state : S)
       (next : (α × Nat) × S → ProbComp β),
-      Pr[fun p : (α × S) × β => cost p.1.2 ≤ cost state + limit ∧ event p.2 |
-          ((simulateQ impl oa).run state >>= fun z =>
+      Pr{let p ← ((simulateQ impl oa).run state >>= fun z =>
             (fun b => (z, b)) <$> next ((z.1, cost state + limit - cost z.2), z.2) :
-            ProbComp ((α × S) × β))] ≤
-        Pr[event | (simulateQ impl (capCompRem weight fallback limit oa)).run state >>= next] := by
+            ProbComp ((α × S) × β))}[cost p.1.2 ≤ cost state + limit ∧ event p.2] ≤
+        Pr{let x ← (simulateQ impl (capCompRem weight fallback limit oa)).run state >>= next}[event x] := by
   intro oa
   induction oa using OracleComp.inductionOn with
   | pure value =>
     intro limit state next
     have h : cost state + limit - cost state = limit := by omega
     rw [capCompRem_pure, simulateQ_pure, simulateQ_pure, StateT.run_pure, StateT.run_pure,
-      pure_bind, pure_bind, probEvent_map]
+      pure_bind, pure_bind, prEvent_map]
     dsimp only
     rw [h]
-    exact probEvent_mono fun (b : β) _ hb => hb.2
+    exact prEvent_mono fun (b : β) _ hb => hb.2
   | query_bind t next ih =>
     intro limit state cont
     rw [capCompRem_query_bind]
     split_ifs with hweight
     · simp only [simulateQ_bind, simulateQ_spec_query, StateT.run_bind, bind_assoc]
-      rw [probEvent_bind_eq_tsum, probEvent_bind_eq_tsum]
+      rw [OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_bind_eq_tsum]
       refine ENNReal.tsum_le_tsum fun step => ?_
       by_cases hstep : step ∈ support ((impl t).run state)
       · refine mul_le_mul' le_rfl ?_
@@ -115,7 +114,7 @@ theorem probEvent_le_capCompRem (impl : QueryImpl spec (StateT S ProbComp)) (wei
         have hlimit : cost step.2 + (limit - weight t) = cost state + limit := by omega
         rw [hlimit] at hih
         exact hih
-      · rw [probOutput_eq_zero_of_not_mem_support hstep, zero_mul, zero_mul]
+      · rw [(prEvent_eq_zero_of_not_mem_support _) hstep, zero_mul, zero_mul]
     · -- the cap fires here: every uncapped run from this query is already over the limit
       refine le_of_eq_of_le (b := 0) ?_ zero_le
       refine probEvent_eq_zero fun p hp hev => ?_
@@ -183,7 +182,7 @@ theorem cost_capCompOpt_le (impl : QueryImpl spec (StateT S ProbComp)) (weight :
 /-- **Where the uncapped run stays within the limit, the capped one never fires.** -/
 theorem evalDist_capCompOpt (impl : QueryImpl spec (StateT S ProbComp)) (weight : ι → Nat)
     (cost : S → Nat) (hcost : ReportsCost impl weight cost)
-    (hfail : ∀ (t : ι) (state : S), Pr[⊥ | (impl t).run state] = 0) :
+    (hfail : ∀ (t : ι) (state : S), prFail ((impl t).run state) = 0) :
     ∀ (oa : OracleComp spec α) (limit : Nat) (state : S),
       (∀ z ∈ support ((simulateQ impl oa).run state), cost z.2 ≤ cost state + limit) →
         𝒟[(simulateQ impl (capCompOpt weight limit oa)).run state] =

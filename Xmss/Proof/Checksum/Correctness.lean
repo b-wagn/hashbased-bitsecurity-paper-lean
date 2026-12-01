@@ -30,7 +30,7 @@ namespace Xmss.Checksum.Correctness
 
 open Seeded
 
-noncomputable local instance : IsUniformSpec HashSpec := IsUniformSpec.ofFintypeInhabited _
+noncomputable local instance : IsUniformSpec HashSpec := UniformAnswerMeasure.ofFiniteNonempty _
 
 -- Unfolding the master-seed sampler enumerates `2^256` seeds; keep it opaque.
 attribute [local irreducible] Generic.sampleMasterSeed

@@ -47,10 +47,10 @@ theorem advantage_eq_game (mode : CountingMode)
     (scheme : EpochBasedSignature (RandomOracleModel.World Input Output) PK SK Msg Sig L)
     (adversary : Unforgeability.Adversary (RandomOracleModel.World Input Output) PK Msg Sig L) :
     (notion mode).advantage scheme adversary =
-      Pr[= true | RandomOracleModel.run (game scheme adversary)] := by
+      Pr{let x ← RandomOracleModel.run (game scheme adversary)}[x = true] := by
   rw [← map_fst_gameCounted mode (RandomOracleModel.hashCost Input Output)]
   simp only [SecurityNotion.advantage, notion, RandomOracleModel.run, simulateQ_map,
-    StateT.run'_map', ← probEvent_eq_eq_probOutput, probEvent_map]
+    StateT.run'_map', ← probEvent_eq_eq_probOutput, prEvent_map]
   rfl
 
 /-- info: 'Xmss.TargetSum.EUFCMA.advantage_eq_game' depends on axioms: [propext, Classical.choice, Quot.sound] -/

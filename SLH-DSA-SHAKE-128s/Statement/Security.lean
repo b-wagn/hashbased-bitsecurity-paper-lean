@@ -1,6 +1,6 @@
 import «SLH-DSA-SHAKE-128s».Statement.Scheme
 import Xmss.Statement.UnforgeabilityGame
-import VCVio.OracleComp.QueryTracking.LoggingOracle
+import VCVio.OracleComp.QueryTracking.LoggingOracle.Core
 import VCVio.OracleComp.QueryTracking.CostModel
 
 /-!
@@ -130,7 +130,7 @@ noncomputable def securityGame : Xmss.SecurityGame Unit Xmss.Unforgeability.Quer
 
 /-- At most `2 ^ 64` signing requests, with probability one. -/
 def WithinSigningLimit (adversary : Adversary) : Prop :=
-  Pr[fun result => result.2 .sign ≤ signingLimit | securityGame.experiment () adversary] = 1
+  Pr{let result ← securityGame.experiment () adversary}[result.2 .sign ≤ signingLimit] = 1
 
 /-- `bits` bits of security in counting mode `Z`, for adversaries within the signing limit. -/
 def HasSecurityBits (Z : Finset Xmss.Unforgeability.QueryKind) (bits : Nat) : Prop :=

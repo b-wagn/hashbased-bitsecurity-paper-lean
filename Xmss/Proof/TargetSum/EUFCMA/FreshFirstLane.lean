@@ -115,17 +115,17 @@ theorem freshPrefix_acceptance_coupling (adversary : Adversary) (D : ℕ)
 
 theorem sourcePrefixProgram_freshAccepted_probability_le (adversary : Adversary)
     (D : ℕ) (hD : Direct.IsDirectQueryBound adversary D) :
-    Pr[fun result => SourcePrefixFreshAccepted result.1 result.2 | Deciding.sourcePrefixProgram adversary] ≤
+    Pr{let result ← Deciding.sourcePrefixProgram adversary}[SourcePrefixFreshAccepted result.1 result.2] ≤
       TargetSum.acceptanceProbability * (D : ℝ≥0∞) := by
   unfold Deciding.sourcePrefixProgram
-  apply probEvent_bind_le_of_forall_le
+  apply prEvent_bind_le_of_forall_le
   intro key hkey
-  simp only [bind_pure_comp, probEvent_map, Function.comp_def]
+  simp only [bind_pure_comp, prEvent_map, Function.comp_def]
   exact sourcePrefix_freshAccepted_probability_le adversary key hkey D hD
 
 theorem freshPrefixFirstLane_probability_le (adversary : Adversary) (D : ℕ)
     (hD : Direct.IsDirectQueryBound adversary D) :
-    Pr[fun result => FreshPrefixFirstLaneEvent result.1 result.2 | Deciding.sourcePrefixProgram adversary] ≤
+    Pr{let result ← Deciding.sourcePrefixProgram adversary}[FreshPrefixFirstLaneEvent result.1 result.2] ≤
       (D : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞) +
         (TargetSum.acceptanceProbability * D) / ((2 ^ digestBits : ℕ) : ℝ≥0∞) := by
   apply (accepted_event_probability_le_of_relTriple

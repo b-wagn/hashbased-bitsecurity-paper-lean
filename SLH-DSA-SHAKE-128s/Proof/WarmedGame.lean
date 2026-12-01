@@ -116,14 +116,14 @@ theorem evalDist_outcome (adversary : Adversary) :
 /-- **The target's event, transferred to the warmed run.** The winning event looks only at the
 outcome, so warming — which changes the cache, and only the cache — leaves it alone. -/
 theorem probEvent_warmed (adversary : Adversary) (event : Outcome × Nat → Prop) :
-    Pr[fun result => event result.1 | WholeGameStructural.instrumentedRun adversary] =
-      Pr[fun result => event result.1.2 | warmedRun adversary] := by
+    Pr{let result ← WholeGameStructural.instrumentedRun adversary}[event result.1] =
+      Pr{let result ← warmedRun adversary}[event result.1.2] := by
   rw [show (fun result : (Outcome × Nat) × QueryCache HashSpec => event result.1) =
       event ∘ Prod.fst from rfl,
     show (fun result : (((Digest × Digest × Digest) × Cells) × (Outcome × Nat)) ×
         QueryCache HashSpec => event result.1.2) =
       event ∘ (fun result => result.1.2) from rfl,
-    ← probEvent_map, ← probEvent_map]
+    ← prEvent_map, ← prEvent_map]
   exact (probEvent_congr' (fun _ _ => Iff.rfl) (evalDist_outcome adversary)).symm
 
 /-! ## Splitting the warmed run at the adversary
@@ -203,7 +203,7 @@ theorem mem_support_graphWalk {walk : ((Digest × Digest × Digest) × Cells) ×
   simp only [support_bind, support_pure, Set.mem_iUnion, Set.mem_singleton_iff,
     exists_prop] at hwalk
   obtain ⟨sds, -, result, hresult, hpair⟩ := hwalk
-  rw [Averaging.support_eq_of_evalDist_eq
+  rw [Averaging.support_eq_of_evalDistEq
     (CanonicalGraph.Programming.warmup_uniform sds.2.2 sds.1), support_map] at hresult
   obtain ⟨outputs, -, houtputs⟩ := hresult
   refine ⟨outputs, ?_, ?_⟩ <;> rw [hpair] <;> rw [← houtputs]

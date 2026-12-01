@@ -22,8 +22,8 @@ namespace Xmss.TargetSum.Correctness
 /-- The union bound over a finite type. -/
 theorem probEvent_exists_le_sum {ι α : Type} [Fintype ι] (computation : ProbComp α)
     (event : ι → α → Prop) :
-    Pr[fun result => ∃ index, event index result | computation] ≤
-      ∑ index, Pr[event index | computation] :=
+    Pr{let result ← computation}[∃ index, event index result] ≤
+      ∑ index, Pr{let x ← computation}[(event index) x] :=
   (probEvent_mono'' fun _ ⟨index, hindex⟩ => ⟨index, Finset.mem_univ index, hindex⟩).trans
     (probEvent_exists_finset_le_sum Finset.univ computation event)
 
@@ -35,12 +35,11 @@ theorem advantage_le
     (adversary : Correctness.Adversary OracleWorld PublicKey Message Generic.Signature lifetime) :
     Correctness.advantage Generic.xmss adversary ≤ 1 / 2 ^ 64864 := by
   unfold Correctness.advantage Correctness.game RandomOracleModel.run
-  rw [← AdversaryBridge.romImpl_eq, StateT.run'_eq, probEvent_map]
+  rw [← AdversaryBridge.romImpl_eq, StateT.run'_eq, prEvent_map]
   calc
     _ ≤ _ := probEvent_flag_le_exists_signingFails adversary
     _ ≤ ∑ request : PublicParameter × MasterSeed × LeafIndex × Message,
-        Pr[fun result => SigningFails request.1 request.2.1 request.2.2.1 request.2.2.2 result.2 |
-          (simulateQ romImpl (Correctness.experiment Generic.xmss adversary)).run ∅] :=
+        Pr{let result ← (simulateQ romImpl (Correctness.experiment Generic.xmss adversary)).run ∅}[SigningFails request.1 request.2.1 request.2.2.1 request.2.2.2 result.2] :=
       (probEvent_mono'' fun _ ⟨parameter, seed, leafIndex, message, hfails⟩ =>
         ⟨(parameter, seed, leafIndex, message), hfails⟩).trans (probEvent_exists_le_sum _ _)
     _ ≤ ∑ _request : PublicParameter × MasterSeed × LeafIndex × Message,

@@ -21,7 +21,7 @@ theorem romImpl_noAcceptedEncoding_of_nonencoding
     (result : OracleWorld.Range input × QueryCache HashSpec)
     (hresult : result ∈ support ((romImpl input).run cache)) :
     ¬HasAcceptedEncoding parameter result.2 := by
-  have hzero : Pr[fun result => HasAcceptedEncoding parameter result.2 | (romImpl input).run cache] = 0 := by
+  have hzero : Pr{let result ← (romImpl input).run cache}[HasAcceptedEncoding parameter result.2] = 0 := by
     apply le_antisymm _ zero_le
     simpa only [if_neg hinput] using hasAcceptedEncoding_romImpl_step_le parameter input cache hcache
   exact probEvent_eq_zero_iff.mp hzero result hresult

@@ -56,9 +56,9 @@ theorem run_invariant {ι : Type} {spec : OracleSpec ι} {S : Type}
 /-- The expected bound is at most one when the bound is. -/
 theorem tsum_bound_le_one {S β : Type} (computation : ProbComp (β × S)) (bound : S → ℝ≥0∞)
     (hbound : ∀ state, bound state ≤ 1) :
-    ∑' z, Pr[= z | computation] * bound z.2 ≤ 1 :=
+    ∑' z, Pr{let x ← computation}[x = z] * bound z.2 ≤ 1 :=
   le_trans (ENNReal.tsum_le_tsum fun z => mul_le_of_le_one_right' (hbound z.2))
-    tsum_probOutput_le_one
+    (OracleComp.tsum_prEvent_le_one _)
 
 /-- **The cancellation**, isolated: two inequalities that share a finite middle term. -/
 theorem add_le_of_two {a b p q v c : ℝ≥0∞} (hb : b ≠ ⊤) (hfirst : a + b ≤ p + q)
@@ -75,14 +75,14 @@ theorem add_le_of_two {a b p q v c : ℝ≥0∞} (hb : b ≠ ⊤) (hfirst : a + 
 theorem tsum_add_le_of_support {β : Type} (computation : ProbComp β)
     (left right : β → ℝ≥0∞) (outerLeft outerRight : β → ℝ≥0∞)
     (h : ∀ z ∈ support computation, left z + outerLeft z ≤ right z + outerRight z) :
-    (∑' z, Pr[= z | computation] * left z) + ∑' z, Pr[= z | computation] * outerLeft z ≤
-      (∑' z, Pr[= z | computation] * right z) + ∑' z, Pr[= z | computation] * outerRight z := by
+    (∑' z, Pr{let x ← computation}[x = z] * left z) + ∑' z, Pr{let x ← computation}[x = z] * outerLeft z ≤
+      (∑' z, Pr{let x ← computation}[x = z] * right z) + ∑' z, Pr{let x ← computation}[x = z] * outerRight z := by
   rw [← ENNReal.tsum_add, ← ENNReal.tsum_add]
   refine ENNReal.tsum_le_tsum fun z => ?_
   by_cases hz : z ∈ support computation
   · rw [← mul_add, ← mul_add]
     exact mul_le_mul' le_rfl (h z hz)
-  · rw [probOutput_eq_zero_of_not_mem_support hz]
+  · rw [(prEvent_eq_zero_of_not_mem_support _) hz]
     simp
 
 /-- **A compensated supermartingale survives a run.** -/
@@ -92,11 +92,11 @@ theorem expect_run_signed_le {ι : Type} {spec : OracleSpec ι} {S : Type}
     (hinv : ∀ (queried : spec.Domain) (state : S), Inv state →
       ∀ z ∈ support ((impl queried).run state), Inv z.2)
     (hstep : ∀ (queried : spec.Domain) (state : S), Inv state →
-      (∑' z, Pr[= z | (impl queried).run state] * value z.2) + bound state ≤
-        value state + ∑' z, Pr[= z | (impl queried).run state] * bound z.2)
+      (∑' z, Pr{let x ← (impl queried).run state}[x = z] * value z.2) + bound state ≤
+        value state + ∑' z, Pr{let x ← (impl queried).run state}[x = z] * bound z.2)
     {α : Type} (computation : OracleComp spec α) (state : S) (hstate : Inv state) :
-    (∑' z, Pr[= z | (simulateQ impl computation).run state] * value z.2) + bound state ≤
-      value state + ∑' z, Pr[= z | (simulateQ impl computation).run state] * bound z.2 := by
+    (∑' z, Pr{let x ← (simulateQ impl computation).run state}[x = z] * value z.2) + bound state ≤
+      value state + ∑' z, Pr{let x ← (simulateQ impl computation).run state}[x = z] * bound z.2 := by
   induction computation using OracleComp.inductionOn generalizing state with
   | pure result =>
     rw [simulateQ_pure, StateT.run_pure, FiredCoverage.tsum_probOutput_pure,
@@ -104,8 +104,8 @@ theorem expect_run_signed_le {ι : Type} {spec : OracleSpec ι} {S : Type}
   | query_bind queried next ih =>
     rw [simulateQ_bind, simulateQ_spec_query, StateT.run_bind,
       FiredCoverage.tsum_probOutput_bind, FiredCoverage.tsum_probOutput_bind]
-    refine add_le_of_two (b := ∑' step, Pr[= step | (impl queried).run state] * bound step.2)
-      (p := ∑' step, Pr[= step | (impl queried).run state] * value step.2)
+    refine add_le_of_two (b := ∑' step, Pr{let x ← (impl queried).run state}[x = step] * bound step.2)
+      (p := ∑' step, Pr{let x ← (impl queried).run state}[x = step] * value step.2)
       (ne_top_of_le_ne_top one_ne_top (tsum_bound_le_one _ bound hbound)) ?_
       (hstep queried state hstate)
     exact tsum_add_le_of_support _ _ _ _ _ fun step hmem =>
@@ -118,21 +118,21 @@ theorem expect_bind_signed_le {ι : Type} {spec : OracleSpec ι} {S γ : Type}
     (hinv : ∀ (queried : spec.Domain) (state : S), Inv state →
       ∀ z ∈ support ((impl queried).run state), Inv z.2)
     (hstep : ∀ (queried : spec.Domain) (state : S), Inv state →
-      (∑' z, Pr[= z | (impl queried).run state] * value z.2) + bound state ≤
-        value state + ∑' z, Pr[= z | (impl queried).run state] * bound z.2)
+      (∑' z, Pr{let x ← (impl queried).run state}[x = z] * value z.2) + bound state ≤
+        value state + ∑' z, Pr{let x ← (impl queried).run state}[x = z] * bound z.2)
     {α : Type} (computation : OracleComp spec α) (state : S) (hstate : Inv state)
     (cont : α × S → ProbComp γ) (final finalBound : γ → ℝ≥0∞)
     (hcont : ∀ z ∈ support ((simulateQ impl computation).run state),
-      (∑' w, Pr[= w | cont z] * final w) + bound z.2 ≤
-        value z.2 + ∑' w, Pr[= w | cont z] * finalBound w) :
-    (∑' w, Pr[= w | (simulateQ impl computation).run state >>= cont] * final w) +
+      (∑' w, Pr{let x ← cont z}[x = w] * final w) + bound z.2 ≤
+        value z.2 + ∑' w, Pr{let x ← cont z}[x = w] * finalBound w) :
+    (∑' w, Pr{let x ← (simulateQ impl computation).run state >>= cont}[x = w] * final w) +
         bound state ≤
       value state +
-        ∑' w, Pr[= w | (simulateQ impl computation).run state >>= cont] * finalBound w := by
+        ∑' w, Pr{let x ← (simulateQ impl computation).run state >>= cont}[x = w] * finalBound w := by
   rw [FiredCoverage.tsum_probOutput_bind, FiredCoverage.tsum_probOutput_bind]
   refine add_le_of_two
-    (b := ∑' z, Pr[= z | (simulateQ impl computation).run state] * bound z.2)
-    (p := ∑' z, Pr[= z | (simulateQ impl computation).run state] * value z.2)
+    (b := ∑' z, Pr{let x ← (simulateQ impl computation).run state}[x = z] * bound z.2)
+    (p := ∑' z, Pr{let x ← (simulateQ impl computation).run state}[x = z] * value z.2)
     (ne_top_of_le_ne_top one_ne_top (tsum_bound_le_one _ bound hbound)) ?_
     (expect_run_signed_le impl Inv value bound hbound hinv hstep computation state hstate)
   exact tsum_add_le_of_support _ _ _ _ _ hcont
@@ -141,8 +141,8 @@ theorem expect_bind_signed_le {ι : Type} {spec : OracleSpec ι} {S γ : Type}
 theorem pure_signed_le {S γ : Type} (point : γ) (state : S) (value bound : S → ℝ≥0∞)
     (final finalBound : γ → ℝ≥0∞)
     (h : final point + bound state ≤ value state + finalBound point) :
-    (∑' w, Pr[= w | (pure point : ProbComp γ)] * final w) + bound state ≤
-      value state + ∑' w, Pr[= w | (pure point : ProbComp γ)] * finalBound w := by
+    (∑' w, Pr{let x ← (pure point : ProbComp γ)}[x = w] * final w) + bound state ≤
+      value state + ∑' w, Pr{let x ← (pure point : ProbComp γ)}[x = w] * finalBound w := by
   rw [FiredCoverage.tsum_probOutput_pure, FiredCoverage.tsum_probOutput_pure]
   exact h
 
@@ -330,19 +330,19 @@ theorem watchPair_step_le (leftKeep rightKeep : Bytes → σ → Prop) (first se
     (firstHits secondHits : HashOutput → Prop)
     (hdisjoint : first = second → ∀ answer, firstHits answer → secondHits answer → False)
     (queried : OracleWorld.Domain) (state : SplitTapeState σ) :
-    ∑' z, Pr[= z | ((noticingSplitTapeRecorder leftKeep rightKeep) queried).run state] *
+    ∑' z, Pr{let x ← ((noticingSplitTapeRecorder leftKeep rightKeep) queried).run state}[x = z] *
         (watchValue first firstHits z.2 * watchValue second secondHits z.2) ≤
       watchValue first firstHits state * watchValue second secondHits state := by
   classical
   set step := ((noticingSplitTapeRecorder leftKeep rightKeep) queried).run state with hstepDef
-  have hconst : ∀ value : ℝ≥0∞, ∑' z, Pr[= z | step] * value ≤ value := fun value => by
+  have hconst : ∀ value : ℝ≥0∞, ∑' z, Pr{let x ← step}[x = z] * value ≤ value := fun value => by
     rw [ENNReal.tsum_mul_right]
-    exact mul_le_of_le_one_left' tsum_probOutput_le_one
+    exact mul_le_of_le_one_left' (OracleComp.tsum_prEvent_le_one _)
   rcases queried with coin | input
   · refine le_trans (le_of_eq (tsum_congr fun z => ?_)) (hconst _)
     by_cases hz : z ∈ support step
     · rw [tapeStep_inl leftKeep rightKeep coin state z hz]
-    · rw [probOutput_eq_zero_of_not_mem_support hz, zero_mul, zero_mul]
+    · rw [(prEvent_eq_zero_of_not_mem_support _) hz, zero_mul, zero_mul]
   · by_cases hfirst : input = first
     · by_cases hsecond : input = second
       · -- one input, two disjoint sets
@@ -360,38 +360,38 @@ theorem watchPair_step_le (leftKeep rightKeep : Bytes → σ → Prop) (first se
                 rw [nonpos_iff_eq_zero.mp hle2, mul_zero, mul_zero]
             · rw [if_neg h1] at hle1
               rw [nonpos_iff_eq_zero.mp hle1, zero_mul, mul_zero]
-          · rw [probOutput_eq_zero_of_not_mem_support hz, zero_mul]
+          · rw [(prEvent_eq_zero_of_not_mem_support _) hz, zero_mul]
         · refine le_trans (le_of_eq (tsum_congr fun z => ?_)) (hconst _)
           by_cases hz : z ∈ support step
           · rw [watchValue_step_cached leftKeep rightKeep input firstHits input state hcached z hz,
               watchValue_step_cached leftKeep rightKeep second secondHits input state hcached z
                 hz]
-          · rw [probOutput_eq_zero_of_not_mem_support hz, zero_mul, zero_mul]
+          · rw [(prEvent_eq_zero_of_not_mem_support _) hz, zero_mul, zero_mul]
       · -- only the first moves
-        calc ∑' z, Pr[= z | step] *
+        calc ∑' z, Pr{let x ← step}[x = z] *
               (watchValue first firstHits z.2 * watchValue second secondHits z.2)
-            = ∑' z, Pr[= z | step] * watchValue first firstHits z.2 *
+            = ∑' z, Pr{let x ← step}[x = z] * watchValue first firstHits z.2 *
                 watchValue second secondHits state := by
               refine tsum_congr fun z => ?_
               by_cases hz : z ∈ support step
               · rw [watchValue_step_ne leftKeep rightKeep second secondHits input hsecond state z
                   hz, mul_assoc]
-              · rw [probOutput_eq_zero_of_not_mem_support hz, zero_mul, zero_mul, zero_mul]
+              · rw [(prEvent_eq_zero_of_not_mem_support _) hz, zero_mul, zero_mul, zero_mul]
           _ ≤ watchValue first firstHits state * watchValue second secondHits state := by
               rw [ENNReal.tsum_mul_right]
               exact mul_le_mul' (watchValue_step_le leftKeep rightKeep first firstHits _ state)
                 le_rfl
     · by_cases hsecond : input = second
       · -- only the second moves
-        calc ∑' z, Pr[= z | step] *
+        calc ∑' z, Pr{let x ← step}[x = z] *
               (watchValue first firstHits z.2 * watchValue second secondHits z.2)
-            = ∑' z, Pr[= z | step] * watchValue second secondHits z.2 *
+            = ∑' z, Pr{let x ← step}[x = z] * watchValue second secondHits z.2 *
                 watchValue first firstHits state := by
               refine tsum_congr fun z => ?_
               by_cases hz : z ∈ support step
               · rw [watchValue_step_ne leftKeep rightKeep first firstHits input hfirst state z
                   hz, mul_assoc, mul_comm (watchValue first firstHits state)]
-              · rw [probOutput_eq_zero_of_not_mem_support hz, zero_mul, zero_mul, zero_mul]
+              · rw [(prEvent_eq_zero_of_not_mem_support _) hz, zero_mul, zero_mul, zero_mul]
           _ ≤ watchValue first firstHits state * watchValue second secondHits state := by
               rw [ENNReal.tsum_mul_right, mul_comm]
               exact mul_le_mul' le_rfl
@@ -401,7 +401,7 @@ theorem watchPair_step_le (leftKeep rightKeep : Bytes → σ → Prop) (first se
         by_cases hz : z ∈ support step
         · rw [watchValue_step_ne leftKeep rightKeep first firstHits input hfirst state z hz,
             watchValue_step_ne leftKeep rightKeep second secondHits input hsecond state z hz]
-        · rw [probOutput_eq_zero_of_not_mem_support hz, zero_mul, zero_mul]
+        · rw [(prEvent_eq_zero_of_not_mem_support _) hz, zero_mul, zero_mul]
 
 /-! ## Any recorder supermartingale, across the fused phase -/
 
@@ -413,16 +413,16 @@ theorem fused_step_le (leftKeep rightKeep : Bytes → σ → Prop)
       (WriterT ω (StateT Security.SigningLog (OracleComp OracleWorld))))
     (before : Message → σ → σ) (afterMap : σ → σ) (value : SplitTapeState σ → ℝ≥0∞)
     (hstep : ∀ (queried : OracleWorld.Domain) (state : SplitTapeState σ),
-      ∑' z, Pr[= z | ((noticingSplitTapeRecorder leftKeep rightKeep) queried).run state] *
+      ∑' z, Pr{let x ← ((noticingSplitTapeRecorder leftKeep rightKeep) queried).run state}[x = z] *
         value z.2 ≤ value state)
     (hbefore : ∀ (request : Message) (state : SplitTapeState σ),
       value (onCarrierTape (before request) state) = value state)
     (hafter : ∀ state : SplitTapeState σ, value (onCarrierTape afterMap state) = value state)
     (queried : (OracleWorld + Security.SigningSpec).Domain)
     (state : ω × Security.SigningLog × SplitTapeState σ) :
-    ∑' z, Pr[= z | ((fuseServing (noticingSplitTapeRecorder leftKeep rightKeep) inner
+    ∑' z, Pr{let x ← (((fuseServing (noticingSplitTapeRecorder leftKeep rightKeep) inner
         (fun request => onCarrierTape (before request)) (onCarrierTape afterMap))
-        queried).run state] * value z.2.2.2 ≤ value state.2.2 := by
+        queried).run state)}[x = z] * value z.2.2.2 ≤ value state.2.2 := by
   rcases queried with world | request
   · rw [FusedTape.fuseServing_run_inl]
     refine expect_run_bind_le _ value hstep _ state.2.2 _

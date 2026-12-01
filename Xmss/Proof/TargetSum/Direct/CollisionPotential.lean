@@ -118,11 +118,11 @@ theorem leafMain_C_mono {K V C C' : ℝ} (hC : C ≤ C') :
 /-! ### One fresh query at an epoch -/
 
 theorem probEvent_uniform_mem (T : Set Digest) :
-    Pr[fun output : Digest => output ∈ T | $ᵗ Digest] =
+    Pr{let output ← $ᵗ Digest}[output ∈ T] =
       (T.ncard : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞) := by
   classical
-  change Pr[(· ∈ T) | $ᵗ Digest] = _
-  rw [probEvent_uniformSample]
+  change Pr{let x ← $ᵗ Digest}[x ∈ T] = _
+  rw [SampleableType.prEvent_uniformSample]
   have hset : ((Finset.univ.filter fun digest : Digest => digest ∈ T : Finset Digest) :
       Set Digest) = T := by
     ext digest
@@ -135,24 +135,24 @@ theorem probEvent_uniform_mem (T : Set Digest) :
   rw [hcard, hdigest]
 
 theorem tsum_uniform_ite (event : Digest → Prop) [DecidablePred event] (a b : ℝ≥0∞) :
-    ∑' output, Pr[= output | $ᵗ Digest] * (if event output then a else b) =
-      Pr[event | $ᵗ Digest] * a + Pr[fun output => ¬ event output | $ᵗ Digest] * b := by
-  have hsplit : ∀ output, Pr[= output | $ᵗ Digest] * (if event output then a else b) =
-      Pr[= output | $ᵗ Digest] * (if event output then a else 0) +
-        Pr[= output | $ᵗ Digest] * (if ¬ event output then b else 0) := by
+    ∑' output, Pr{let x ← $ᵗ Digest}[x = output] * (if event output then a else b) =
+      Pr{let x ← $ᵗ Digest}[event x] * a + Pr{let output ← $ᵗ Digest}[¬ event output] * b := by
+  have hsplit : ∀ output, Pr{let x ← $ᵗ Digest}[x = output] * (if event output then a else b) =
+      Pr{let x ← $ᵗ Digest}[x = output] * (if event output then a else 0) +
+        Pr{let x ← $ᵗ Digest}[x = output] * (if ¬ event output then b else 0) := by
     intro output
     by_cases h : event output <;> simp [h]
   simp_rw [hsplit]
-  rw [ENNReal.tsum_add, probEvent_eq_tsum_ite, probEvent_eq_tsum_ite, ← ENNReal.tsum_mul_right,
+  rw [ENNReal.tsum_add, OracleComp.prEvent_eq_tsum_ite, OracleComp.prEvent_eq_tsum_ite, ← ENNReal.tsum_mul_right,
     ← ENNReal.tsum_mul_right]
   congr 1 <;> refine tsum_congr fun output => ?_ <;> split_ifs <;> simp
 
 theorem tsum_uniform_const (value : ℝ≥0∞) :
-    ∑' output, Pr[= output | $ᵗ Digest] * value = value := by
-  rw [ENNReal.tsum_mul_right, tsum_probOutput_eq_one' (probFailure_uniformSample _), one_mul]
+    ∑' output, Pr{let x ← $ᵗ Digest}[x = output] * value = value := by
+  rw [ENNReal.tsum_mul_right, OracleComp.tsum_prEvent_eq_one (probFailure_uniformSample _), one_mul]
 
 theorem probEvent_invalid_eq :
-    Pr[fun output : Digest => ¬ Code.ValidDigest (output) | $ᵗ Digest] =
+    Pr{let output ← $ᵗ Digest}[¬ Code.ValidDigest (output)] =
       ENNReal.ofReal (1 - realP) := by
   rw [Code.probEvent_invalidDigest_uniformHashOutput, code_acceptanceProbability,
     ENNReal.ofReal_sub _ realP_pos.le, ENNReal.ofReal_one, ofReal_realP]
@@ -171,7 +171,7 @@ theorem expected_leafPotential_cacheQuery_le (hq : q + 1 ≤ 2 ^ 127)
     (cache : QueryCache HashSpec) (leafIndex : LeafIndex) (fresh : Message × Randomness)
     (hfresh : cache (input parameter leafIndex fresh) = none)
     (hK : (entries parameter cache leafIndex).ncard + 1 ≤ q + 1) :
-    ∑' output, Pr[= output | $ᵗ Digest] *
+    ∑' output, Pr{let x ← $ᵗ Digest}[x = output] *
         ENNReal.ofReal (leafPotential q parameter
           (cache.cacheQuery (input parameter leafIndex fresh) output) leafIndex) ≤
       ENNReal.ofReal (leafPotential q parameter cache leafIndex) + collisionRate q := by
@@ -256,8 +256,7 @@ theorem expected_leafPotential_cacheQuery_le (hq : q + 1 ≤ 2 ^ 127)
       have := leafMain_C_mono (q := q) (K := K + 1) (V := V) hCa
       linarith
   -- the expectation of the bound
-  set hitProb : ℝ≥0∞ := Pr[fun output : Digest =>
-    output ∈ validDigests parameter cache leafIndex | $ᵗ Digest]
+  set hitProb : ℝ≥0∞ := Pr{let output ← $ᵗ Digest}[output ∈ validDigests parameter cache leafIndex]
   have hhitProb : hitProb = ENNReal.ofReal
       ((validDigests parameter cache leafIndex).ncard / realN) := by
     simp only [hitProb]
@@ -271,7 +270,7 @@ theorem expected_leafPotential_cacheQuery_le (hq : q + 1 ≤ 2 ^ 127)
     exact_mod_cast ncard_validDigests_le (parameter := parameter) (cache := cache)
       (leafIndex := leafIndex)
   calc
-    _ ≤ ∑' output, Pr[= output | $ᵗ Digest] *
+    _ ≤ ∑' output, Pr{let x ← $ᵗ Digest}[x = output] *
           ((if Code.ValidDigest (output) then ENNReal.ofReal A1
               else ENNReal.ofReal A0) +
             (if output ∈ validDigests parameter cache leafIndex then
@@ -288,8 +287,7 @@ theorem expected_leafPotential_cacheQuery_le (hq : q + 1 ≤ 2 ^ 127)
       simp_rw [mul_add]
       rw [ENNReal.tsum_add, ENNReal.tsum_add, tsum_uniform_ite, tsum_uniform_ite,
         tsum_uniform_const, TargetSum.probEvent_validDigest_uniform, probEvent_invalid_eq]
-      have hzero : Pr[fun output : Digest =>
-          ¬ output ∈ validDigests parameter cache leafIndex | $ᵗ Digest] * 0 = 0 :=
+      have hzero : Pr{let output ← $ᵗ Digest}[¬ output ∈ validDigests parameter cache leafIndex] * 0 = 0 :=
         mul_zero _
       rw [hzero, add_zero]
     _ = ENNReal.ofReal (realP * A1 + (1 - realP) * A0 +

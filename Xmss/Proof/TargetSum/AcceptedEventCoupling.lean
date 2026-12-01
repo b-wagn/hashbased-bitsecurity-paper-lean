@@ -14,18 +14,18 @@ theorem accepted_event_weighted_probability_le_of_relTriple {α β : Type}
     (win accepted : α → Prop) (probe hit : β → Prop) (rate : ℝ≥0∞) (hrate : rate ≤ 1)
     (hrel : RelTriple source target (fun left right =>
       (win left → accepted left ∧ hit right) ∧ (probe right → accepted left ∨ hit right))) :
-    Pr[win | source] + rate * Pr[probe | target] ≤
-      rate * Pr[accepted | source] + Pr[hit | target] := by
+    Pr{let x ← source}[win x] + rate * Pr{let x ← target}[probe x] ≤
+      rate * Pr{let x ← source}[accepted x] + Pr{let x ← target}[hit x] := by
   classical
   obtain ⟨coupling, hcoupling⟩ := relTriple_iff_relWP.mp hrel
-  have hleft (event : α → Prop) : Pr[event | source] = Pr[event ∘ Prod.fst | coupling.1] := by
-    rw [show Pr[event | source] = Pr[event | (𝒟[source] : SPMF α)] from rfl,
-      ← probEvent_map, coupling.2.map_fst]
-  have hright (event : β → Prop) : Pr[event | target] = Pr[event ∘ Prod.snd | coupling.1] := by
-    rw [show Pr[event | target] = Pr[event | (𝒟[target] : SPMF β)] from rfl,
-      ← probEvent_map, coupling.2.map_snd]
+  have hleft (event : α → Prop) : Pr{let x ← source}[event x] = Pr{let x ← coupling.1}[(event ∘ Prod.fst) x] := by
+    rw [show Pr{let x ← source}[event x] = Pr{let x ← (𝒟[source] : SPMF α)}[event x] from rfl,
+      ← prEvent_map, coupling.2.map_fst]
+  have hright (event : β → Prop) : Pr{let x ← target}[event x] = Pr{let x ← coupling.1}[(event ∘ Prod.snd) x] := by
+    rw [show Pr{let x ← target}[event x] = Pr{let x ← (𝒟[target] : SPMF β)}[event x] from rfl,
+      ← prEvent_map, coupling.2.map_snd]
   rw [hleft win, hleft accepted, hright probe, hright hit]
-  simp only [probEvent_eq_tsum_ite, ← ENNReal.tsum_mul_left, ← ENNReal.tsum_add,
+  simp only [OracleComp.prEvent_eq_tsum_ite, ← ENNReal.tsum_mul_left, ← ENNReal.tsum_add,
     Function.comp_def]
   apply ENNReal.tsum_le_tsum
   intro pair
@@ -47,7 +47,7 @@ theorem accepted_event_weighted_probability_le_of_relTriple {α β : Type}
           exact mul_le_of_le_one_left zero_le hrate
         · simp only [hwin, haccepted, hprobe, if_false, mul_zero, zero_add]
           exact zero_le
-  · rw [probOutput_eq_zero_of_not_mem_support hpair]
+  · rw [(prEvent_eq_zero_of_not_mem_support _) hpair]
     simp only [ite_self, mul_zero, add_zero, le_refl]
 
 theorem accepted_event_probability_le_of_relTriple {α β : Type}
@@ -55,13 +55,13 @@ theorem accepted_event_probability_le_of_relTriple {α β : Type}
     (win accepted : α → Prop) (probe hit : β → Prop) (rate bound : ℝ≥0∞) (hrate : rate ≤ 1)
     (hrel : RelTriple source target (fun left right =>
       (win left → accepted left ∧ hit right) ∧ (probe right → accepted left ∨ hit right)))
-    (hhit : Pr[hit | target] ≤ bound + rate * Pr[probe | target]) :
-    Pr[win | source] ≤ bound + rate * Pr[accepted | source] := by
+    (hhit : Pr{let x ← target}[hit x] ≤ bound + rate * Pr{let x ← target}[probe x]) :
+    Pr{let x ← source}[win x] ≤ bound + rate * Pr{let x ← source}[accepted x] := by
   have h := (accepted_event_weighted_probability_le_of_relTriple win accepted probe hit rate hrate hrel).trans
     (add_le_add le_rfl hhit)
-  rw [← add_assoc, add_comm (rate * Pr[accepted | source]) bound] at h
+  rw [← add_assoc, add_comm (rate * Pr{let x ← source}[accepted x]) bound] at h
   exact (ENNReal.add_le_add_iff_right (by
-    exact mul_ne_top (ne_top_of_le_ne_top (by norm_num) hrate) probEvent_ne_top)).mp h
+    exact mul_ne_top (ne_top_of_le_ne_top (by norm_num) hrate) (prEvent_ne_top _))).mp h
 
 /-- info: 'Xmss.TargetSum.accepted_event_probability_le_of_relTriple' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in

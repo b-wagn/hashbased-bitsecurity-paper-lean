@@ -20,7 +20,7 @@ theorem expectedSimulatedQueryCount_eq_of_query_map_eq
     expectedSimulatedQueryCount left selected computation state =
       expectedSimulatedQueryCount right selected computation (project state) := by
   simp only [expectedSimulatedQueryCount_eq_counted]
-  rw [← map_run_simulateQ_eq_of_query_map_eq left right project hproject, tsum_probOutput_map_mul]
+  rw [← map_run_simulateQ_eq_of_query_map_eq left right project hproject, OracleComp.tsum_prEvent_map_mul]
   rfl
 
 /-- info: 'Xmss.TargetSum.expectedSimulatedQueryCount_eq_of_query_map_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/

@@ -43,7 +43,7 @@ theorem sourcePrefixFinish_fresh_encoding_probability_le_request (adversary : Ad
     (prefixResult : Forgery × CappedExecution.SourceExactTracedState)
     (hprefix : prefixResult ∈ support (Deciding.sourcePrefixExecution adversary key))
     (hfresh : SourcePrefixForgedEncodingFresh (key, prefixResult)) :
-    Pr[fun result => SourceWinningEncodingEvent (key, result) | Deciding.sourcePrefixFinish key prefixResult] ≤
+    Pr{let result ← Deciding.sourcePrefixFinish key prefixResult}[SourceWinningEncodingEvent (key, result)] ≤
       if 0 < prefixResult.2.2.toSigningLog.length
         then ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹ else 0 := by
   by_cases hactive : 0 < prefixResult.2.2.toSigningLog.length
@@ -61,15 +61,15 @@ theorem freshSourceEncodingProbability_le_requests (adversary : Adversary) :
       expectedSigningRequests adversary / ((2 ^ digestBits : ℕ) : ℝ≥0∞) := by
   let rate := ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹
   unfold freshSourceEncodingProbability
-  rw [probEvent_bind_eq_tsum]
+  rw [OracleComp.prEvent_bind_eq_tsum]
   calc
-    _ ≤ ∑' pair, Pr[= pair | Deciding.sourcePrefixProgram adversary] *
+    _ ≤ ∑' pair, Pr{let x ← Deciding.sourcePrefixProgram adversary}[x = pair] *
         (if 0 < pair.2.2.2.toSigningLog.length then rate else 0) := by
       apply ENNReal.tsum_le_tsum
       intro pair
       by_cases hpair : pair ∈ support (Deciding.sourcePrefixProgram adversary)
       · apply mul_le_mul' le_rfl
-        simp only [bind_pure_comp, probEvent_map, Function.comp_def]
+        simp only [bind_pure_comp, prEvent_map, Function.comp_def]
         by_cases hfresh : SourcePrefixForgedEncodingFresh pair
         · simp only [hfresh, true_and]
           unfold Deciding.sourcePrefixProgram at hpair
@@ -78,10 +78,9 @@ theorem freshSourceEncodingProbability_le_requests (adversary : Adversary) :
           exact sourcePrefixFinish_fresh_encoding_probability_le_request adversary key hkey prefixResult hprefix hfresh
         · simp only [hfresh, false_and, probEvent_False]
           exact zero_le
-      · rw [probOutput_eq_zero_of_not_mem_support hpair, zero_mul, zero_mul]
-    _ = Pr[fun result => 0 < result.2.2.2.toSigningLog.length |
-        Deciding.sourcePrefixProgram adversary] * rate := by
-      rw [probEvent_eq_tsum_ite, ← ENNReal.tsum_mul_right]
+      · rw [(prEvent_eq_zero_of_not_mem_support _) hpair, zero_mul, zero_mul]
+    _ = Pr{let result ← Deciding.sourcePrefixProgram adversary}[0 < result.2.2.2.toSigningLog.length] * rate := by
+      rw [OracleComp.prEvent_eq_tsum_ite, ← ENNReal.tsum_mul_right]
       apply tsum_congr
       intro pair
       split_ifs <;> simp only [mul_zero, zero_mul]

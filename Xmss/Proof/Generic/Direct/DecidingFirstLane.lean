@@ -25,22 +25,19 @@ def WinningDecidingFirstLaneBadEventOccurs (execution : CappedEncodingTraceExecu
 
 theorem forgeAdvantage_le_deciding_lanes (adversary : Adversary) :
     forgeAdvantage precomputedScheme adversary ≤
-      Pr[WinningDecidingFirstLaneBadEventOccurs | cappedDetailedGameWithEncodingTrace adversary] +
-        (Pr[WinningEncodingPrehitOccurs | cappedDetailedGameWithEncodingTrace adversary] +
-          Pr[fun execution : GameOutcome × QueryCache HashSpec => execution.1.won = true ∧
+      Pr{let x ← cappedDetailedGameWithEncodingTrace adversary}[WinningDecidingFirstLaneBadEventOccurs x] +
+        (Pr{let x ← cappedDetailedGameWithEncodingTrace adversary}[WinningEncodingPrehitOccurs x] +
+          Pr{let execution ← detailedGameWithCache precomputedScheme adversary}[execution.1.won = true ∧
             ¬ OutcomeBadEventOccurs execution.2 execution.1 .encoding ∧
-            ¬ DecidingChainValueRevealed execution.2 execution.1 |
-            detailedGameWithCache precomputedScheme adversary]) := by
+            ¬ DecidingChainValueRevealed execution.2 execution.1]) := by
   rw [forgeAdvantage_eq_detailedGameWithCache,
-    ← cappedDetailedGameWithEncodingTrace_cache_projection, probEvent_map, probEvent_map]
+    ← cappedDetailedGameWithEncodingTrace_cache_projection, prEvent_map, prEvent_map]
   calc
-    _ ≤ Pr[fun execution : CappedEncodingTraceExecution =>
-          WinningDecidingFirstLaneBadEventOccurs execution ∨
+    _ ≤ Pr{let execution ← cappedDetailedGameWithEncodingTrace adversary}[WinningDecidingFirstLaneBadEventOccurs execution ∨
             (WinningEncodingPrehitOccurs execution ∨
               (execution.1.won = true ∧ ¬ OutcomeBadEventOccurs execution.2.1.1 execution.1 .encoding ∧
-                ¬ DecidingChainValueRevealed execution.2.1.1 execution.1)) |
-          cappedDetailedGameWithEncodingTrace adversary] := by
-      apply probEvent_mono
+                ¬ DecidingChainValueRevealed execution.2.1.1 execution.1))] := by
+      apply prEvent_mono
       intro execution _hmem hwin
       by_cases hprehit : WinningEncodingPrehitOccurs execution
       · exact Or.inr (Or.inl hprehit)
@@ -49,13 +46,12 @@ theorem forgeAdvantage_le_deciding_lanes (adversary : Adversary) :
       by_cases hrevealed : DecidingChainValueRevealed execution.2.1.1 execution.1
       · exact Or.inl (Or.inr ⟨hwin, hrevealed⟩)
       · exact Or.inr (Or.inr ⟨hwin, hencoding, hrevealed⟩)
-    _ ≤ Pr[WinningDecidingFirstLaneBadEventOccurs | cappedDetailedGameWithEncodingTrace adversary] +
-        (Pr[WinningEncodingPrehitOccurs | cappedDetailedGameWithEncodingTrace adversary] +
-          Pr[fun execution : CappedEncodingTraceExecution => execution.1.won = true ∧
+    _ ≤ Pr{let x ← cappedDetailedGameWithEncodingTrace adversary}[WinningDecidingFirstLaneBadEventOccurs x] +
+        (Pr{let x ← cappedDetailedGameWithEncodingTrace adversary}[WinningEncodingPrehitOccurs x] +
+          Pr{let execution ← cappedDetailedGameWithEncodingTrace adversary}[execution.1.won = true ∧
             ¬ OutcomeBadEventOccurs execution.2.1.1 execution.1 .encoding ∧
-            ¬ DecidingChainValueRevealed execution.2.1.1 execution.1 |
-            cappedDetailedGameWithEncodingTrace adversary]) := by
-      apply (probEvent_or_le _ WinningDecidingFirstLaneBadEventOccurs _).trans
-      exact add_le_add le_rfl (probEvent_or_le _ WinningEncodingPrehitOccurs _)
+            ¬ DecidingChainValueRevealed execution.2.1.1 execution.1]) := by
+      apply (prEvent_or_le _ WinningDecidingFirstLaneBadEventOccurs _).trans
+      exact add_le_add le_rfl (prEvent_or_le _ WinningEncodingPrehitOccurs _)
 
 end Xmss.Generic.Deciding

@@ -23,8 +23,8 @@ noncomputable def acceptanceProbability : ℝ≥0∞ :=
   11898456692431601930588562618651728 / ((2 ^ digestBits : ℕ) : ℝ≥0∞)
 
 theorem probEvent_validDigest_uniform :
-    Pr[Code.ValidDigest | $ᵗ Digest] = acceptanceProbability := by
-  rw [probEvent_uniformSample]
+    Pr{let x ← $ᵗ Digest}[Code.ValidDigest x] = acceptanceProbability := by
+  rw [SampleableType.prEvent_uniformSample]
   change (Code.validDigests.card : ℝ≥0∞) / Fintype.card Digest = _
   rw [validDigests_card_exact]
   simp [acceptanceProbability]

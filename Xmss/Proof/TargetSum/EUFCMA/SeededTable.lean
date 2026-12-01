@@ -166,19 +166,19 @@ theorem tableGameAfterSecrets_bound (adversary : Adversary) (D : ℕ)
 
 theorem forgeAdvantage_deterministic_le_table_direct (adversary : Adversary) (D : ℕ)
     (hD : Direct.IsDirectQueryBound adversary D) :
-    EUFCMA.forgeAdvantage Seeded.scheme adversary ≤ Pr[= true | independentTableGame adversary] +
+    EUFCMA.forgeAdvantage Seeded.scheme adversary ≤ Pr{let x ← independentTableGame adversary}[x = true] +
       D / ((2 ^ 256 : Nat) : ℝ≥0∞) := by
   classical
   unfold EUFCMA.forgeAdvantage independentTableGame
-  simp only [probOutput_def, evalDist_gameCore_deterministic_programmed,
+  simp only [prEvent_eq_evalDist_singleton, evalDist_gameCore_deterministic_programmed,
     evalDist_programmedDeterministicGame_seed_last]
-  change Pr[= true | Seeded.drawSigningMaterial >>= fun material => Generic.sampleMasterSeed >>= fun seed =>
+  change Pr{let x ← (Seeded.drawSigningMaterial >>= fun material => Generic.sampleMasterSeed >>= fun seed =>
       (simulateQ romImpl (tableGameAfterSecrets adversary (material.1)
         (material.2.1) material.2.2)).run'
-        (Seeded.signingDerivationCache seed material.1 material.2.1 material.2.2)] ≤
-    Pr[= true | Seeded.drawSigningMaterial >>= fun material =>
+        (Seeded.signingDerivationCache seed material.1 material.2.1 material.2.2))}[x = true] ≤
+    Pr{let x ← (Seeded.drawSigningMaterial >>= fun material =>
       (simulateQ romImpl (tableGameAfterSecrets adversary (material.1)
-        (material.2.1) material.2.2)).run' ∅] + _
+        (material.2.1) material.2.2)).run' ∅)}[x = true] + _
   rw [← probEvent_eq_eq_probOutput, ← probEvent_eq_eq_probOutput]
   apply probEvent_bind_congr_le_add
   intro material _

@@ -168,16 +168,16 @@ theorem potential_remaining_mono {cache : QueryCache HashSpec} {trace : SigningC
 
 theorem expect_le_of_support {β : Type} (computation : ProbComp β) (f : β → ℝ≥0∞) (bound : ℝ≥0∞)
     (h : ∀ x ∈ support computation, f x ≤ bound) :
-    ∑' x, Pr[= x | computation] * f x ≤ bound := by
+    ∑' x, Pr{let y ← computation}[y = x] * f x ≤ bound := by
   calc
-    _ ≤ ∑' x, Pr[= x | computation] * bound := by
+    _ ≤ ∑' x, Pr{let y ← computation}[y = x] * bound := by
       refine ENNReal.tsum_le_tsum fun x => ?_
       by_cases hx : x ∈ support computation
       · exact mul_le_mul' le_rfl (h x hx)
-      · simp [probOutput_eq_zero_of_not_mem_support hx]
+      · simp [(prEvent_eq_zero_of_not_mem_support _) hx]
     _ ≤ bound := by
       rw [ENNReal.tsum_mul_right]
-      exact (mul_le_mul' tsum_probOutput_le_one le_rfl).trans_eq (one_mul bound)
+      exact (mul_le_mul' (OracleComp.tsum_prEvent_le_one _) le_rfl).trans_eq (one_mul bound)
 
 /-- Two caches that agree on every encoding input. -/
 def AgreeOnEncoding (parameter : PublicParameter) (cache cache' : QueryCache HashSpec) : Prop :=
@@ -281,8 +281,8 @@ theorem ne_input_of_not_encoding {parameter : PublicParameter} {hashInput : Hash
 theorem step_uniform (publicKey : PublicKey) (uniformInput : unifSpec.Domain)
     (cache : QueryCache HashSpec) (trace : SigningCacheTrace) (remaining : ℕ)
     (hinv : Inv q secretKey cache trace remaining) :
-    ∑' mid, Pr[= mid | (cappedCacheTracedMappedAdversaryImpl publicKey secretKey
-        (.inl (.inl uniformInput))).run (cache, trace)] *
+    ∑' mid, Pr{let x ← ((cappedCacheTracedMappedAdversaryImpl publicKey secretKey
+        (.inl (.inl uniformInput))).run (cache, trace))}[x = mid] *
         potential q secretKey mid.2.1 mid.2.2 remaining ≤
       potential q secretKey cache trace remaining ∧
     ∀ mid ∈ support ((cappedCacheTracedMappedAdversaryImpl publicKey secretKey
@@ -318,8 +318,8 @@ theorem step_hash_other (publicKey : PublicKey) (hashInput : HashInput)
     (hother : encodingInputLeafIndex? secretKey.parameter hashInput = none)
     (cache : QueryCache HashSpec) (trace : SigningCacheTrace) (remaining : ℕ)
     (hinv : Inv q secretKey cache trace remaining) :
-    ∑' mid, Pr[= mid | (cappedCacheTracedMappedAdversaryImpl publicKey secretKey
-        (.inl (.inr hashInput))).run (cache, trace)] *
+    ∑' mid, Pr{let x ← ((cappedCacheTracedMappedAdversaryImpl publicKey secretKey
+        (.inl (.inr hashInput))).run (cache, trace))}[x = mid] *
         potential q secretKey mid.2.1 mid.2.2 remaining ≤
       potential q secretKey cache trace remaining ∧
     ∀ mid ∈ support ((cappedCacheTracedMappedAdversaryImpl publicKey secretKey
@@ -507,7 +507,7 @@ theorem fresh_signed_le (_publicKey : PublicKey) {leafIndex : LeafIndex}
     (hcached : cache (input secretKey.parameter leafIndex fresh) = none)
     (hleaf : leafIndex ∈ trace.leafIndices) (hnodup : trace.leafIndices.Nodup)
     (hbad : ¬ StateBad secretKey cache trace) :
-    ∑' output : Digest, Pr[= output | $ᵗ Digest] *
+    ∑' output : Digest, Pr{let x ← $ᵗ Digest}[x = output] *
         potential q secretKey (cache.cacheQuery (input secretKey.parameter leafIndex fresh) output)
           trace remaining ≤
       ENNReal.ofReal (unsignedSum q secretKey cache trace) +
@@ -611,15 +611,15 @@ theorem fresh_signed_le (_publicKey : PublicKey) {leafIndex : LeafIndex}
         exact List.countP_pos_iff.mpr ⟨entry, hentry, by simpa using hopen⟩
       exact_mod_cast hle1.trans hpos
   calc
-    _ ≤ ∑' output : Digest, Pr[= output | $ᵗ Digest] *
+    _ ≤ ∑' output : Digest, Pr{let x ← $ᵗ Digest}[x = output] *
           (if output ∈ hitSet then 1 else X) :=
       ENNReal.tsum_le_tsum fun output => mul_le_mul' le_rfl (hafter output)
-    _ = Pr[fun output : Digest => output ∈ hitSet | $ᵗ Digest] * 1 +
-          Pr[fun output : Digest => ¬ output ∈ hitSet | $ᵗ Digest] * X :=
+    _ = Pr{let output ← $ᵗ Digest}[output ∈ hitSet] * 1 +
+          Pr{let output ← $ᵗ Digest}[¬ output ∈ hitSet] * X :=
       tsum_uniform_ite _ 1 X
     _ ≤ (hitSet.ncard : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞) + X := by
       rw [probEvent_uniform_mem, mul_one]
-      exact add_le_add le_rfl ((mul_le_mul' probEvent_le_one le_rfl).trans_eq (one_mul X))
+      exact add_le_add le_rfl ((mul_le_mul' (prEvent_le_one _) le_rfl).trans_eq (one_mul X))
     _ ≤ (openCount secretKey cache trace : ℝ≥0∞) * ENNReal.ofReal (1 / realN) + X := by
       apply add_le_add _ le_rfl
       have h1N : ENNReal.ofReal (1 / realN) = 1 / ((2 ^ digestBits : ℕ) : ℝ≥0∞) := by
@@ -638,7 +638,7 @@ theorem fresh_unsigned_le (hq : q + 1 ≤ 2 ^ 127) {leafIndex : LeafIndex}
     (hcached : cache (input secretKey.parameter leafIndex fresh) = none)
     (hleaf : leafIndex ∉ trace.leafIndices) (hnodup : trace.leafIndices.Nodup)
     (hbad : ¬ StateBad secretKey cache trace) :
-    ∑' output : Digest, Pr[= output | $ᵗ Digest] *
+    ∑' output : Digest, Pr{let x ← $ᵗ Digest}[x = output] *
         potential q secretKey (cache.cacheQuery (input secretKey.parameter leafIndex fresh) output)
           trace remaining ≤
       ENNReal.ofReal (unsignedSum q secretKey cache trace) +
@@ -682,12 +682,12 @@ theorem fresh_unsigned_le (hq : q + 1 ≤ 2 ^ 127) {leafIndex : LeafIndex}
     have := hinv.entries_add_le hleaf
     omega
   calc
-    _ ≤ ∑' output : Digest, Pr[= output | $ᵗ Digest] *
+    _ ≤ ∑' output : Digest, Pr{let x ← $ᵗ Digest}[x = output] *
           (ENNReal.ofReal (U - φ) +
             ENNReal.ofReal (leafPotential q secretKey.parameter (cache.cacheQuery hashInput output) leafIndex) +
             openW) :=
       ENNReal.tsum_le_tsum fun output => mul_le_mul' le_rfl (hafter output)
-    _ = ENNReal.ofReal (U - φ) + (∑' output : Digest, Pr[= output | $ᵗ Digest] *
+    _ = ENNReal.ofReal (U - φ) + (∑' output : Digest, Pr{let x ← $ᵗ Digest}[x = output] *
           ENNReal.ofReal (leafPotential q secretKey.parameter (cache.cacheQuery hashInput output) leafIndex)) +
           openW := by
       simp_rw [mul_add]
@@ -704,8 +704,8 @@ rate in expectation. -/
 theorem step_hash_encoding (hq : q + 1 ≤ 2 ^ 127) (publicKey : PublicKey) (leafIndex : LeafIndex)
     (fresh : Message × Randomness) (cache : QueryCache HashSpec) (trace : SigningCacheTrace)
     (remaining : ℕ) (hinv : Inv q secretKey cache trace (remaining + 1)) :
-    ∑' mid, Pr[= mid | (cappedCacheTracedMappedAdversaryImpl publicKey secretKey
-        (.inl (.inr (input secretKey.parameter leafIndex fresh)))).run (cache, trace)] *
+    ∑' mid, Pr{let x ← ((cappedCacheTracedMappedAdversaryImpl publicKey secretKey
+        (.inl (.inr (input secretKey.parameter leafIndex fresh)))).run (cache, trace))}[x = mid] *
         potential q secretKey mid.2.1 mid.2.2 remaining ≤
       potential q secretKey cache trace (remaining + 1) + collisionRate q ∧
     ∀ mid ∈ support ((cappedCacheTracedMappedAdversaryImpl publicKey secretKey
@@ -720,7 +720,7 @@ theorem step_hash_encoding (hq : q + 1 ≤ 2 ^ 127) (publicKey : PublicKey) (lea
           (.inl (.inr hashInput))).run (cache, trace) = pure (found, (cache, trace)) := by
         rw [traced_hash_run, randomOracle, QueryImpl.withCaching_run_some _ hcached]
         simp
-      rw [hrun, tsum_probOutput_pure_mul]
+      rw [hrun, OracleComp.tsum_prEvent_pure_mul]
       refine ⟨(potential_remaining_mono (Nat.le_succ _)).trans le_self_add, ?_⟩
       intro mid hmid
       rw [support_pure, Set.mem_singleton_iff] at hmid
@@ -740,7 +740,7 @@ theorem step_hash_encoding (hq : q + 1 ≤ 2 ^ 127) (publicKey : PublicKey) (lea
             cache (input parameter leafIndex' entry) :=
         fun output leafIndex' hne entry => agree_cacheQuery_other_leaf cache hne fresh output entry
       have hcount := hinv.count
-      rw [hrun, tsum_probOutput_map_mul]
+      rw [hrun, OracleComp.tsum_prEvent_map_mul]
       constructor
       swap
       · intro mid hmid
@@ -815,8 +815,8 @@ theorem sign_facts (request : SignRequest) (cache : QueryCache HashSpec)
 theorem step_sign (hq : q + 1 ≤ 2 ^ 127) (publicKey : PublicKey) (request : SignRequest)
     (cache : QueryCache HashSpec) (trace : SigningCacheTrace) (remaining : ℕ)
     (hinv : Inv q secretKey cache trace remaining) :
-    ∑' mid, Pr[= mid | (cappedCacheTracedMappedAdversaryImpl publicKey secretKey
-        (.inr request)).run (cache, trace)] *
+    ∑' mid, Pr{let x ← ((cappedCacheTracedMappedAdversaryImpl publicKey secretKey
+        (.inr request)).run (cache, trace))}[x = mid] *
         potential q secretKey mid.2.1 mid.2.2 remaining ≤
       potential q secretKey cache trace remaining ∧
     ∀ mid ∈ support ((cappedCacheTracedMappedAdversaryImpl publicKey secretKey
@@ -833,7 +833,7 @@ theorem step_sign (hq : q + 1 ≤ 2 ^ 127) (publicKey : PublicKey) (request : Si
       (newTrace result).leafIndices = trace.leafIndices ++ [leafIndex] := by
     intro result
     simp [newTrace, SigningCacheTrace.leafIndices, leafIndex]
-  rw [traced_sign_run, tsum_probOutput_map_mul]
+  rw [traced_sign_run, OracleComp.tsum_prEvent_map_mul]
   constructor
   swap
   · -- the invariant
@@ -1048,18 +1048,18 @@ theorem step_sign (hq : q + 1 ≤ 2 ^ 127) (publicKey : PublicKey) (request : Si
         exact le_add_self
   set rest := ENNReal.ofReal (U - φ) + open₀ * weight
   calc
-    _ ≤ ∑' result, Pr[= result | base] * (raceCost S W weight result.1 + rest) := by
+    _ ≤ ∑' result, Pr{let x ← base}[x = result] * (raceCost S W weight result.1 + rest) := by
       refine ENNReal.tsum_le_tsum fun result => ?_
       by_cases hresult : result ∈ support base
       · exact mul_le_mul' le_rfl (hafter result hresult)
-      · rw [probOutput_eq_zero_of_not_mem_support hresult, zero_mul, zero_mul]
-    _ = (∑' result, Pr[= result | base] * raceCost S W weight result.1) +
-          ∑' result, Pr[= result | base] * rest := by
+      · rw [(prEvent_eq_zero_of_not_mem_support _) hresult, zero_mul, zero_mul]
+    _ = (∑' result, Pr{let x ← base}[x = result] * raceCost S W weight result.1) +
+          ∑' result, Pr{let x ← base}[x = result] * rest := by
       rw [← ENNReal.tsum_add]
       exact tsum_congr fun result => mul_add _ _ _
-    _ ≤ (∑' result, Pr[= result | base] * raceCost S W weight result.1) + rest := by
+    _ ≤ (∑' result, Pr{let x ← base}[x = result] * raceCost S W weight result.1) + rest := by
       rw [ENNReal.tsum_mul_right]
-      exact add_le_add le_rfl ((mul_le_mul' tsum_probOutput_le_one le_rfl).trans_eq (one_mul _))
+      exact add_le_add le_rfl ((mul_le_mul' (OracleComp.tsum_prEvent_le_one _) le_rfl).trans_eq (one_mul _))
     _ ≤ ENNReal.ofReal φ + (ENNReal.ofReal (U - φ) + open₀ * weight) := by
       apply add_le_add _ le_rfl
       refine (precomputedSignBoundedAttempts_expectedCost_le secretKey leafIndex message S W

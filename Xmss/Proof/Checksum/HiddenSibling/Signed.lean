@@ -71,7 +71,7 @@ theorem romImpl_cacheSize_le (input : OracleWorld.Domain) (cache : QueryCache Ha
 
 /-- The expected number of inputs the adversary's forwarded run caches from the empty cache. -/
 noncomputable def idealSize (adversary : Adversary) (publicKey : PublicKey) : ℝ≥0∞ :=
-  ∑' result, Pr[= result | idealRun adversary publicKey] * cacheSize result.2
+  ∑' result, Pr{let x ← idealRun adversary publicKey}[x = result] * cacheSize result.2
 
 theorem idealSize_le (adversary : Adversary) (publicKey : PublicKey) :
     idealSize adversary publicKey ≤
@@ -114,7 +114,7 @@ theorem expectedWorldHash_forwardOnly_eq {α : Type}
         have hstep : (idealImpl (.inr request)).run cache = pure (none, cache) := by
           simp only [idealImpl, forwardOnly, refuseSigning, QueryImpl.add_apply_inr,
             simulateQ_pure, StateT.run_pure]
-        rw [hstep, tsum_probOutput_pure_mul, ih]
+        rw [hstep, OracleComp.tsum_prEvent_pure_mul, ih]
         simp
 
 theorem romImpl_uniformFaithful (n : ℕ) (cache : QueryCache HashSpec) :
@@ -134,42 +134,42 @@ theorem mappedImpl_uniformFaithful (publicKey : PublicKey) (secretKey : Generic.
 
 theorem probEvent_exists_le_tsum {α β : Type} (computation : ProbComp α)
     (event : β → α → Prop) :
-    Pr[fun a => ∃ b, event b a | computation] ≤ ∑' b, Pr[event b | computation] := by
+    Pr{let a ← computation}[∃ b, event b a] ≤ ∑' b, Pr{let x ← computation}[(event b) x] := by
   classical
-  simp only [probEvent_eq_tsum_ite]
+  simp only [OracleComp.prEvent_eq_tsum_ite]
   rw [ENNReal.tsum_comm]
   refine ENNReal.tsum_le_tsum fun a => ?_
   split_ifs with hexists
   · obtain ⟨b, hb⟩ := hexists
-    exact (by simp [hb] : Pr[= a | computation] ≤ if event b a then Pr[= a | computation] else 0)
-      |>.trans (ENNReal.le_tsum (f := fun b => if event b a then Pr[= a | computation] else 0) b)
+    exact (by simp [hb] : Pr{let x ← computation}[x = a] ≤ if event b a then Pr{let x ← computation}[x = a] else 0)
+      |>.trans (ENNReal.le_tsum (f := fun b => if event b a then Pr{let x ← computation}[x = a] else 0) b)
   · exact zero_le
 
 /-- An average over the public key of key generation. -/
 noncomputable def publicKeyAverage (value : PublicKey → ℝ≥0∞) : ℝ≥0∞ :=
-  ∑' parameter, Pr[= parameter | Keygen.samplePublicParameter] *
-    ∑' output, Pr[= output | ($ᵗ Digest : ProbComp Digest)] *
+  ∑' parameter, Pr{let x ← Keygen.samplePublicParameter}[x = parameter] *
+    ∑' output, Pr{let x ← ($ᵗ Digest : ProbComp Digest)}[x = output] *
       value ⟨output, parameter⟩
 
 theorem tsum_probOutput_mul_const {α : Type} (computation : ProbComp α) (value : ℝ≥0∞) :
-    ∑' a, Pr[= a | computation] * value = value := by
-  rw [ENNReal.tsum_mul_right, tsum_probOutput_eq_one' (by simp), one_mul]
+    ∑' a, Pr{let x ← computation}[x = a] * value = value := by
+  rw [ENNReal.tsum_mul_right, OracleComp.tsum_prEvent_eq_one (by simp), one_mul]
 
 theorem tsum_keygen_publicKey (value : PublicKey → ℝ≥0∞) :
-    ∑' keyResult, Pr[= keyResult | (simulateQ romImpl Keygen.keygen).run ∅] *
+    ∑' keyResult, Pr{let x ← (simulateQ romImpl Keygen.keygen).run ∅}[x = keyResult] *
         value keyResult.1.1 = publicKeyAverage value := by
-  rw [keygen_run_eq, tsum_probOutput_bind_mul]
+  rw [keygen_run_eq, OracleComp.tsum_prEvent_bind_mul]
   unfold publicKeyAverage
   refine tsum_congr fun parameter => congrArg _ ?_
-  rw [tsum_probOutput_bind_mul]
+  rw [OracleComp.tsum_prEvent_bind_mul]
   refine (tsum_congr fun secret => congrArg _ ?_).trans (tsum_probOutput_mul_const _ _)
-  rw [tsum_probOutput_bind_mul]
-  simp only [tsum_probOutput_pure_mul]
+  rw [OracleComp.tsum_prEvent_bind_mul]
+  simp only [OracleComp.tsum_prEvent_pure_mul]
   have hdist := evalDist_rootTree_split parameter secret
-  rw [show (∑' tree, Pr[= tree | (simulateQ randomOracle
+  rw [show (∑' tree, Pr{let x ← ((simulateQ randomOracle
       (Generic.Merkle.treeNode parameter secret treeHeight Generic.Merkle.rootNode :
-        OracleComp HashSpec Digest)).run ∅] * value ⟨tree.1, parameter⟩) =
-      ∑' tree, Pr[= tree | (do
+        OracleComp HashSpec Digest)).run ∅)}[x = tree] * value ⟨tree.1, parameter⟩) =
+      ∑' tree, Pr{let x ← (do
         let left ← (simulateQ randomOracle
           (Generic.Merkle.treeNode parameter secret (treeHeight - 1)
             (Generic.Merkle.childNode Generic.Merkle.rootNode false) : OracleComp HashSpec Digest)).run ∅
@@ -178,49 +178,47 @@ theorem tsum_keygen_publicKey (value : PublicKey → ℝ≥0∞) :
             (Generic.Merkle.childNode Generic.Merkle.rootNode true) : OracleComp HashSpec Digest)).run left.2
         let output ← $ᵗ Digest
         pure (output,
-          right.2.cacheQuery (topInput parameter left.1 right.1) output))] *
+          right.2.cacheQuery (topInput parameter left.1 right.1) output))}[x = tree] *
         value ⟨tree.1, parameter⟩
     from tsum_congr fun tree => by rw [probOutput_congr rfl hdist]]
-  rw [tsum_probOutput_bind_mul]
+  rw [OracleComp.tsum_prEvent_bind_mul]
   refine (tsum_congr fun left => congrArg _ ?_).trans (tsum_probOutput_mul_const _ _)
-  rw [tsum_probOutput_bind_mul]
+  rw [OracleComp.tsum_prEvent_bind_mul]
   refine (tsum_congr fun right => congrArg _ ?_).trans (tsum_probOutput_mul_const _ _)
-  rw [tsum_probOutput_bind_mul]
-  simp only [tsum_probOutput_pure_mul]
+  rw [OracleComp.tsum_prEvent_bind_mul]
+  simp only [OracleComp.tsum_prEvent_pure_mul]
 
 theorem tsum_scheme_keygen_publicKey (value : PublicKey → ℝ≥0∞) :
-    ∑' keyResult, Pr[= keyResult | (simulateQ romImpl precomputedScheme.keygen).run ∅] *
+    ∑' keyResult, Pr{let x ← (simulateQ romImpl precomputedScheme.keygen).run ∅}[x = keyResult] *
         value keyResult.1.1 = publicKeyAverage value := by
   have hdist : 𝒟[(simulateQ romImpl precomputedScheme.keygen).run ∅] =
       𝒟[Keygen.materializeCachedKeyResult <$> (simulateQ romImpl Keygen.keygen).run ∅] := by
     rw [Keygen.evalDist_materialized_keygen_eq_precomputedKeygen]
     rfl
-  rw [← tsum_keygen_publicKey, show (∑' keyResult, Pr[= keyResult |
-      (simulateQ romImpl precomputedScheme.keygen).run ∅] * value keyResult.1.1) =
-      ∑' keyResult, Pr[= keyResult | Keygen.materializeCachedKeyResult <$>
-        (simulateQ romImpl Keygen.keygen).run ∅] * value keyResult.1.1 from
-    tsum_congr fun keyResult => by rw [probOutput_congr rfl hdist], tsum_probOutput_map_mul]
+  rw [← tsum_keygen_publicKey, show (∑' keyResult, Pr{let x ← (simulateQ romImpl precomputedScheme.keygen).run ∅}[x = keyResult] * value keyResult.1.1) =
+      ∑' keyResult, Pr{let x ← (Keygen.materializeCachedKeyResult <$>
+        (simulateQ romImpl Keygen.keygen).run ∅)}[x = keyResult] * value keyResult.1.1 from
+    tsum_congr fun keyResult => by rw [probOutput_congr rfl hdist], OracleComp.tsum_prEvent_map_mul]
   refine tsum_congr fun keyResult => ?_
   exact congrArg (fun publicKey =>
-    Pr[= keyResult | (simulateQ romImpl Keygen.keygen).run ∅] * value publicKey)
+    Pr{let x ← (simulateQ romImpl Keygen.keygen).run ∅}[x = keyResult] * value publicKey)
     (Keygen.materializeCachedKeyResult_publicKey keyResult)
 
 /-! ## The hidden sibling on the executions without a request -/
 
 theorem probEvent_subtrees_ideal_le_size (parameter : PublicParameter) (output : Digest)
     (forgery : Forgery) (finalCache : QueryCache HashSpec) :
-    Pr[fun sample =>
-        HiddenSiblingGuessed (splitCache parameter sample output)
+    Pr{let sample ← subtrees parameter}[HiddenSiblingGuessed (splitCache parameter sample output)
           (Generic.SecretKey.withoutPrecomputation parameter sample.1) forgery ∨
-        HitsCache (splitCache parameter sample output) finalCache | subtrees parameter] ≤
+        HitsCache (splitCache parameter sample output) finalCache] ≤
       digestInverse * (1 + cacheSize finalCache) := by
   classical
   calc
-    _ ≤ Pr[fun sample => honestSibling (splitCache parameter sample output) parameter sample.1
-            forgery.epoch = forgery.signature.authPath topLevel | subtrees parameter] +
-          Pr[fun sample => ∃ input, finalCache input ≠ none ∧
-            splitCache parameter sample output input ≠ none | subtrees parameter] := by
-      refine (probEvent_mono fun sample _ hevent => ?_).trans (probEvent_or_le _ _ _)
+    _ ≤ Pr{let sample ← subtrees parameter}[honestSibling (splitCache parameter sample output) parameter sample.1
+            forgery.epoch = forgery.signature.authPath topLevel] +
+          Pr{let sample ← subtrees parameter}[∃ input, finalCache input ≠ none ∧
+            splitCache parameter sample output input ≠ none] := by
+      refine (prEvent_mono fun sample _ hevent => ?_).trans (prEvent_or_le _ _ _)
       rcases hevent with hguess | ⟨input, hfinal, hcached⟩
       · exact Or.inl hguess.symm
       · exact Or.inr ⟨input, hfinal, hcached⟩
@@ -228,7 +226,7 @@ theorem probEvent_subtrees_ideal_le_size (parameter : PublicParameter) (output :
       refine add_le_add (probEvent_subtrees_honestSibling_le parameter output forgery.epoch _)
         ((probEvent_exists_le_tsum _ _).trans (ENNReal.tsum_le_tsum fun input => ?_))
       split_ifs with hfinal
-      · exact (probEvent_mono fun _ _ h => h.2).trans
+      · exact (prEvent_mono fun _ _ h => h.2).trans
           (probEvent_subtrees_cached_le parameter output input)
       · exact le_of_eq (probEvent_eq_zero fun _ _ h => hfinal h.1)
     _ = digestInverse * (1 + cacheSize finalCache) := by
@@ -240,31 +238,28 @@ theorem probEvent_subtrees_ideal_le_size (parameter : PublicParameter) (output :
 `(1 + N) / 2^128` on average over the public key, where `N` is the expected number of inputs the
 forwarded run caches from the empty cache. -/
 theorem hiddenSibling_forward_le (adversary : Adversary) :
-    ∑' keyResult, Pr[= keyResult | (simulateQ romImpl Keygen.keygen).run ∅] *
-      Pr[fun result : Forgery × QueryCache HashSpec =>
-          HiddenSiblingGuessed keyResult.2 keyResult.1.2 result.1 |
-        (simulateQ romImpl (forwardPhase adversary keyResult.1.1)).run keyResult.2] ≤
+    ∑' keyResult, Pr{let x ← (simulateQ romImpl Keygen.keygen).run ∅}[x = keyResult] *
+      Pr{let result ← (simulateQ romImpl (forwardPhase adversary keyResult.1.1)).run keyResult.2}[HiddenSiblingGuessed keyResult.2 keyResult.1.2 result.1] ≤
       digestInverse * publicKeyAverage fun publicKey => 1 + idealSize adversary publicKey := by
   let event : (PublicKey × Generic.SecretKey) × QueryCache HashSpec →
       Forgery × QueryCache HashSpec → Prop := fun keyResult result =>
     HiddenSiblingGuessed keyResult.2 keyResult.1.2 result.1 ∨ HitsCache keyResult.2 result.2
   calc
-    _ ≤ ∑' keyResult, Pr[= keyResult | (simulateQ romImpl Keygen.keygen).run ∅] *
-          Pr[event keyResult | idealRun adversary keyResult.1.1] :=
+    _ ≤ ∑' keyResult, Pr{let x ← (simulateQ romImpl Keygen.keygen).run ∅}[x = keyResult] *
+          Pr{let x ← idealRun adversary keyResult.1.1}[(event keyResult) x] :=
       ENNReal.tsum_le_tsum fun keyResult => mul_le_mul' le_rfl
         (probEvent_run_le_empty (forwardPhase adversary keyResult.1.1) keyResult.2
           (HiddenSiblingGuessed keyResult.2 keyResult.1.2))
-    _ = Pr[fun joint => event joint.1 joint.2 |
-          (simulateQ romImpl Keygen.keygen).run ∅ >>= fun keyResult =>
-            (fun result => (keyResult, result)) <$> idealRun adversary keyResult.1.1] := by
-      rw [probEvent_bind_eq_tsum]
+    _ = Pr{let joint ← ((simulateQ romImpl Keygen.keygen).run ∅ >>= fun keyResult =>
+            (fun result => (keyResult, result)) <$> idealRun adversary keyResult.1.1)}[event joint.1 joint.2] := by
+      rw [OracleComp.prEvent_bind_eq_tsum]
       refine tsum_congr fun keyResult => ?_
-      rw [probEvent_map]
+      rw [prEvent_map]
       rfl
     _ ≤ _ := by
       rw [keygen_run_eq]
       simp only [bind_assoc, pure_bind]
-      rw [probEvent_bind_eq_tsum]
+      rw [OracleComp.prEvent_bind_eq_tsum]
       unfold publicKeyAverage
       rw [← ENNReal.tsum_mul_left]
       refine ENNReal.tsum_le_tsum fun parameter => ?_
@@ -307,18 +302,18 @@ theorem hiddenSibling_forward_le (adversary : Adversary) :
         simp only [observed, finish, keyOf, bind_assoc, map_eq_bind_pure_comp, pure_bind,
           Function.comp_apply]
         rfl
-      rw [probEvent_congr' (fun _ _ => Iff.rfl) hsplit, probEvent_bind_bind_swap,
-        probEvent_bind_eq_tsum]
+      rw [probEvent_congr' (fun _ _ => Iff.rfl) hsplit, OracleComp.prEvent_bind_bind_swap,
+        OracleComp.prEvent_bind_eq_tsum]
       calc
-        _ ≤ ∑' seen, Pr[= seen | observed] * (digestInverse * (1 + cacheSize seen.2.2)) := by
+        _ ≤ ∑' seen, Pr{let x ← observed}[x = seen] * (digestInverse * (1 + cacheSize seen.2.2)) := by
           refine ENNReal.tsum_le_tsum fun seen => mul_le_mul' le_rfl ?_
-          rw [bind_pure_comp, probEvent_map]
+          rw [bind_pure_comp, prEvent_map]
           exact probEvent_subtrees_ideal_le_size parameter seen.1 seen.2.1 seen.2.2
-        _ = digestInverse * ∑' output, Pr[= output | ($ᵗ Digest : ProbComp Digest)] *
-            ∑' result, Pr[= result | idealRun adversary ⟨output, parameter⟩] *
+        _ = digestInverse * ∑' output, Pr{let x ← ($ᵗ Digest : ProbComp Digest)}[x = output] *
+            ∑' result, Pr{let x ← idealRun adversary ⟨output, parameter⟩}[x = result] *
               (1 + cacheSize result.2) := by
           simp only [observed]
-          simp_rw [tsum_probOutput_bind_mul, tsum_probOutput_pure_mul]
+          simp_rw [OracleComp.tsum_prEvent_bind_mul, OracleComp.tsum_prEvent_pure_mul]
           simp_rw [mul_left_comm _ digestInverse, ENNReal.tsum_mul_left]
           rw [← ENNReal.tsum_mul_left]
           exact tsum_congr fun output => mul_left_comm _ _ _
@@ -326,45 +321,35 @@ theorem hiddenSibling_forward_le (adversary : Adversary) :
           refine mul_le_mul' le_rfl (ENNReal.tsum_le_tsum fun output => mul_le_mul' le_rfl ?_)
           simp only [mul_add, mul_one, ENNReal.tsum_add, idealSize]
           exact add_le_add
-            (tsum_probOutput_le_one (mx := idealRun adversary ⟨output, parameter⟩))
+            ((OracleComp.tsum_prEvent_le_one _) (mx := idealRun adversary ⟨output, parameter⟩))
             le_rfl
 
 /-- On the executions without a request of the game's key generation, the forged top sibling is
 the honest one with probability at most `(1 + N) / 2^128` on average over the public key. -/
 theorem hiddenSibling_unsigned_le (adversary : Adversary) :
-    ∑' keyResult, Pr[= keyResult | (simulateQ romImpl precomputedScheme.keygen).run ∅] *
-      Pr[fun prefixResult : (Forgery × QueryLog SigningSpec) × QueryCache HashSpec =>
-          HiddenSiblingGuessed keyResult.2 keyResult.1.2 prefixResult.1.1 ∧
-            prefixResult.1.2 = [] |
-        (simulateQ romImpl (Deciding.adversaryPhase adversary keyResult.1.1 keyResult.1.2)).run
-          keyResult.2] ≤
+    ∑' keyResult, Pr{let x ← (simulateQ romImpl precomputedScheme.keygen).run ∅}[x = keyResult] *
+      Pr{let prefixResult ← ((simulateQ romImpl (Deciding.adversaryPhase adversary keyResult.1.1 keyResult.1.2)).run
+          keyResult.2)}[HiddenSiblingGuessed keyResult.2 keyResult.1.2 prefixResult.1.1 ∧
+            prefixResult.1.2 = []] ≤
       digestInverse * publicKeyAverage fun publicKey => 1 + idealSize adversary publicKey := by
   have hdist : 𝒟[(simulateQ romImpl precomputedScheme.keygen).run ∅] =
       𝒟[Keygen.materializeCachedKeyResult <$> (simulateQ romImpl Keygen.keygen).run ∅] := by
     rw [Keygen.evalDist_materialized_keygen_eq_precomputedKeygen]
     rfl
   calc
-    _ ≤ ∑' keyResult, Pr[= keyResult | (simulateQ romImpl precomputedScheme.keygen).run ∅] *
-          Pr[fun result : Forgery × QueryCache HashSpec =>
-              HiddenSiblingGuessed keyResult.2 keyResult.1.2 result.1 |
-            (simulateQ romImpl (forwardPhase adversary keyResult.1.1)).run keyResult.2] :=
+    _ ≤ ∑' keyResult, Pr{let x ← (simulateQ romImpl precomputedScheme.keygen).run ∅}[x = keyResult] *
+          Pr{let result ← (simulateQ romImpl (forwardPhase adversary keyResult.1.1)).run keyResult.2}[HiddenSiblingGuessed keyResult.2 keyResult.1.2 result.1] :=
       ENNReal.tsum_le_tsum fun keyResult => mul_le_mul' le_rfl
         (probEvent_realRun_noSign_le keyResult.1.2 (adversary.main keyResult.1.1) keyResult.2
           fun result => HiddenSiblingGuessed keyResult.2 keyResult.1.2 result.1)
-    _ = ∑' keyResult, Pr[= keyResult | (simulateQ romImpl Keygen.keygen).run ∅] *
-          Pr[fun result : Forgery × QueryCache HashSpec =>
-              HiddenSiblingGuessed keyResult.2 keyResult.1.2 result.1 |
-            (simulateQ romImpl (forwardPhase adversary keyResult.1.1)).run keyResult.2] := by
-      rw [show (∑' keyResult, Pr[= keyResult | (simulateQ romImpl precomputedScheme.keygen).run ∅] *
-          Pr[fun result : Forgery × QueryCache HashSpec =>
-              HiddenSiblingGuessed keyResult.2 keyResult.1.2 result.1 |
-            (simulateQ romImpl (forwardPhase adversary keyResult.1.1)).run keyResult.2]) =
-          ∑' keyResult, Pr[= keyResult | Keygen.materializeCachedKeyResult <$>
-              (simulateQ romImpl Keygen.keygen).run ∅] *
-            Pr[fun result : Forgery × QueryCache HashSpec =>
-                HiddenSiblingGuessed keyResult.2 keyResult.1.2 result.1 |
-              (simulateQ romImpl (forwardPhase adversary keyResult.1.1)).run keyResult.2] from
-        tsum_congr fun keyResult => by rw [probOutput_congr rfl hdist], tsum_probOutput_map_mul]
+    _ = ∑' keyResult, Pr{let x ← (simulateQ romImpl Keygen.keygen).run ∅}[x = keyResult] *
+          Pr{let result ← (simulateQ romImpl (forwardPhase adversary keyResult.1.1)).run keyResult.2}[HiddenSiblingGuessed keyResult.2 keyResult.1.2 result.1] := by
+      rw [show (∑' keyResult, Pr{let x ← (simulateQ romImpl precomputedScheme.keygen).run ∅}[x = keyResult] *
+          Pr{let result ← (simulateQ romImpl (forwardPhase adversary keyResult.1.1)).run keyResult.2}[HiddenSiblingGuessed keyResult.2 keyResult.1.2 result.1]) =
+          ∑' keyResult, Pr{let x ← (Keygen.materializeCachedKeyResult <$>
+              (simulateQ romImpl Keygen.keygen).run ∅)}[x = keyResult] *
+            Pr{let result ← (simulateQ romImpl (forwardPhase adversary keyResult.1.1)).run keyResult.2}[HiddenSiblingGuessed keyResult.2 keyResult.1.2 result.1] from
+        tsum_congr fun keyResult => by rw [probOutput_congr rfl hdist], OracleComp.tsum_prEvent_map_mul]
       refine tsum_congr fun keyResult => ?_
       refine congrArg₂ (fun (p q : ℝ≥0∞) => p * q) rfl ?_
       simp only [Keygen.materializeCachedKeyResult_publicKey,

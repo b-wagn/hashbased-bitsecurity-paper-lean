@@ -87,13 +87,13 @@ theorem simulateQ_rom_liftHash {α : Type} (computation : OracleComp HashSpec α
 
 theorem neighborFinish_probability_ge_predecessor (publicKey : PublicKey) (original : Generic.Signature)
     (encoding : Encoding) (randomness : Randomness) (transfer : DigitTransfer encoding) (cache : QueryCache HashSpec) :
-    Pr[= true | predecessorVerificationExperiment publicKey neighborRequest.epoch neighborMessage original encoding
-      randomness transfer cache] ≤
-      Pr[= true | (do
+    Pr{let x ← (predecessorVerificationExperiment publicKey neighborRequest.epoch neighborMessage original encoding
+      randomness transfer cache)}[x = true] ≤
+      Pr{let x ← (do
         let block ← $ᵗ PreimagePrefix
         (simulateQ randomOracle (do
           let signature ← neighborFinish publicKey original encoding randomness transfer block
-          Generic.Verify.verify publicKey neighborRequest.epoch neighborMessage signature)).run' cache)] := by
+          Generic.Verify.verify publicKey neighborRequest.epoch neighborMessage signature)).run' cache)}[x = true] := by
   unfold predecessorVerificationExperiment randomDigestPreimage
   simp only [bind_assoc, pure_bind]
   apply probOutput_bind_mono
@@ -110,10 +110,10 @@ theorem neighborFinish_probability_ge_predecessor (publicKey : PublicKey) (origi
 
 theorem neighborAfterEncoding_probability_ge_experiment (publicKey : PublicKey) (original : Generic.Signature)
     (encoding : Encoding) (cache : QueryCache HashSpec) :
-    Pr[= true | neighborVerificationExperiment publicKey neighborRequest.epoch neighborMessage original encoding cache] ≤
-      Pr[= true | (simulateQ romImpl (do
+    Pr{let x ← neighborVerificationExperiment publicKey neighborRequest.epoch neighborMessage original encoding cache}[x = true] ≤
+      Pr{let x ← ((simulateQ romImpl (do
         let signature ← neighborAfterEncoding publicKey original encoding
-        liftM (Generic.Verify.verify publicKey neighborRequest.epoch neighborMessage signature : OracleComp HashSpec Bool))).run' cache] := by
+        liftM (Generic.Verify.verify publicKey neighborRequest.epoch neighborMessage signature : OracleComp HashSpec Bool))).run' cache)}[x = true] := by
   classical
   unfold neighborVerificationExperiment neighborAfterEncoding
   rw [bind_assoc, world_run'_bind, simulateQ_rom_liftHash]
@@ -152,10 +152,10 @@ theorem neighborAfterSigning_probability_ge_experiment (publicKey : PublicKey) (
     (encoding : Encoding) (cache : QueryCache HashSpec)
     (hdecode : CacheView.decodedEncoding cache publicKey.parameter
       neighborRequest.epoch (neighborRequest.message, original.randomness) = some encoding) :
-    Pr[= true | neighborVerificationExperiment publicKey neighborRequest.epoch neighborMessage original encoding cache] ≤
-      Pr[= true | (simulateQ romImpl (do
+    Pr{let x ← neighborVerificationExperiment publicKey neighborRequest.epoch neighborMessage original encoding cache}[x = true] ≤
+      Pr{let x ← ((simulateQ romImpl (do
         let signature ← neighborAfterSigning publicKey (some original)
-        liftM (Generic.Verify.verify publicKey neighborRequest.epoch neighborMessage signature : OracleComp HashSpec Bool))).run' cache] := by
+        liftM (Generic.Verify.verify publicKey neighborRequest.epoch neighborMessage signature : OracleComp HashSpec Bool))).run' cache)}[x = true] := by
   rw [neighborAfterSigning, bind_assoc, world_run'_bind, simulateQ_rom_liftHash,
     Attack.encodingHash_run_cached _ _ _ _ _ _ hdecode, pure_bind,
     CacheView.decodeDigest_of_decodedEncoding hdecode]
@@ -164,9 +164,9 @@ theorem neighborAfterSigning_probability_ge_experiment (publicKey : PublicKey) (
 theorem signedNeighborExperiment_le_referenceRest
     (keyResult : (PublicKey × Generic.SecretKey) × QueryCache HashSpec)
     (hkey : keyResult ∈ support ((simulateQ romImpl precomputedScheme.keygen).run ∅)) :
-    Pr[= true | signedNeighborExperiment keyResult neighborRequest neighborMessage] ≤
-      Pr[= true | (simulateQ romImpl
-        (Seeded.gameRest precomputedScheme neighborAdversary keyResult.1.1 keyResult.1.2)).run' keyResult.2] := by
+    Pr{let x ← signedNeighborExperiment keyResult neighborRequest neighborMessage}[x = true] ≤
+      Pr{let x ← ((simulateQ romImpl
+        (Seeded.gameRest precomputedScheme neighborAdversary keyResult.1.1 keyResult.1.2)).run' keyResult.2)}[x = true] := by
   unfold signedNeighborExperiment
   rw [neighbor_gameRest, world_run'_bind]
   apply probOutput_bind_mono
@@ -183,8 +183,8 @@ theorem neighbor_referenceRest_lower
     (keyResult : (PublicKey × Generic.SecretKey) × QueryCache HashSpec)
     (hkey : keyResult ∈ support ((simulateQ romImpl precomputedScheme.keygen).run ∅)) :
     (127 / 128 : ℝ≥0∞) * ((5 / 6) * (2 / 5)) ≤
-      Pr[= true | (simulateQ romImpl
-        (Seeded.gameRest precomputedScheme neighborAdversary keyResult.1.1 keyResult.1.2)).run' keyResult.2] :=
+      Pr{let x ← ((simulateQ romImpl
+        (Seeded.gameRest precomputedScheme neighborAdversary keyResult.1.1 keyResult.1.2)).run' keyResult.2)}[x = true] :=
   (signedNeighborExperiment_lower keyResult hkey neighborRequest neighborMessage neighborMessage_ne_request).trans
     (signedNeighborExperiment_le_referenceRest keyResult hkey)
 
@@ -192,19 +192,19 @@ theorem neighbor_reference_advantage_lower :
     (127 / 128 : ℝ≥0∞) * ((5 / 6) * (2 / 5)) ≤ forgeAdvantage precomputedScheme neighborAdversary := by
   let lower : ℝ≥0∞ := (127 / 128) * ((5 / 6) * (2 / 5))
   let keys := (simulateQ romImpl precomputedScheme.keygen).run ∅
-  have hmass : ∑' keyResult, Pr[= keyResult | keys] = 1 := tsum_probOutput_eq_one' (by simp)
+  have hmass : ∑' keyResult, Pr{let x ← keys}[x = keyResult] = 1 := OracleComp.tsum_prEvent_eq_one (by simp)
   unfold forgeAdvantage gameCore
-  rw [world_run'_bind, probOutput_bind_eq_tsum]
+  rw [world_run'_bind, OracleComp.prEvent_bind_eq_tsum]
   calc
-    _ = ∑' keyResult, Pr[= keyResult | keys] * lower := by
+    _ = ∑' keyResult, Pr{let x ← keys}[x = keyResult] * lower := by
       rw [ENNReal.tsum_mul_right, hmass, one_mul]
     _ ≤ _ := by
       apply ENNReal.tsum_le_tsum
       intro keyResult
       by_cases hkey : keyResult ∈ support keys
       · exact mul_le_mul_right (neighbor_referenceRest_lower keyResult hkey) _
-      · have hzero := probOutput_eq_zero_of_not_mem_support hkey
-        change _ ≤ Pr[= keyResult | keys] * _
+      · have hzero := (prEvent_eq_zero_of_not_mem_support _) hkey
+        change _ ≤ Pr{let x ← keys}[x = keyResult] * _
         rw [hzero]
         simp
 

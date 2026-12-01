@@ -155,12 +155,11 @@ theorem coordinate_uniform (index : Index) :
 
 /-- A fixed coordinate of a uniform table takes a fixed value with probability `2 ^ -128`. -/
 theorem prob_coordinate_eq (index : Index) (value : Cell) :
-    Pr[fun table : Index → Cell => table index = value |
-      ($ᵗ (Index → Cell) : ProbComp (Index → Cell))] = 1 / ((2 ^ 128 : Nat) : ℝ≥0∞) := by
+    Pr{let table ← ($ᵗ (Index → Cell) : ProbComp (Index → Cell))}[table index = value] = 1 / ((2 ^ 128 : Nat) : ℝ≥0∞) := by
   classical
   rw [show (fun table : Index → Cell => table index = value) =
     (fun cell : Cell => cell = value) ∘ (fun table : Index → Cell => table index) from rfl,
-    ← probEvent_map]
+    ← prEvent_map]
   rw [probEvent_congr' (fun _ _ => Iff.rfl) (coordinate_uniform index)]
   rw [show (fun cell : Cell => cell = value) = (fun cell : Cell => value = cell) from by
     funext cell; exact propext ⟨Eq.symm, Eq.symm⟩]
@@ -173,8 +172,7 @@ the node before any cell is read, and the node names the one cell at stake, so a
 a guess at a single coordinate of the table. -/
 theorem prob_sensitive_le (stakes : Stakes Node Index)
     (unavailable : State → Index → Prop) (state : State) (candidate : Bytes) :
-    Pr[fun table : Index → Cell => Sensitive stakes unavailable table state candidate |
-      ($ᵗ (Index → Cell) : ProbComp (Index → Cell))] ≤ 1 / ((2 ^ 128 : Nat) : ℝ≥0∞) := by
+    Pr{let table ← ($ᵗ (Index → Cell) : ProbComp (Index → Cell))}[Sensitive stakes unavailable table state candidate] ≤ 1 / ((2 ^ 128 : Nat) : ℝ≥0∞) := by
   classical
   cases hlocate : stakes.locate candidate with
   | none =>
@@ -187,7 +185,7 @@ theorem prob_sensitive_le (stakes : Stakes Node Index)
     -- The address names this node, and the input then determines its cell.
     by_cases hpreimage : ∃ cell : Cell, stakes.inputOf node cell = candidate
     · obtain ⟨value, hvalue⟩ := hpreimage
-      refine le_of_le_of_eq (probEvent_mono (q := fun table : Index → Cell =>
+      refine le_of_le_of_eq (prEvent_mono (q := fun table : Index → Cell =>
         table (stakes.stake node) = value) ?_) (prob_coordinate_eq _ value)
       rintro table - ⟨other, -, hinput⟩
       have hsame : other = node := by

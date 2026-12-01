@@ -29,9 +29,8 @@ theorem Signing.precomputedCappedSign_failure_lt
     (secretKey : Generic.SecretKey) (leafIndex : LeafIndex) (message : Message)
     (cache : QueryCache HashSpec)
     (hcache : cachedEncodingInputCount cache secretKey.parameter = 0) :
-    Pr[fun result : Option Generic.Signature × QueryCache HashSpec => result.1 = none |
-      (simulateQ romImpl
-        (Signing.precomputedCappedSign secretKey leafIndex message)).run cache] <
+    Pr{let result ← ((simulateQ romImpl
+        (Signing.precomputedCappedSign secretKey leafIndex message)).run cache)}[result.1 = none] <
       1 / 128 := by
   rw [Signing.precomputedCappedSign]
   have hbound := Signing.precomputedSignBoundedAttempts_failure_le
@@ -44,25 +43,23 @@ theorem Signing.precomputedCappedSign_success_gt
     (secretKey : Generic.SecretKey) (leafIndex : LeafIndex) (message : Message)
     (cache : QueryCache HashSpec)
     (hcache : cachedEncodingInputCount cache secretKey.parameter = 0) :
-    127 / 128 < Pr[fun result : Option Generic.Signature × QueryCache HashSpec =>
-      result.1 ≠ none |
-      (simulateQ romImpl
-        (Signing.precomputedCappedSign secretKey leafIndex message)).run cache] := by
+    127 / 128 < Pr{let result ← ((simulateQ romImpl
+        (Signing.precomputedCappedSign secretKey leafIndex message)).run cache)}[result.1 ≠ none] := by
   let computation :=
     (simulateQ romImpl
       (Signing.precomputedCappedSign secretKey leafIndex message)).run cache
   have hfailure := precomputedCappedSign_failure_lt secretKey leafIndex message cache hcache
-  have hsum : Pr[fun result => result.1 = none | computation] +
-      Pr[fun result => result.1 ≠ none | computation] = 1 := by
+  have hsum : Pr{let result ← computation}[result.1 = none] +
+      Pr{let result ← computation}[result.1 ≠ none] = 1 := by
     simpa only [probFailure_of_liftM_PMF, tsub_zero] using
       probEvent_compl computation (fun result => result.1 = none)
   have hsumReal := congrArg ENNReal.toReal hsum
-  rw [ENNReal.toReal_add probEvent_ne_top probEvent_ne_top, ENNReal.toReal_one] at hsumReal
-  have hfailureReal := (ENNReal.toReal_lt_toReal probEvent_ne_top (by finiteness)).mpr hfailure
-  apply (ENNReal.toReal_lt_toReal (by finiteness) probEvent_ne_top).mp
+  rw [ENNReal.toReal_add (prEvent_ne_top _) (prEvent_ne_top _), ENNReal.toReal_one] at hsumReal
+  have hfailureReal := (ENNReal.toReal_lt_toReal (prEvent_ne_top _) (by finiteness)).mpr hfailure
+  apply (ENNReal.toReal_lt_toReal (by finiteness) (prEvent_ne_top _)).mp
   norm_num [ENNReal.toReal_div] at hfailureReal ⊢
-  change (Pr[fun result => result.1 = none | computation]).toReal < 1 / 128 at hfailureReal
-  change 127 / 128 < (Pr[fun result => result.1 ≠ none | computation]).toReal
+  change (Pr{let result ← computation}[result.1 = none]).toReal < 1 / 128 at hfailureReal
+  change 127 / 128 < (Pr{let result ← computation}[result.1 ≠ none]).toReal
   linarith
 
 /-- The reference key-generation cache meets the fresh-encoding condition. -/
@@ -70,11 +67,9 @@ theorem Signing.precomputedCappedSign_success_after_keygen
     (keyResult : (PublicKey × Generic.SecretKey) × QueryCache HashSpec)
     (hkey : keyResult ∈ support ((simulateQ romImpl precomputedScheme.keygen).run ∅))
     (leafIndex : LeafIndex) (message : Message) :
-    127 / 128 < Pr[fun result : Option Generic.Signature × QueryCache HashSpec =>
-      result.1 ≠ none |
-      (simulateQ romImpl
+    127 / 128 < Pr{let result ← ((simulateQ romImpl
         (Signing.precomputedCappedSign keyResult.1.2 leafIndex message)).run
-          keyResult.2] :=
+          keyResult.2)}[result.1 ≠ none] :=
   precomputedCappedSign_success_gt _ _ _ _
     (Keygen.keygen_cachedEncodingInputCount_eq_zero keyResult hkey)
 

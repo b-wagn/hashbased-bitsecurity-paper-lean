@@ -57,7 +57,7 @@ noncomputable def runAll (adversary : Adversary) : ProbComp (Outcome × Nat) :=
   Xmss.RandomOracleModel.run (countAllHashes (experiment adversary))
 
 noncomputable def totalAdvantage (adversary : Adversary) : ℝ≥0∞ :=
-  Pr[fun result => Wins result.1 | runAll adversary]
+  Pr{let result ← runAll adversary}[Wins result.1]
 
 end Security
 

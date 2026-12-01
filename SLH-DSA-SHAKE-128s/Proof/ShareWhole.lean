@@ -20,7 +20,7 @@ open Security CanonicalGraph ShareGame ShareCouple ShareInv
 /-! ## Couplings that remember where they came from -/
 
 variable {ι₁ ι₂ : Type} {spec₁ : OracleSpec ι₁} {spec₂ : OracleSpec ι₂}
-  [IsUniformSpec spec₁] [IsUniformSpec spec₂] {α β : Type}
+  [OracleSpec.UniformAnswerMeasure spec₁] [OracleSpec.UniformAnswerMeasure spec₂] {α β : Type}
 
 /-- **A coupling's right side lies in the right computation's support.** -/
 theorem relTriple_support_right {oa : OracleComp spec₁ α} {ob : OracleComp spec₂ β}

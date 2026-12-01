@@ -94,10 +94,9 @@ set_option linter.constructorNameAsVariable false in
 theorem uniform_signingRandomness_encodingInput_cacheHit_le_cachedEncodingEntryCount
     (parameter : PublicParameter) (leafIndex : LeafIndex) (message : Message)
     (cache : QueryCache HashSpec) :
-    Pr[fun randomness : Randomness => ∃ output,
+    Pr{let randomness ← $ᵗ Randomness}[∃ output,
       cache (CacheView.encodingInput parameter leafIndex (message, randomness)) =
-        some output |
-      $ᵗ Randomness] ≤
+        some output] ≤
       cachedEncodingEntryCount cache parameter leafIndex *
         ((2 ^ digestBits : Nat) : ℝ≥0∞)⁻¹ := by
   classical
@@ -120,7 +119,7 @@ theorem uniform_signingRandomness_encodingInput_cacheHit_le_cachedEncodingEntryC
     simpa only [cachedEncodingEntryCount, fiber,
       Set.encard_coe_eq_coe_finsetCard, ENat.toENNReal_coe] using
       ENat.toENNReal_mono embedding.encard_le
-  rw [probEvent_uniformSample, card_randomness, div_eq_mul_inv]
+  rw [SampleableType.prEvent_uniformSample, card_randomness, div_eq_mul_inv]
   change (targets.card : ℝ≥0∞) *
       ((2 ^ digestBits : Nat) : ℝ≥0∞)⁻¹ ≤ _
   exact mul_le_mul' hcard le_rfl

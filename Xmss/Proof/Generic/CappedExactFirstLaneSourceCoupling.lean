@@ -188,8 +188,8 @@ theorem probEvent_eq_of_evalDist_eq
     {computation₁ computation₂ : ProbComp α}
     (event : α → Prop)
     (heval : evalDist computation₁ = evalDist computation₂) :
-    Pr[event | computation₁] = Pr[event | computation₂] := by
-  simp only [probEvent_eq_tsum_indicator, probOutput_def]
+    Pr{let x ← computation₁}[event x] = Pr{let x ← computation₂}[event x] := by
+  simp only [probEvent_eq_tsum_indicator, prEvent_eq_evalDist_singleton]
   rw [heval]
 
 theorem encodingObservation?_eq_of_globalSigningCachesAgree

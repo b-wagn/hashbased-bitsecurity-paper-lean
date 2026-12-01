@@ -34,10 +34,8 @@ set_option maxHeartbeats 1000000 in
 /-- **The recorded tail at a drawn table is the linked game**, the record carried. -/
 theorem probEvent_recordedTail_linked (adversary : Adversary) (prfSeed publicSeed : Digest)
     (table : Cells × Padding) (event : (Outcome × Multiset Bytes) × QueryCache HashSpec → Prop) :
-    Pr[fun result => event (result.1.1, result.2) |
-        RecordedTail.recordedTail adversary (walkOfTable prfSeed publicSeed table)] =
-      Pr[fun result => event (LinkedGame.outcomeOf result.1, result.2) |
-        linkedRun adversary prfSeed publicSeed table] := by
+    Pr{let result ← RecordedTail.recordedTail adversary (walkOfTable prfSeed publicSeed table)}[event (result.1.1, result.2)] =
+      Pr{let result ← linkedRun adversary prfSeed publicSeed table}[event (LinkedGame.outcomeOf result.1, result.2)] := by
   have hmap : (simulateQ KeygenUniform.rom (RecordedTail.recordedAfterSeeds adversary
         (walkOfTable prfSeed publicSeed table).1.1)).run (walkOfTable prfSeed publicSeed table).2 =
       (fun result : ((Outcome × Multiset Bytes) × Nat) × QueryCache HashSpec =>
@@ -47,12 +45,11 @@ theorem probEvent_recordedTail_linked (adversary : Adversary) (prfSeed publicSee
       (walkOfTable prfSeed publicSeed table).1.1)]
     rw [simulateQ_map, StateT.run_map]
     rfl
-  rw [show Pr[fun result => event (result.1.1, result.2) |
-        RecordedTail.recordedTail adversary (walkOfTable prfSeed publicSeed table)] =
-      Pr[event | (fun result : ((Outcome × Multiset Bytes) × Nat) × QueryCache HashSpec =>
+  rw [show Pr{let result ← RecordedTail.recordedTail adversary (walkOfTable prfSeed publicSeed table)}[event (result.1.1, result.2)] =
+      Pr{let x ← ((fun result : ((Outcome × Multiset Bytes) × Nat) × QueryCache HashSpec =>
         (result.1.1, result.2)) <$>
-          RecordedTail.recordedTail adversary (walkOfTable prfSeed publicSeed table)] from
-      (probEvent_map _ _ _).symm, ← hmap,
+          RecordedTail.recordedTail adversary (walkOfTable prfSeed publicSeed table))}[event x] from
+      (prEvent_map _ _ _).symm, ← hmap,
     ← probEvent_congr' (fun _ _ => Iff.rfl)
       (RecordedStripping.evalDist_run_recordedAfterSeeds adversary
         (walkOfTable prfSeed publicSeed table).1.1 (walkOfTable prfSeed publicSeed table).2
@@ -69,7 +66,7 @@ theorem probEvent_recordedTail_linked (adversary : Adversary) (prfSeed publicSee
       rw [walkOfTable_cache prfSeed publicSeed table]
       exact KeygenValue.run_recordedAfterSeeds adversary
         (table.1 Node.secretSeed, prfSeed, publicSeed) (fullOutput table.1 table.2),
-    LinkedGame.recordedAfterSeedsAt_eq, simulateQ_map, StateT.run_map, probEvent_map, linkedRun]
+    LinkedGame.recordedAfterSeedsAt_eq, simulateQ_map, StateT.run_map, prEvent_map, linkedRun]
   rfl
 
 /-! ## The adversary's phase, flattened -/

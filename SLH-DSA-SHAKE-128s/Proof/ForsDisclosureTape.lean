@@ -69,18 +69,18 @@ theorem evalDist_instanceWord_uniform (requests : Nat) :
 theorem uniform_prob_eq_measure {α : Type} [Fintype α] [Nonempty α]
     [SampleableType α] [MeasurableSpace α] [DiscreteMeasurableSpace α]
     (event : α → Prop) :
-    Pr[event | ($ᵗ α : ProbComp α)] = (PMF.uniformOfFintype α).toMeasure {x | event x} := by
-  rw [probEvent_uniformSample, PMF.toMeasure_uniformOfFintype_apply _ MeasurableSet.of_discrete]
+    Pr{let x ← ($ᵗ α : ProbComp α)}[event x] = (PMF.uniformOfFintype α).toMeasure {x | event x} := by
+  rw [SampleableType.prEvent_uniformSample, PMF.toMeasure_uniformOfFintype_apply _ MeasurableSet.of_discrete]
   simp only [Fintype.card_subtype, Set.mem_setOf_eq]
 
 /-- Exact identification of the full-view tape's load law with the proved occupancy law. -/
 theorem loads_probability {requests : Nat} (event : (Instance → Nat) → Prop) :
-    Pr[fun tape => event (loads tape) | ($ᵗ Tape requests : ProbComp (Tape requests))] =
+    Pr{let tape ← ($ᵗ Tape requests : ProbComp (Tape requests))}[event (loads tape)] =
       ForsConcentration.uniformLoads (2 ^ 63) requests {counts | event counts} := by
   simp_rw [loads_eq_wordLoads]
   rw [show (fun tape : Tape requests => event (ForsConcentration.wordLoads (instanceWord tape))) =
     (fun word => event (ForsConcentration.wordLoads word)) ∘ instanceWord from rfl,
-    ← probEvent_map]
+    ← prEvent_map]
   rw [probEvent_congr' (fun _ _ => Iff.rfl) (evalDist_instanceWord_uniform requests)]
   rw [uniform_prob_eq_measure, ForsConcentration.uniformLoads,
     Measure.map_apply Measurable.of_discrete MeasurableSet.of_discrete]

@@ -88,7 +88,7 @@ theorem activity_coupling (adversary : Adversary) (q : ℕ)
 
 theorem freshPrefixFirstLane_probability_le_terminal (adversary : Adversary) (q : ℕ)
     (hpositive : 0 < q) (hbound : IsQueryBound adversary q) :
-    Pr[fun result => FreshPrefixFirstLaneEvent result.1 result.2 | Deciding.sourcePrefixProgram adversary] ≤
+    Pr{let result ← Deciding.sourcePrefixProgram adversary}[FreshPrefixFirstLaneEvent result.1 result.2] ≤
       ((q - 1 : ℕ) : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞) +
         (2 * Direct.expectedDirectEncodingQueries adversary) /
           ((2 ^ digestBits : ℕ) : ℝ≥0∞) := by

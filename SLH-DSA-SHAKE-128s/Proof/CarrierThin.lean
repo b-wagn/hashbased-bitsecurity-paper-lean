@@ -81,12 +81,12 @@ theorem signerRandomised_iff (prf : Digest) (pk : PublicKey) (cache : QueryCache
 
 /-- **One fresh answer makes a fixed cell fire with probability at most `2 ^ -128`.** -/
 theorem prob_hitsOf_le (pk : PublicKey) (input : Bytes) :
-    Pr[HitsOf pk input | ($ᵗ HashOutput : ProbComp HashOutput)] ≤
+    Pr{let x ← ($ᵗ HashOutput : ProbComp HashOutput)}[(HitsOf pk input) x] ≤
       1 / ((2 ^ 128 : Nat) : ℝ≥0∞) := by
   classical
   by_cases hsome : ∃ first, HitsOf pk input first
   · obtain ⟨first, hfirst⟩ := hsome
-    refine le_trans (probEvent_mono fun answer _ hanswer => ?_)
+    refine le_trans (prEvent_mono fun answer _ hanswer => ?_)
       (le_of_eq (RandomizerGate.prob_truncate_eq (Hashing.truncate first)))
     exact (Hashing.messageInput_injective (hanswer.trans hfirst.symm)).1
   · refine le_trans (le_of_eq (probEvent_eq_zero fun answer _ hanswer => hsome ⟨answer, hanswer⟩))
@@ -425,7 +425,7 @@ abbrev recordF (walk : Walk) (state : FState walk) : Multiset Bytes :=
 
 /-- **A fused step never fails.** -/
 theorem fused_step_neverFails (walk : Walk) (queried : (OracleWorld + SigningSpec).Domain)
-    (state : FState walk) : Pr[⊥ | ((fusedAt walk) queried).run state] = 0 := by
+    (state : FState walk) : prFail (((fusedAt walk) queried).run state) = 0 := by
   classical
   rcases queried with world | request
   · rw [fusedAt, FusedTape.fuseServing_run_inl]
@@ -682,17 +682,17 @@ noncomputable def bound2 (walk : Walk) (index : Nat) (state : FState walk) : ℝ
 /-- A weighted sum of a pointwise inequality on the support. -/
 theorem tsum_le_of_support {β : Type} (computation : ProbComp β) (left right : β → ℝ≥0∞)
     (h : ∀ z ∈ support computation, left z ≤ right z) :
-    ∑' z, Pr[= z | computation] * left z ≤ ∑' z, Pr[= z | computation] * right z := by
+    ∑' z, Pr{let x ← computation}[x = z] * left z ≤ ∑' z, Pr{let x ← computation}[x = z] * right z := by
   refine ENNReal.tsum_le_tsum fun z => ?_
   by_cases hz : z ∈ support computation
   · exact mul_le_mul' le_rfl (h z hz)
-  · rw [probOutput_eq_zero_of_not_mem_support hz, zero_mul, zero_mul]
+  · rw [(prEvent_eq_zero_of_not_mem_support _) hz, zero_mul, zero_mul]
 
 /-- A constant, averaged over a computation that never fails. -/
 theorem tsum_const_of_neverFails {β : Type} (computation : ProbComp β)
-    (hfail : Pr[⊥ | computation] = 0) (constant : ℝ≥0∞) :
-    ∑' z, Pr[= z | computation] * constant = constant := by
-  rw [ENNReal.tsum_mul_right, tsum_probOutput_eq_one' hfail, one_mul]
+    (hfail : prFail computation = 0) (constant : ℝ≥0∞) :
+    ∑' z, Pr{let x ← computation}[x = z] * constant = constant := by
+  rw [ENNReal.tsum_mul_right, OracleComp.tsum_prEvent_eq_one hfail, one_mul]
 
 open scoped Classical in
 /-- **Right after a cell is filed, its watched value is one fresh coin's mass — unless its
@@ -731,13 +731,13 @@ theorem stage2_step (walk : Walk) (hwalk : walk ∈ support WarmedGame.graphWalk
     (hgood : Target.GoodWalk walk) (index : Nat)
     (queried : (OracleWorld + SigningSpec).Domain) (state : FState walk)
     (hinv : Inv2 walk state) :
-    (∑' z, Pr[= z | ((fusedAt walk) queried).run state] * value2 walk index z.2) +
+    (∑' z, Pr{let x ← ((fusedAt walk) queried).run state}[x = z] * value2 walk index z.2) +
         bound2 walk index state ≤
       value2 walk index state +
-        ∑' z, Pr[= z | ((fusedAt walk) queried).run state] * bound2 walk index z.2 := by
+        ∑' z, Pr{let x ← ((fusedAt walk) queried).run state}[x = z] * bound2 walk index z.2 := by
   classical
   set step := ((fusedAt walk) queried).run state with hstepDef
-  have hfail : Pr[⊥ | step] = 0 := fused_step_neverFails walk queried state
+  have hfail : prFail step = 0 := fused_step_neverFails walk queried state
   by_cases hreached : index < state.2.2.2.2.2.length
   · -- the cell is already filed: a supermartingale, and the bound does not move
     set entry := state.2.2.2.2.2[index] with hentry
@@ -765,17 +765,17 @@ theorem stage2_step (walk : Walk) (hwalk : walk ∈ support WarmedGame.graphWalk
     have hboundStart : bound2 walk index state = unit128 := by
       unfold bound2; rw [if_pos hreached]
     rw [hvalueStart, hboundStart]
-    have hboundEnd : ∑' z, Pr[= z | step] * bound2 walk index z.2 = unit128 := by
-      rw [show (∑' z, Pr[= z | step] * bound2 walk index z.2) =
-          ∑' z, Pr[= z | step] * unit128 from tsum_congr fun z => by
+    have hboundEnd : ∑' z, Pr{let x ← step}[x = z] * bound2 walk index z.2 = unit128 := by
+      rw [show (∑' z, Pr{let x ← step}[x = z] * bound2 walk index z.2) =
+          ∑' z, Pr{let x ← step}[x = z] * unit128 from tsum_congr fun z => by
             by_cases hz : z ∈ support step
             · rw [(hwatch z hz).2]
-            · rw [probOutput_eq_zero_of_not_mem_support hz, zero_mul, zero_mul]]
+            · rw [(prEvent_eq_zero_of_not_mem_support _) hz, zero_mul, zero_mul]]
       exact tsum_const_of_neverFails step hfail unit128
     rw [hboundEnd]
     refine add_le_add ?_ le_rfl
-    calc ∑' z, Pr[= z | step] * value2 walk index z.2
-        ≤ ∑' z, Pr[= z | step] *
+    calc ∑' z, Pr{let x ← step}[x = z] * value2 walk index z.2
+        ≤ ∑' z, Pr{let x ← step}[x = z] *
             (watchValue target hits z.2.2.2 * (if Late2 walk state then 0 else 1)) := by
           refine tsum_le_of_support step _ _ fun z hz => ?_
           unfold value2
@@ -784,7 +784,7 @@ theorem stage2_step (walk : Walk) (hwalk : walk ∈ support WarmedGame.graphWalk
           by_cases hlate : Late2 walk state
           · rw [if_pos (late2_step walk queried state z hz hlate), if_pos hlate]
           · rw [if_neg hlate]; split_ifs <;> simp
-      _ = (∑' z, Pr[= z | step] * watchValue target hits z.2.2.2) *
+      _ = (∑' z, Pr{let x ← step}[x = z] * watchValue target hits z.2.2.2) *
             (if Late2 walk state then 0 else 1) := by
           rw [← ENNReal.tsum_mul_right]
           exact tsum_congr fun z => by ring
@@ -990,15 +990,15 @@ theorem stage3_step (walk : Walk) (index : Nat) (phaseLate : Prop)
     (phaseCache : QueryCache HashSpec) (queried : OracleWorld.Domain)
     (state : SplitTapeState (CountedAt (keyAt walk)))
     (hinv : Inv3 walk phaseLate phaseCache state) :
-    (∑' z, Pr[= z | ((noticingSplitTapeRecorder (leftAt walk) (rightAt walk)) queried).run state] *
+    (∑' z, Pr{let x ← ((noticingSplitTapeRecorder (leftAt walk) (rightAt walk)) queried).run state}[x = z] *
         value3 walk index phaseLate phaseCache z.2) + bound3 walk index state ≤
       value3 walk index phaseLate phaseCache state +
-        ∑' z, Pr[= z | ((noticingSplitTapeRecorder (leftAt walk) (rightAt walk)) queried).run
-          state] * bound3 walk index z.2 := by
+        ∑' z, Pr{let x ← (((noticingSplitTapeRecorder (leftAt walk) (rightAt walk)) queried).run
+          state)}[x = z] * bound3 walk index z.2 := by
   classical
   set step := ((noticingSplitTapeRecorder (leftAt walk) (rightAt walk)) queried).run state
     with hstepDef
-  have hfail : Pr[⊥ | step] = 0 :=
+  have hfail : prFail step = 0 :=
     (noticingSplitTapeRecorder_step (leftAt walk) (rightAt walk) queried state).1
   by_cases hreached : index < state.2.2.2.length
   · set entry := state.2.2.2[index] with hentry
@@ -1028,17 +1028,17 @@ theorem stage3_step (walk : Walk) (index : Nat) (phaseLate : Prop)
     have hboundStart : bound3 walk index state = unit128 := by
       unfold bound3; rw [if_pos hreached]
     rw [hvalueStart, hboundStart]
-    have hboundEnd : ∑' z, Pr[= z | step] * bound3 walk index z.2 = unit128 := by
-      rw [show (∑' z, Pr[= z | step] * bound3 walk index z.2) =
-          ∑' z, Pr[= z | step] * unit128 from tsum_congr fun z => by
+    have hboundEnd : ∑' z, Pr{let x ← step}[x = z] * bound3 walk index z.2 = unit128 := by
+      rw [show (∑' z, Pr{let x ← step}[x = z] * bound3 walk index z.2) =
+          ∑' z, Pr{let x ← step}[x = z] * unit128 from tsum_congr fun z => by
             by_cases hz : z ∈ support step
             · rw [(hwatch z hz).2]
-            · rw [probOutput_eq_zero_of_not_mem_support hz, zero_mul, zero_mul]]
+            · rw [(prEvent_eq_zero_of_not_mem_support _) hz, zero_mul, zero_mul]]
       exact tsum_const_of_neverFails step hfail unit128
     rw [hboundEnd]
     refine add_le_add ?_ le_rfl
-    calc ∑' z, Pr[= z | step] * value3 walk index phaseLate phaseCache z.2
-        ≤ ∑' z, Pr[= z | step] *
+    calc ∑' z, Pr{let x ← step}[x = z] * value3 walk index phaseLate phaseCache z.2
+        ≤ ∑' z, Pr{let x ← step}[x = z] *
             (watchValue target hits z.2 *
               (if Late3 walk phaseLate phaseCache state then 0 else 1)) := by
           refine tsum_le_of_support step _ _ fun z hz => ?_
@@ -1049,7 +1049,7 @@ theorem stage3_step (walk : Walk) (index : Nat) (phaseLate : Prop)
           · rw [if_pos (late3_step walk phaseLate phaseCache queried state z hz hlate),
               if_pos hlate]
           · rw [if_neg hlate]; split_ifs <;> simp
-      _ = (∑' z, Pr[= z | step] * watchValue target hits z.2) *
+      _ = (∑' z, Pr{let x ← step}[x = z] * watchValue target hits z.2) *
             (if Late3 walk phaseLate phaseCache state then 0 else 1) := by
           rw [← ENNReal.tsum_mul_right]
           exact tsum_congr fun z => by ring
@@ -1298,9 +1298,8 @@ open scoped Classical in
 at the carrier tail's tape run with both blocks fixed. -/
 theorem thin1 (adversary : Adversary) (walk : Walk) (hwalk : walk ∈ support WarmedGame.graphWalk)
     (hgood : Target.GoodWalk walk) (index : Nat) (leftTape rightTape : List HashOutput) :
-    Pr[fun w => index < w.2.2.2.length ∧ Fired walk w index |
-        tapeRun adversary walk leftTape rightTape] ≤
-      unit128 * Pr[fun w => index < w.2.2.2.length | tapeRun adversary walk leftTape rightTape] := by
+    Pr{let w ← tapeRun adversary walk leftTape rightTape}[index < w.2.2.2.length ∧ Fired walk w index] ≤
+      unit128 * Pr{let w ← tapeRun adversary walk leftTape rightTape}[index < w.2.2.2.length] := by
   classical
   set F : ((Outcome × Multiset Bytes) × Nat) × SplitPrefix.SplitState → ℝ≥0∞ :=
     fun w => if index < w.2.2.2.length ∧ Fired walk w index then 1 else 0 with hFdef
@@ -1308,13 +1307,13 @@ theorem thin1 (adversary : Adversary) (walk : Walk) (hwalk : walk ∈ support Wa
     fun w => if index < w.2.2.2.length then unit128 else 0 with hGdef
   rw [← FiredCoverage.tsum_ite_eq_probEvent, ← FiredCoverage.tsum_ite_eq_probEvent,
     ← ENNReal.tsum_mul_left]
-  have hG : ∀ w, unit128 * (Pr[= w | tapeRun adversary walk leftTape rightTape] *
+  have hG : ∀ w, unit128 * (Pr{let x ← tapeRun adversary walk leftTape rightTape}[x = w] *
       (if index < w.2.2.2.length then 1 else 0)) =
-      Pr[= w | tapeRun adversary walk leftTape rightTape] * G w := fun w => by
+      Pr{let x ← tapeRun adversary walk leftTape rightTape}[x = w] * G w := fun w => by
     rw [hGdef]; dsimp only; split_ifs <;> ring
   rw [tsum_congr hG]
-  suffices h : (∑' w, Pr[= w | tapeRun adversary walk leftTape rightTape] * F w) + 0 ≤
-      0 + ∑' w, Pr[= w | tapeRun adversary walk leftTape rightTape] * G w by
+  suffices h : (∑' w, Pr{let x ← tapeRun adversary walk leftTape rightTape}[x = w] * F w) + 0 ≤
+      0 + ∑' w, Pr{let x ← tapeRun adversary walk leftTape rightTape}[x = w] * G w by
     rw [add_zero, zero_add] at h
     exact h
   -- key generation: nothing to pay
@@ -1693,13 +1692,13 @@ theorem stage2P_step (walk : Walk) (hwalk : walk ∈ support WarmedGame.graphWal
     (hgood : Target.GoodWalk walk) (first second : Nat) (hlt : first < second)
     (queried : (OracleWorld + SigningSpec).Domain) (state : FState walk)
     (hinv : Inv2P walk state) :
-    (∑' z, Pr[= z | ((fusedAt walk) queried).run state] * value2P walk first second z.2) +
+    (∑' z, Pr{let x ← ((fusedAt walk) queried).run state}[x = z] * value2P walk first second z.2) +
         bound2P walk first state ≤
       value2P walk first second state +
-        ∑' z, Pr[= z | ((fusedAt walk) queried).run state] * bound2P walk first z.2 := by
+        ∑' z, Pr{let x ← ((fusedAt walk) queried).run state}[x = z] * bound2P walk first z.2 := by
   classical
   set step := ((fusedAt walk) queried).run state with hstepDef
-  have hfail : Pr[⊥ | step] = 0 := fused_step_neverFails walk queried state
+  have hfail : prFail step = 0 := fused_step_neverFails walk queried state
   have hprefix : ∀ z ∈ support step, state.2.2.2.2.2 <+: z.2.2.2.2.2.2 :=
     fun z hz => (fused_step_grows walk queried state z hz).2.2.2
   have hlen : ∀ z ∈ support step, z.2.2.2.2.2.2.length ≤ state.2.2.2.2.2.length + 1 := by
@@ -1716,7 +1715,7 @@ theorem stage2P_step (walk : Walk) (hwalk : walk ∈ support WarmedGame.graphWal
     set W1 := watchValue (σ := CountedAt (keyAt walk)) (targetOf walk.1.1.2.1 (keyAt walk) e1.1)
       (HitsOf (keyAt walk) e1.1)
     have hW1 : ∀ s : SplitTapeState (CountedAt (keyAt walk)),
-        ∑' z, Pr[= z | (fusedAt walk queried).run state] * W1 z.2.2.2 ≤ W1 state.2.2 :=
+        ∑' z, Pr{let x ← (fusedAt walk queried).run state}[x = z] * W1 z.2.2.2 ≤ W1 state.2.2 :=
       fun _ => fused_step_le (leftAt walk) (rightAt walk) (innerAt (skAt walk, keyAt walk))
         ServedAgreement.startServingOn ServedAgreement.stopServingOn W1
         (fun queried state => watchValue_step_le _ _ _ _ queried state)
@@ -1728,12 +1727,12 @@ theorem stage2P_step (walk : Walk) (hwalk : walk ∈ support WarmedGame.graphWal
       intro z hz
       unfold bound2P
       rw [if_pos (List.getElem?_eq_some_iff.mp (hz1 z hz)).1]
-    have hboundEnd : ∑' z, Pr[= z | step] * bound2P walk first z.2 = unit128 * unit128 := by
-      rw [show (∑' z, Pr[= z | step] * bound2P walk first z.2) =
-          ∑' z, Pr[= z | step] * (unit128 * unit128) from tsum_congr fun z => by
+    have hboundEnd : ∑' z, Pr{let x ← step}[x = z] * bound2P walk first z.2 = unit128 * unit128 := by
+      rw [show (∑' z, Pr{let x ← step}[x = z] * bound2P walk first z.2) =
+          ∑' z, Pr{let x ← step}[x = z] * (unit128 * unit128) from tsum_congr fun z => by
             by_cases hz : z ∈ support step
             · rw [hboundZ z hz]
-            · rw [probOutput_eq_zero_of_not_mem_support hz, zero_mul, zero_mul]]
+            · rw [(prEvent_eq_zero_of_not_mem_support _) hz, zero_mul, zero_mul]]
       exact tsum_const_of_neverFails step hfail _
     have hboundStart : bound2P walk first state = unit128 * unit128 := by
       unfold bound2P; rw [if_pos hA]
@@ -1753,14 +1752,14 @@ theorem stage2P_step (walk : Walk) (hwalk : walk ∈ support WarmedGame.graphWal
         unfold value2P pairAt secondFactor
         rw [hget1, hget2]
       rw [hstart]
-      calc ∑' z, Pr[= z | step] * value2P walk first second z.2
-          ≤ ∑' z, Pr[= z | step] *
+      calc ∑' z, Pr{let x ← step}[x = z] * value2P walk first second z.2
+          ≤ ∑' z, Pr{let x ← step}[x = z] *
               ((W1 z.2.2.2 * W2 z.2.2.2) * (if Late2 walk state then 0 else 1)) := by
             refine tsum_le_of_support step _ _ fun z hz => ?_
             unfold value2P pairAt secondFactor
             rw [hz1 z hz, hz2 z hz]
             exact mul_le_mul' le_rfl (ite_late_le (late2_step walk queried state z hz))
-        _ = (∑' z, Pr[= z | step] * (W1 z.2.2.2 * W2 z.2.2.2)) *
+        _ = (∑' z, Pr{let x ← step}[x = z] * (W1 z.2.2.2 * W2 z.2.2.2)) *
               (if Late2 walk state then 0 else 1) := by
             rw [← ENNReal.tsum_mul_right]
             exact tsum_congr fun z => by ring
@@ -1782,8 +1781,8 @@ theorem stage2P_step (walk : Walk) (hwalk : walk ∈ support WarmedGame.graphWal
         unfold value2P pairAt secondFactor
         rw [hget1, hgetNone]
       rw [hstart]
-      calc ∑' z, Pr[= z | step] * value2P walk first second z.2
-          ≤ ∑' z, Pr[= z | step] *
+      calc ∑' z, Pr{let x ← step}[x = z] * value2P walk first second z.2
+          ≤ ∑' z, Pr{let x ← step}[x = z] *
               ((W1 z.2.2.2 * unit128) * (if Late2 walk state then 0 else 1)) := by
             refine tsum_le_of_support step _ _ fun z hz => ?_
             unfold value2P pairAt
@@ -1802,7 +1801,7 @@ theorem stage2P_step (walk : Walk) (hwalk : walk ∈ support WarmedGame.graphWal
             · unfold secondFactor
               rw [List.getElem?_eq_none (Nat.le_of_not_lt hBz)]
               exact mul_le_mul' le_rfl (ite_late_le (late2_step walk queried state z hz))
-        _ = (∑' z, Pr[= z | step] * W1 z.2.2.2) * unit128 *
+        _ = (∑' z, Pr{let x ← step}[x = z] * W1 z.2.2.2) * unit128 *
               (if Late2 walk state then 0 else 1) := by
             rw [← ENNReal.tsum_mul_right, ← ENNReal.tsum_mul_right]
             exact tsum_congr fun z => by ring
@@ -1875,15 +1874,15 @@ theorem stage3P_step (walk : Walk) (first second : Nat) (hlt : first < second)
     (phaseLate : Prop) (phaseCache : QueryCache HashSpec) (queried : OracleWorld.Domain)
     (state : SplitTapeState (CountedAt (keyAt walk)))
     (hinv : Inv3P walk phaseLate phaseCache state) :
-    (∑' z, Pr[= z | ((noticingSplitTapeRecorder (leftAt walk) (rightAt walk)) queried).run state] *
+    (∑' z, Pr{let x ← ((noticingSplitTapeRecorder (leftAt walk) (rightAt walk)) queried).run state}[x = z] *
         value3P walk first second phaseLate phaseCache z.2) + bound3P walk first state ≤
       value3P walk first second phaseLate phaseCache state +
-        ∑' z, Pr[= z | ((noticingSplitTapeRecorder (leftAt walk) (rightAt walk)) queried).run
-          state] * bound3P walk first z.2 := by
+        ∑' z, Pr{let x ← (((noticingSplitTapeRecorder (leftAt walk) (rightAt walk)) queried).run
+          state)}[x = z] * bound3P walk first z.2 := by
   classical
   set step := ((noticingSplitTapeRecorder (leftAt walk) (rightAt walk)) queried).run state
     with hstepDef
-  have hfail : Pr[⊥ | step] = 0 :=
+  have hfail : prFail step = 0 :=
     (noticingSplitTapeRecorder_step (leftAt walk) (rightAt walk) queried state).1
   have hprefix : ∀ z ∈ support step, state.2.2.2 <+: z.2.2.2.2 :=
     fun z hz => (noticingSplitTapeRecorder_step (leftAt walk) (rightAt walk) queried state).2 z hz
@@ -1904,12 +1903,12 @@ theorem stage3P_step (walk : Walk) (first second : Nat) (hlt : first < second)
       intro z hz
       unfold bound3P
       rw [if_pos (List.getElem?_eq_some_iff.mp (hz1 z hz)).1]
-    have hboundEnd : ∑' z, Pr[= z | step] * bound3P walk first z.2 = unit128 * unit128 := by
-      rw [show (∑' z, Pr[= z | step] * bound3P walk first z.2) =
-          ∑' z, Pr[= z | step] * (unit128 * unit128) from tsum_congr fun z => by
+    have hboundEnd : ∑' z, Pr{let x ← step}[x = z] * bound3P walk first z.2 = unit128 * unit128 := by
+      rw [show (∑' z, Pr{let x ← step}[x = z] * bound3P walk first z.2) =
+          ∑' z, Pr{let x ← step}[x = z] * (unit128 * unit128) from tsum_congr fun z => by
             by_cases hz : z ∈ support step
             · rw [hboundZ z hz]
-            · rw [probOutput_eq_zero_of_not_mem_support hz, zero_mul, zero_mul]]
+            · rw [(prEvent_eq_zero_of_not_mem_support _) hz, zero_mul, zero_mul]]
       exact tsum_const_of_neverFails step hfail _
     have hboundStart : bound3P walk first state = unit128 * unit128 := by
       unfold bound3P; rw [if_pos hA]
@@ -1929,14 +1928,14 @@ theorem stage3P_step (walk : Walk) (first second : Nat) (hlt : first < second)
         unfold value3P pairAt secondFactor
         rw [hget1, hget2]
       rw [hstart]
-      calc ∑' z, Pr[= z | step] * value3P walk first second phaseLate phaseCache z.2
-          ≤ ∑' z, Pr[= z | step] *
+      calc ∑' z, Pr{let x ← step}[x = z] * value3P walk first second phaseLate phaseCache z.2
+          ≤ ∑' z, Pr{let x ← step}[x = z] *
               ((W1 z.2 * W2 z.2) * (if Late3 walk phaseLate phaseCache state then 0 else 1)) := by
             refine tsum_le_of_support step _ _ fun z hz => ?_
             unfold value3P pairAt secondFactor
             rw [hz1 z hz, hz2 z hz]
             exact mul_le_mul' le_rfl (ite_late_le (hlate z hz))
-        _ = (∑' z, Pr[= z | step] * (W1 z.2 * W2 z.2)) *
+        _ = (∑' z, Pr{let x ← step}[x = z] * (W1 z.2 * W2 z.2)) *
               (if Late3 walk phaseLate phaseCache state then 0 else 1) := by
             rw [← ENNReal.tsum_mul_right]
             exact tsum_congr fun z => by ring
@@ -1949,8 +1948,8 @@ theorem stage3P_step (walk : Walk) (first second : Nat) (hlt : first < second)
         unfold value3P pairAt secondFactor
         rw [hget1, hgetNone]
       rw [hstart]
-      calc ∑' z, Pr[= z | step] * value3P walk first second phaseLate phaseCache z.2
-          ≤ ∑' z, Pr[= z | step] *
+      calc ∑' z, Pr{let x ← step}[x = z] * value3P walk first second phaseLate phaseCache z.2
+          ≤ ∑' z, Pr{let x ← step}[x = z] *
               ((W1 z.2 * unit128) * (if Late3 walk phaseLate phaseCache state then 0 else 1)) := by
             refine tsum_le_of_support step _ _ fun z hz => ?_
             unfold value3P pairAt
@@ -1968,7 +1967,7 @@ theorem stage3P_step (walk : Walk) (first second : Nat) (hlt : first < second)
             · unfold secondFactor
               rw [List.getElem?_eq_none (Nat.le_of_not_lt hBz)]
               exact mul_le_mul' le_rfl (ite_late_le (hlate z hz))
-        _ = (∑' z, Pr[= z | step] * W1 z.2) * unit128 *
+        _ = (∑' z, Pr{let x ← step}[x = z] * W1 z.2) * unit128 *
               (if Late3 walk phaseLate phaseCache state then 0 else 1) := by
             rw [← ENNReal.tsum_mul_right, ← ENNReal.tsum_mul_right]
             exact tsum_congr fun z => by ring
@@ -2060,10 +2059,9 @@ first**, at the carrier tail's tape run with both blocks fixed. -/
 theorem thin2 (adversary : Adversary) (walk : Walk) (hwalk : walk ∈ support WarmedGame.graphWalk)
     (hgood : Target.GoodWalk walk) (first second : Nat) (hlt : first < second)
     (leftTape rightTape : List HashOutput) :
-    Pr[fun w => second < w.2.2.2.length ∧ Fired walk w first ∧ Fired walk w second |
-        tapeRun adversary walk leftTape rightTape] ≤
+    Pr{let w ← tapeRun adversary walk leftTape rightTape}[second < w.2.2.2.length ∧ Fired walk w first ∧ Fired walk w second] ≤
       (unit128 * unit128) *
-        Pr[fun w => first < w.2.2.2.length | tapeRun adversary walk leftTape rightTape] := by
+        Pr{let w ← tapeRun adversary walk leftTape rightTape}[first < w.2.2.2.length] := by
   classical
   set F : ((Outcome × Multiset Bytes) × Nat) × SplitPrefix.SplitState → ℝ≥0∞ :=
     fun w => if second < w.2.2.2.length ∧ Fired walk w first ∧ Fired walk w second then 1 else 0
@@ -2072,13 +2070,13 @@ theorem thin2 (adversary : Adversary) (walk : Walk) (hwalk : walk ∈ support Wa
     fun w => if first < w.2.2.2.length then unit128 * unit128 else 0 with hGdef
   rw [← FiredCoverage.tsum_ite_eq_probEvent, ← FiredCoverage.tsum_ite_eq_probEvent,
     ← ENNReal.tsum_mul_left]
-  have hG : ∀ w, (unit128 * unit128) * (Pr[= w | tapeRun adversary walk leftTape rightTape] *
+  have hG : ∀ w, (unit128 * unit128) * (Pr{let x ← tapeRun adversary walk leftTape rightTape}[x = w] *
       (if first < w.2.2.2.length then 1 else 0)) =
-      Pr[= w | tapeRun adversary walk leftTape rightTape] * G w := fun w => by
+      Pr{let x ← tapeRun adversary walk leftTape rightTape}[x = w] * G w := fun w => by
     rw [hGdef]; dsimp only; split_ifs <;> ring
   rw [tsum_congr hG]
-  suffices h : (∑' w, Pr[= w | tapeRun adversary walk leftTape rightTape] * F w) + 0 ≤
-      0 + ∑' w, Pr[= w | tapeRun adversary walk leftTape rightTape] * G w by
+  suffices h : (∑' w, Pr{let x ← tapeRun adversary walk leftTape rightTape}[x = w] * F w) + 0 ≤
+      0 + ∑' w, Pr{let x ← tapeRun adversary walk leftTape rightTape}[x = w] * G w by
     rw [add_zero, zero_add] at h
     exact h
   refine expect_bind_signed_le (noticingSplitTapeRecorder (leftAt walk) (rightAt walk))

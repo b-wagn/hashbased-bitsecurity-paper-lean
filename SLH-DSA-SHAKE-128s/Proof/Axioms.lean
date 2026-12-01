@@ -395,7 +395,7 @@ info: 'SlhDsaSecurity.Averaging.probEvent_bind_pair_le' depends on axioms: [prop
 info: 'SlhDsaSecurity.Averaging.support_eq_of_evalDist_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
-#print axioms SlhDsaSecurity.Averaging.support_eq_of_evalDist_eq
+#print axioms SlhDsaSecurity.Averaging.support_eq_of_evalDistEq
 
 /--
 info: 'SlhDsaSecurity.BlindCharge.run_simulateQ_map_proj' depends on axioms: [propext, Quot.sound]

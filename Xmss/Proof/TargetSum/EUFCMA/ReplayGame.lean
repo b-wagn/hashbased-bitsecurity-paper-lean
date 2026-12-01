@@ -31,9 +31,9 @@ theorem replayAfterSigning_verification_eq (publicKey : PublicKey) (original : G
 
 theorem signedReplayFallbackExperiment_le_gameRest
     (keyResult : (PublicKey × Generic.SecretKey) × QueryCache HashSpec) :
-    Pr[= true | signedReplayFallbackExperiment keyResult replayRequest replayCandidate replayFallbackMessage] ≤
-      Pr[= true | (simulateQ Generic.romImpl
-        (gameRest Generic.precomputedScheme replayAdversary keyResult.1.1 keyResult.1.2)).run' keyResult.2] := by
+    Pr{let x ← signedReplayFallbackExperiment keyResult replayRequest replayCandidate replayFallbackMessage}[x = true] ≤
+      Pr{let x ← ((simulateQ Generic.romImpl
+        (gameRest Generic.precomputedScheme replayAdversary keyResult.1.1 keyResult.1.2)).run' keyResult.2)}[x = true] := by
   unfold signedReplayFallbackExperiment
   rw [replay_gameRest, world_run'_bind]
   apply probOutput_bind_mono
@@ -46,11 +46,11 @@ theorem replay_reference_advantage_lower :
     (131071 / 131072 : ℝ≥0∞) * replayFallbackRate ≤ forgeAdvantage Generic.precomputedScheme replayAdversary := by
   let lower : ℝ≥0∞ := (131071 / 131072) * replayFallbackRate
   let keys := (simulateQ Generic.romImpl Generic.precomputedScheme.keygen).run ∅
-  have hmass : ∑' keyResult, Pr[= keyResult | keys] = 1 := tsum_probOutput_eq_one' (by simp)
+  have hmass : ∑' keyResult, Pr{let x ← keys}[x = keyResult] = 1 := OracleComp.tsum_prEvent_eq_one (by simp)
   unfold forgeAdvantage gameCore
-  rw [world_run'_bind, probOutput_bind_eq_tsum]
+  rw [world_run'_bind, OracleComp.prEvent_bind_eq_tsum]
   calc
-    _ = ∑' keyResult, Pr[= keyResult | keys] * lower := by
+    _ = ∑' keyResult, Pr{let x ← keys}[x = keyResult] * lower := by
       rw [ENNReal.tsum_mul_right, hmass, one_mul]
     _ ≤ _ := by
       apply ENNReal.tsum_le_tsum
@@ -59,8 +59,8 @@ theorem replay_reference_advantage_lower :
       · exact mul_le_mul' le_rfl ((signedReplayFallbackExperiment_lower keyResult hkey replayRequest
           replayCandidate replayFallbackMessage (by decide) (by decide) (by decide)).trans
             (signedReplayFallbackExperiment_le_gameRest keyResult))
-      · have hzero := probOutput_eq_zero_of_not_mem_support hkey
-        change _ ≤ Pr[= keyResult | keys] * _
+      · have hzero := (prEvent_eq_zero_of_not_mem_support _) hkey
+        change _ ≤ Pr{let x ← keys}[x = keyResult] * _
         rw [hzero]
         simp
 

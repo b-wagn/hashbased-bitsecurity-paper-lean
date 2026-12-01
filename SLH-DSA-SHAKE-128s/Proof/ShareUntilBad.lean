@@ -126,8 +126,8 @@ open scoped Classical in
 /-- **Off the flag, the two handlers take the same step.** -/
 theorem agree_good (setup : Setup) (queried : ShareSpec.Domain) (state : St)
     (answer : ShareSpec.Range queried) (next : St) :
-    Pr[= (answer, (next, false)) | ((handler true setup) queried).run (state, false)] =
-      Pr[= (answer, (next, false)) | ((handler false setup) queried).run (state, false)] := by
+    Pr{let x ← ((handler true setup) queried).run (state, false)}[x = (answer, (next, false))] =
+      Pr{let x ← ((handler false setup) queried).run (state, false)}[x = (answer, (next, false))] := by
   classical
   rcases queried with ((world | request) | ⟨request, drawn⟩) | forgery
   · rcases world with coin | input
@@ -135,10 +135,10 @@ theorem agree_good (setup : Setup) (queried : ShareSpec.Domain) (state : St)
     · by_cases hflag : ¬ setup.Good ∨ Guess setup state.served input
       · -- both raise the flag
         have hzero : ∀ lenient : Bool,
-            Pr[= (answer, (next, false)) | ((handler lenient setup)
-              (Sum.inl (Sum.inl (Sum.inl (Sum.inr input))))).run (state, false)] = 0 := by
+            Pr{let x ← (((handler lenient setup)
+              (Sum.inl (Sum.inl (Sum.inl (Sum.inr input))))).run (state, false))}[x = (answer, (next, false))] = 0 := by
           intro lenient
-          refine probOutput_eq_zero_of_not_mem_support fun hmem => ?_
+          refine (prEvent_eq_zero_of_not_mem_support _) fun hmem => ?_
           simp only [handler, StateT.run, mem_support_bind_iff, support_pure,
             Set.mem_singleton_iff] at hmem
           obtain ⟨step, -, heq⟩ := hmem
@@ -152,12 +152,12 @@ theorem agree_good (setup : Setup) (queried : ShareSpec.Domain) (state : St)
     | none => simp only [handler, StateT.run, hframe]
     | some framed =>
       simp only [handler, StateT.run, hframe]
-      rw [probOutput_bind_eq_tsum, probOutput_bind_eq_tsum]
+      rw [OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_bind_eq_tsum]
       refine tsum_congr fun seed => ?_
       congr 1
       by_cases hflag : ¬ setup.Good ∨ Guess setup state.served
         (Hashing.messageInput (Hashing.truncate seed.1) setup.pk framed)
-      · rw [probOutput_eq_zero_of_not_mem_support, probOutput_eq_zero_of_not_mem_support] <;>
+      · rw [(prEvent_eq_zero_of_not_mem_support _), (prEvent_eq_zero_of_not_mem_support _)] <;>
         · simp only [mem_support_bind_iff, support_pure, Set.mem_singleton_iff, not_exists,
             not_and]
           intro digest _ heq
@@ -212,10 +212,8 @@ theorem mono (lenient : Bool) (setup : Setup) (queried : ShareSpec.Domain)
 /-- **The flag has the same law in both games.** -/
 theorem probEvent_bad_eq (setup : Setup) {α : Type} (computation : OracleComp ShareSpec α)
     (start : St) :
-    Pr[fun z : α × St × Bool => z.2.2 = true |
-        (simulateQ (handler true setup) computation).run (start, false)] =
-      Pr[fun z : α × St × Bool => z.2.2 = true |
-        (simulateQ (handler false setup) computation).run (start, false)] :=
+    Pr{let z ← (simulateQ (handler true setup) computation).run (start, false)}[z.2.2 = true] =
+      Pr{let z ← (simulateQ (handler false setup) computation).run (start, false)}[z.2.2 = true] :=
   OracleComp.ProgramLogic.Relational.probEvent_output_bad_eq' _ _
     (fun queried state answer next => agree_good setup queried state answer next)
     (fun queried state hbad z hz => mono true setup queried state hbad z hz)

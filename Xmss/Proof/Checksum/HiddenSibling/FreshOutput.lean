@@ -33,26 +33,26 @@ noncomputable abbrev digestInverse : ℝ≥0∞ := ((2 ^ digestBits : ℕ) : ℝ
 theorem probEvent_bind_le_of_imp {α β : Type} (head : ProbComp α) (tail : α → ProbComp β)
     (event : β → Prop) (headEvent : α → Prop)
     (himp : ∀ a ∈ support head, ∀ b ∈ support (tail a), event b → headEvent a) :
-    Pr[event | head >>= tail] ≤ Pr[headEvent | head] := by
+    Pr{let x ← head >>= tail}[event x] ≤ Pr{let x ← head}[headEvent x] := by
   classical
-  rw [probEvent_bind_eq_tsum, probEvent_eq_tsum_ite]
+  rw [OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_eq_tsum_ite]
   refine ENNReal.tsum_le_tsum fun a => ?_
   by_cases ha : a ∈ support head
   · by_cases hevent : headEvent a
     · rw [if_pos hevent]
-      exact mul_le_of_le_one_right' probEvent_le_one
+      exact mul_le_of_le_one_right' (prEvent_le_one _)
     · rw [if_neg hevent]
-      have hzero : Pr[event | tail a] = 0 :=
+      have hzero : Pr{let x ← tail a}[event x] = 0 :=
         probEvent_eq_zero fun b hb hb' => hevent (himp a ha b hb hb')
       rw [hzero, mul_zero]
-  · rw [probOutput_eq_zero_of_not_mem_support ha, zero_mul]
+  · rw [(prEvent_eq_zero_of_not_mem_support _) ha, zero_mul]
     exact zero_le
 
 /-- An injective image of a value with small point probabilities has small point probabilities. -/
 theorem probEvent_injective_comp_le {α β γ : Type} (computation : ProbComp α) (value : α → β)
     (encode : β → γ) (hencode : Function.Injective encode) (bound : ℝ≥0∞)
-    (hbound : ∀ target, Pr[fun a => value a = target | computation] ≤ bound) (target : γ) :
-    Pr[fun a => encode (value a) = target | computation] ≤ bound := by
+    (hbound : ∀ target, Pr{let a ← computation}[value a = target] ≤ bound) (target : γ) :
+    Pr{let a ← computation}[encode (value a) = target] ≤ bound := by
   rcases Classical.em (∃ preimage, encode preimage = target) with hrange | hrange
   · obtain ⟨preimage, rfl⟩ := hrange
     simpa only [hencode.eq_iff] using hbound preimage
@@ -62,15 +62,15 @@ theorem probEvent_injective_comp_le {α β γ : Type} (computation : ProbComp α
 
 theorem tsum_probOutput_mul_le_of_mem_support {β : Type} (computation : ProbComp β)
     (f : β → ℝ≥0∞) (bound : ℝ≥0∞) (h : ∀ x ∈ support computation, f x ≤ bound) :
-    ∑' x, Pr[= x | computation] * f x ≤ bound :=
+    ∑' x, Pr{let y ← computation}[y = x] * f x ≤ bound :=
   calc
-    _ ≤ ∑' x, Pr[= x | computation] * bound := by
+    _ ≤ ∑' x, Pr{let y ← computation}[y = x] * bound := by
       refine ENNReal.tsum_le_tsum fun x => ?_
       by_cases hx : x ∈ support computation
       · exact mul_le_mul' le_rfl (h x hx)
-      · rw [probOutput_eq_zero_of_not_mem_support hx, zero_mul, zero_mul]
-    _ = (∑' x, Pr[= x | computation]) * bound := ENNReal.tsum_mul_right
-    _ ≤ 1 * bound := by gcongr; exact tsum_probOutput_le_one
+      · rw [(prEvent_eq_zero_of_not_mem_support _) hx, zero_mul, zero_mul]
+    _ = (∑' x, Pr{let y ← computation}[y = x]) * bound := ENNReal.tsum_mul_right
+    _ ≤ 1 * bound := by gcongr; exact (OracleComp.tsum_prEvent_le_one _)
     _ = bound := one_mul _
 
 /-! ## A fresh final query -/
@@ -78,10 +78,9 @@ theorem tsum_probOutput_mul_le_of_mem_support {β : Type} (computation : ProbCom
 theorem probEvent_tweakableHash_fresh (parameter : PublicParameter) (domain : Generic.HashDomain)
     (payload : HashInput) (cache : QueryCache HashSpec)
     (hnone : cache (Generic.tweakableHashInput parameter domain payload) = none) (target : Digest) :
-    Pr[fun result => result.1 = target |
-      (simulateQ randomOracle
+    Pr{let result ← ((simulateQ randomOracle
         (Generic.Hashing.tweakableHash parameter domain payload : OracleComp HashSpec Digest)).run
-          cache] = digestInverse := by
+          cache)}[result.1 = target] = digestInverse := by
   have hrun :
       (simulateQ randomOracle
         (Generic.Hashing.tweakableHash parameter domain payload : OracleComp HashSpec Digest)).run
@@ -98,7 +97,7 @@ theorem probEvent_tweakableHash_fresh (parameter : PublicParameter) (domain : Ge
       from by simp [HasQuery.query]]
     rw [QueryImpl.withCaching_run_none _ hnone]
     simp [uniformSampleImpl, map_eq_bind_pure_comp]
-  rw [hrun, probEvent_map]
+  rw [hrun, prEvent_map]
   exact RandomOracle.uniform_eq_probability target
 
 theorem probEvent_bind_tweakableHash_le {β : Type} (head : OracleComp HashSpec β)
@@ -107,11 +106,10 @@ theorem probEvent_bind_tweakableHash_le {β : Type} (head : OracleComp HashSpec 
     (hhead : head.IsQueryBoundP (AtHashAddress parameter domain) 0)
     (hcache : ∀ input, AtHashAddress parameter domain input → cache input = none)
     (target : Digest) :
-    Pr[fun result => result.1 = target |
-      (simulateQ randomOracle (head >>= fun value =>
+    Pr{let result ← ((simulateQ randomOracle (head >>= fun value =>
         (Generic.Hashing.tweakableHash parameter domain (payload value) :
-          OracleComp HashSpec Digest))).run cache] ≤ digestInverse := by
-  rw [simulateQ_bind, StateT.run_bind, probEvent_bind_eq_tsum]
+          OracleComp HashSpec Digest))).run cache)}[result.1 = target] ≤ digestInverse := by
+  rw [simulateQ_bind, StateT.run_bind, OracleComp.prEvent_bind_eq_tsum]
   refine tsum_probOutput_mul_le_of_mem_support _ _ _ fun headResult hheadResult => ?_
   have hinput := atHashAddress_tweakableHashInput_iff parameter domain domain
     (payload headResult.1)
@@ -128,10 +126,9 @@ theorem probEvent_bind_tweakableHash_le {β : Type} (head : OracleComp HashSpec 
 theorem probEvent_chainWalk_le (parameter : PublicParameter) (leafIndex : LeafIndex)
     (chain : ChainIndex) (steps : ℕ) (hpositive : 0 < steps) (hsteps : steps ≤ chainLength - 1)
     (value : Digest) (target : Digest) :
-    Pr[fun result => result.1 = target |
-      (simulateQ randomOracle
+    Pr{let result ← ((simulateQ randomOracle
         (Generic.Wots.chainWalk parameter leafIndex chain 0 steps value :
-          OracleComp HashSpec Digest)).run ∅] ≤ digestInverse := by
+          OracleComp HashSpec Digest)).run ∅)}[result.1 = target] ≤ digestInverse := by
   obtain ⟨previous, rfl⟩ : ∃ previous, steps = previous + 1 := ⟨steps - 1, by omega⟩
   have hprevious : 0 + previous < chainLength - 1 := by omega
   have hwalk : (Generic.Wots.chainWalk parameter leafIndex chain 0 (previous + 1) value :
@@ -153,9 +150,8 @@ theorem probEvent_chainWalk_le (parameter : PublicParameter) (leafIndex : LeafIn
 theorem probEvent_treeNode_le (parameter : PublicParameter)
     (secret : LeafIndex → ChainIndex → Digest) (levels : ℕ) (node : MerkleNode)
     (hlevels : levels ≤ treeHeight) (hvalid : TreeSubtreeValid levels node) (target : Digest) :
-    Pr[fun result => result.1 = target |
-      (simulateQ randomOracle
-        (Generic.Merkle.treeNode parameter secret levels node : OracleComp HashSpec Digest)).run ∅] ≤
+    Pr{let result ← ((simulateQ randomOracle
+        (Generic.Merkle.treeNode parameter secret levels node : OracleComp HashSpec Digest)).run ∅)}[result.1 = target] ≤
       digestInverse := by
   cases levels with
   | zero =>
@@ -200,10 +196,9 @@ theorem probEvent_treeNode_le (parameter : PublicParameter)
 theorem probEvent_rootTree_treeNode_le (parameter : PublicParameter)
     (secret : LeafIndex → ChainIndex → Digest) (levels : ℕ) (node : MerkleNode)
     (hlevels : levels ≤ treeHeight) (hvalid : TreeSubtreeValid levels node) (target : Digest) :
-    Pr[fun result => CacheReplay.treeNode result.2 parameter secret levels node = target |
-      (simulateQ randomOracle
+    Pr{let result ← ((simulateQ randomOracle
         (Generic.Merkle.treeNode parameter secret treeHeight Generic.Merkle.rootNode :
-          OracleComp HashSpec Digest)).run ∅] ≤ digestInverse := by
+          OracleComp HashSpec Digest)).run ∅)}[CacheReplay.treeNode result.2 parameter secret levels node = target] ≤ digestInverse := by
   rw [probEvent_congr' (fun _ _ => Iff.rfl)
     (evalDist_rootTree_run_eq_treeNode_then_rootTree parameter secret levels node hlevels
       hvalid ∅)]
@@ -221,12 +216,11 @@ theorem probEvent_rootTree_treeNode_le (parameter : PublicParameter)
 theorem probEvent_rootTree_chainValue_le (parameter : PublicParameter)
     (secret : LeafIndex → ChainIndex → Digest) (leafIndex : LeafIndex) (chain : ChainIndex)
     (steps : ℕ) (hpositive : 0 < steps) (hsteps : steps ≤ chainLength - 1) (target : Digest) :
-    Pr[fun result => Wots.walk
-        (CacheView.chainStep result.2 parameter leafIndex chain) 0 steps
-        (secret leafIndex chain) = target |
-      (simulateQ randomOracle
+    Pr{let result ← ((simulateQ randomOracle
         (Generic.Merkle.treeNode parameter secret treeHeight Generic.Merkle.rootNode :
-          OracleComp HashSpec Digest)).run ∅] ≤ digestInverse := by
+          OracleComp HashSpec Digest)).run ∅)}[Wots.walk
+        (CacheView.chainStep result.2 parameter leafIndex chain) 0 steps
+        (secret leafIndex chain) = target] ≤ digestInverse := by
   rw [probEvent_congr' (fun _ _ => Iff.rfl)
     (evalDist_rootTree_run_eq_chainWalk_then_rootTree parameter secret leafIndex chain steps
       hsteps ∅)]

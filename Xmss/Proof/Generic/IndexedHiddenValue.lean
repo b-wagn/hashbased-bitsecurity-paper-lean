@@ -17,7 +17,7 @@ noncomputable local instance : SampleableType (Index → Digest) :=
 
 omit [Code] in
 theorem uniform_table_coordinate_probability (index : Index) (target : Digest) :
-    Pr[fun table : Index → Digest => table index = target | $ᵗ (Index → Digest)] =
+    Pr{let table ← $ᵗ (Index → Digest)}[table index = target] =
       ((2 ^ digestBits : Nat) : ℝ≥0∞)⁻¹ := by
   classical
   let embed : Unit → Index := fun _ => index
@@ -47,12 +47,11 @@ theorem uniform_table_coordinate_probability (index : Index) (target : Digest) :
     exact evalDist_map_bijective_uniform_cross
       (α := Unit → Digest) (β := Digest) evaluate hevaluate
   calc
-    Pr[fun table : Index → Digest => table index = target | $ᵗ (Index → Digest)] =
-        Pr[fun value : Digest => value = target |
-          evaluate <$> ((fun table : Index → Digest => table ∘ embed) <$> ($ᵗ (Index → Digest)))] := by
-      rw [probEvent_map, probEvent_map]
+    Pr{let table ← $ᵗ (Index → Digest)}[table index = target] =
+        Pr{let value ← evaluate <$> ((fun table : Index → Digest => table ∘ embed) <$> ($ᵗ (Index → Digest)))}[value = target] := by
+      rw [prEvent_map, prEvent_map]
       rfl
-    _ = Pr[fun value : Digest => value = target | $ᵗ Digest] :=
+    _ = Pr{let value ← $ᵗ Digest}[value = target] :=
       probEvent_congr' (fun _ _ => Iff.rfl) hmarginal
     _ = ((2 ^ digestBits : Nat) : ℝ≥0∞)⁻¹ :=
       by simpa only [probEvent_eq_eq_probOutput] using

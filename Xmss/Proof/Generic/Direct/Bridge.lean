@@ -78,7 +78,7 @@ theorem notionDirect_advantage_eq (adversary : StatementAdversary) :
   unfold forgeAdvantage
   rw [game_embed, ← gameCounted_map_fst, ← romImpl_eq, simulateQ_map,
     StateT.run'_eq, StateT.run'_eq, StateT.run_map, Functor.map_map,
-    ← probEvent_eq_eq_probOutput, probEvent_map, probEvent_map]
+    ← probEvent_eq_eq_probOutput, prEvent_map, prEvent_map]
   rfl
 
 /-- A cost layer charging exactly the direct hash queries is the syntactic counter. -/
@@ -144,7 +144,7 @@ theorem forgeAdvantage_prune_eq (adversary : StatementAdversary) (D : ℕ)
     forgeAdvantage Seeded.scheme (embed adversary) =
       forgeAdvantage Seeded.scheme (pruneAdversary D (embed adversary)) := by
   unfold forgeAdvantage
-  refine congrArg (fun computation => Pr[= true | computation]) ?_
+  refine congrArg (fun computation => Pr{let x ← computation}[x = true]) ?_
   unfold gameCore
   simp only [simulateQ_bind, StateT.run'_bind']
   refine bind_congr_of_forall_mem_support _ fun keys hkeys => ?_

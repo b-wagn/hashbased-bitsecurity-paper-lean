@@ -16,7 +16,7 @@ namespace SlhDsaSecurity.SecretGuessCharge
 
 /-- A single input guesses the secret with probability `2 ^ -128`. -/
 theorem prob_single_guess (guess : Digest) :
-    Pr[fun secret : Digest => guess = secret | ($ᵗ Digest : ProbComp Digest)] =
+    Pr{let secret ← ($ᵗ Digest : ProbComp Digest)}[guess = secret] =
       1 / ((2 ^ 128 : Nat) : ℝ≥0∞) := by
   rw [show (fun secret : Digest => guess = secret) = (fun secret => secret = guess) from by
     funext secret; exact propext ⟨Eq.symm, Eq.symm⟩]

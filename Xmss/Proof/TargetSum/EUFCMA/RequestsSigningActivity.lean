@@ -37,8 +37,7 @@ theorem source_signingCount_step (publicKey : PublicKey) (secretKey : Generic.Se
 
 theorem source_signingActivity_probability_le (publicKey : PublicKey) (secretKey : Generic.SecretKey)
     {α : Type} (computation : OracleComp (OracleWorld + SigningSpec) α) (cache : QueryCache HashSpec) :
-    Pr[fun result => 0 < result.2.2.toSigningLog.length |
-      (simulateQ (CappedExecution.sourceDirectTracedMappedAdversaryImpl publicKey secretKey) computation).run (cache, [])] ≤
+    Pr{let result ← (simulateQ (CappedExecution.sourceDirectTracedMappedAdversaryImpl publicKey secretKey) computation).run (cache, [])}[0 < result.2.2.toSigningLog.length] ≤
       expectedSimulatedQueryCount (cappedUnloggedMappedAdversaryImpl publicKey secretKey)
         IsSigningRequest computation cache := by
   have hcount := expectedStateCounter_eq_initial_add_queries (CappedExecution.sourceDirectTracedMappedAdversaryImpl publicKey secretKey)
@@ -47,7 +46,7 @@ theorem source_signingActivity_probability_le (publicKey : PublicKey) (secretKey
   simp only [show CappedExecution.AttackerActionTrace.toSigningLog [] = [] from rfl,
     List.length_nil, Nat.cast_zero, zero_add] at hcount
   rw [expectedQueries_forget_trace] at hcount
-  rw [← hcount, probEvent_eq_tsum_ite]
+  rw [← hcount, OracleComp.prEvent_eq_tsum_ite]
   apply ENNReal.tsum_le_tsum
   intro result
   split_ifs with hactive
@@ -57,7 +56,7 @@ theorem source_signingActivity_probability_le (publicKey : PublicKey) (secretKey
 
 theorem sourcePrefix_signingActivity_probability_le (adversary : Adversary)
     (key : CappedExecution.ProgrammedGlobalChainKeygenView) :
-    Pr[fun result => 0 < result.2.2.toSigningLog.length | Deciding.sourcePrefixExecution adversary key] ≤
+    Pr{let result ← Deciding.sourcePrefixExecution adversary key}[0 < result.2.2.toSigningLog.length] ≤
       expectedSimulatedQueryCount
         (cappedUnloggedMappedAdversaryImpl key.publicKey (Keygen.materializePrecomputation key.cache key.secretKey))
         IsSigningRequest (adversary.main key.publicKey) key.cache := by
@@ -65,32 +64,32 @@ theorem sourcePrefix_signingActivity_probability_le (adversary : Adversary)
     (Keygen.materializePrecomputation key.cache key.secretKey) (adversary.main key.publicKey) key.cache
   rw [← CappedExecution.cappedBothTracedMappedAdversaryImpl_actionProjection key.publicKey
     (Keygen.materializePrecomputation key.cache key.secretKey) (adversary.main key.publicKey)
-    ((key.cache, []), []) [], probEvent_map] at h
+    ((key.cache, []), []) [], prEvent_map] at h
   exact h
 
 theorem sourcePrefixProgram_signingActivity_probability_le (adversary : Adversary) :
-    Pr[fun result => 0 < result.2.2.2.toSigningLog.length | Deciding.sourcePrefixProgram adversary] ≤
+    Pr{let result ← Deciding.sourcePrefixProgram adversary}[0 < result.2.2.2.toSigningLog.length] ≤
       expectedSigningRequests adversary := by
   let credit := fun keyResult : (PublicKey × Generic.SecretKey) × QueryCache HashSpec =>
     expectedSimulatedQueryCount (cappedUnloggedMappedAdversaryImpl keyResult.1.1 keyResult.1.2)
       IsSigningRequest (adversary.main keyResult.1.1) keyResult.2
-  have hmean : (∑' key, Pr[= key | CappedExecution.trajectoryProgrammedGlobalChainKeygen] *
+  have hmean : (∑' key, Pr{let x ← CappedExecution.trajectoryProgrammedGlobalChainKeygen}[x = key] *
       credit (Keygen.materializeCachedKeyResult key.keyResult)) = expectedSigningRequests adversary := by
     calc
-      _ = ∑' keyResult, Pr[= keyResult | (fun key : CappedExecution.ProgrammedGlobalChainKeygenView =>
-          Keygen.materializeCachedKeyResult key.keyResult) <$> CappedExecution.trajectoryProgrammedGlobalChainKeygen] * credit keyResult := by
-        rw [tsum_probOutput_map_mul]
+      _ = ∑' keyResult, Pr{let x ← ((fun key : CappedExecution.ProgrammedGlobalChainKeygenView =>
+          Keygen.materializeCachedKeyResult key.keyResult) <$> CappedExecution.trajectoryProgrammedGlobalChainKeygen)}[x = keyResult] * credit keyResult := by
+        rw [OracleComp.tsum_prEvent_map_mul]
       _ = _ := by
         unfold expectedSigningRequests
         apply tsum_congr
         intro keyResult
         rw [probOutput_congr rfl CappedExecution.evalDist_materializedTrajectoryGlobalChainKeygen_eq_cappedKeygen]
   unfold Deciding.sourcePrefixProgram
-  rw [probEvent_bind_eq_tsum, ← hmean]
+  rw [OracleComp.prEvent_bind_eq_tsum, ← hmean]
   apply ENNReal.tsum_le_tsum
   intro key
   apply mul_le_mul' le_rfl
-  simp only [bind_pure_comp, probEvent_map, Function.comp_def]
+  simp only [bind_pure_comp, prEvent_map, Function.comp_def]
   simpa only [credit, Keygen.materializeCachedKeyResult, CappedExecution.ProgrammedGlobalChainKeygenView.keyResult,
     Keygen.materializePrecomputation, Generic.Keygen.precomputedSecretKey] using sourcePrefix_signingActivity_probability_le adversary key
 

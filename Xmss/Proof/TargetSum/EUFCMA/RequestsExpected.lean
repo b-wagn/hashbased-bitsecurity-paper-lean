@@ -81,7 +81,7 @@ theorem expectedClasses_add_signing_le {α State : Type}
     (expectedDirect_add_signing_le impl computation state q hbound)
 
 noncomputable def expectedSigningRequests (adversary : Adversary) : ℝ≥0∞ :=
-  ∑' keyResult, Pr[= keyResult | (simulateQ romImpl precomputedScheme.keygen).run ∅] *
+  ∑' keyResult, Pr{let x ← (simulateQ romImpl precomputedScheme.keygen).run ∅}[x = keyResult] *
     expectedSimulatedQueryCount (cappedUnloggedMappedAdversaryImpl keyResult.1.1 keyResult.1.2)
       IsSigningRequest (adversary.main keyResult.1.1) keyResult.2
 

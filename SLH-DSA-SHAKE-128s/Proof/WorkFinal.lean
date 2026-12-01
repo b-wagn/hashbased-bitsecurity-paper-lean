@@ -34,7 +34,7 @@ blind flag.** -/
 theorem setupBound (adversary : Adversary) (limit : Nat) :
     ShareJointShared.SetupBound adversary limit := by
   intro setup hgood
-  refine le_trans (probEvent_le_of_relTriple_imp (Q := fun lenient => lenient.2.2 = true)
+  refine le_trans (prEvent_le_of_relTriple (Q := fun lenient => lenient.2.2 = true)
     (relTriple_support_left (ShareJointCouple.couple_whole setup hgood adversary limit)) ?_) ?_
   · rintro real lenient ⟨hfinal, -⟩ ⟨hevent, hverified⟩
     obtain ⟨hforgery, -, stateV, hinv, hcache, hlog, hadv, hver, hacc⟩ := hfinal
@@ -62,11 +62,10 @@ theorem verifierFiles (setup : Setup) : ShareJointBound.VerifierFiles setup :=
 /-- The shared half on accepted forgeries, at the refined paired run. -/
 theorem hsharedFused (q : Nat) (adversary : Adversary) (hbudget : TailBudgetW adversary q)
     (hq : 569 ≤ q) :
-    Pr[fun pair => GoodWalk pair.1 ∧
+    Pr{let pair ← pairedFused (CarrierTail.carrierTail CarrierThin.keep127 adversary)}[GoodWalk pair.1 ∧
         (InputBad ((pair.1.1, (FinalAssembly.forgetFused pair.2).1),
           (FinalAssembly.forgetFused pair.2).2) ∨ Target127.late pair) ∧
-        (FinalAssembly.forgetFused pair.2).1.1.verified = true |
-      pairedFused (CarrierTail.carrierTail CarrierThin.keep127 adversary)] ≤
+        (FinalAssembly.forgetFused pair.2).1.1.verified = true] ≤
       ((q - 8 : Nat) : ℝ≥0∞) / ((2 ^ 128 : Nat) : ℝ≥0∞) := by
   have hpaired : pairedFused (CarrierTail.carrierTail CarrierThin.keep127 adversary) =
       LateProbes.pairedOf (CarrierTail.carrierTail CarrierThin.keep127) adversary := rfl

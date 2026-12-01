@@ -83,7 +83,7 @@ theorem publicBytes_injective : Function.Injective publicBytes := by
   exact Prod.ext (bytesBE_injective n hseed) (bytesBE_injective n hroot)
 
 theorem prob_publicBytes_eq_le (target : Bytes) :
-    Pr[fun pair => publicBytes pair = target | ($ᵗ (Digest × Digest) : ProbComp _)] ≤
+    Pr{let pair ← ($ᵗ (Digest × Digest) : ProbComp _)}[publicBytes pair = target] ≤
       1 / ((2 ^ 256 : Nat) : ℝ≥0∞) := by
   classical
   by_cases hexists : ∃ pair, publicBytes pair = target
@@ -105,7 +105,7 @@ theorem prob_publicBytes_eq_le (target : Bytes) :
 
 /-- A distributional input-separation bound, before connecting it to key generation. -/
 theorem prob_possible_le :
-    Pr[Possible | ($ᵗ (Digest × Digest) : ProbComp _)] ≤
+    Pr{let x ← ($ᵗ (Digest × Digest) : ProbComp _)}[Possible x] ≤
       1 / ((2 ^ 165 : Nat) : ℝ≥0∞) := by
   classical
   have hexists : Possible = fun pair => ∃ parts ∈ (Finset.univ : Finset Prefix),
@@ -113,7 +113,7 @@ theorem prob_possible_le :
   rw [hexists]
   calc
     _ ≤ ∑ parts : Prefix,
-        Pr[fun pair => publicBytes pair = prefixBytes parts | ($ᵗ (Digest × Digest) : ProbComp _)] :=
+        Pr{let pair ← ($ᵗ (Digest × Digest) : ProbComp _)}[publicBytes pair = prefixBytes parts] :=
       probEvent_exists_finset_le_sum _ _ _
     _ ≤ ∑ _ : Prefix, (1 / ((2 ^ 256 : Nat) : ℝ≥0∞)) :=
       Finset.sum_le_sum fun parts _ => prob_publicBytes_eq_le (prefixBytes parts)

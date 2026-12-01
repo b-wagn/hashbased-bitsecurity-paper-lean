@@ -1,4 +1,4 @@
-import VCVio.OracleComp.QueryTracking.Tracing
+import VCVio.OracleComp.QueryTracking.Tracing.Core
 import VCVio.OracleComp.SimSemantics.StateT.Basic
 
 /-!

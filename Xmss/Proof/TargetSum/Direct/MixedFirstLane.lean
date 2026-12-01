@@ -36,9 +36,9 @@ theorem sourcePrefixFinish_fresh_revealed_probability_le_mixed (adversary : Adve
     (prefixResult : Forgery × CappedExecution.SourceExactTracedState)
     (hprefix : prefixResult ∈ support (Deciding.sourcePrefixExecution adversary key))
     (hfresh : SourcePrefixForgedEncodingFresh (key, prefixResult)) :
-    Pr[fun result => SourceWinningRevealedEvent (key, result) | Deciding.sourcePrefixFinish key prefixResult] ≤
-      Pr[fun output => MixedEncodingPrefixEvent key prefixResult
-        (Code.decodeDigest (output)) | $ᵗ Digest] := by
+    Pr{let result ← Deciding.sourcePrefixFinish key prefixResult}[SourceWinningRevealedEvent (key, result)] ≤
+      Pr{let output ← $ᵗ Digest}[MixedEncodingPrefixEvent key prefixResult
+        (Code.decodeDigest (output))] := by
   rw [sourcePrefixFinish_eq_uniform_afterHash _ _ hfresh]
   apply probEvent_bind_le_probEvent
   intro output _ hnone
@@ -57,18 +57,17 @@ theorem sourcePrefixFinish_firstLane_probability_le_mixed_add_encoding (adversar
     (key : CappedExecution.ProgrammedGlobalChainKeygenView) (hkey : key ∈ support CappedExecution.trajectoryProgrammedGlobalChainKeygen)
     (prefixResult : Forgery × CappedExecution.SourceExactTracedState)
     (hprefix : prefixResult ∈ support (Deciding.sourcePrefixExecution adversary key)) :
-    Pr[fun result => Deciding.SourceWinningDecidingFirstLaneEvent (key, result) | Deciding.sourcePrefixFinish key prefixResult] ≤
-      Pr[fun output => MixedEncodingPrefixEvent key prefixResult
-        (Code.decodeDigest (output)) | $ᵗ Digest] +
-      Pr[fun result => SourcePrefixForgedEncodingFresh (key, prefixResult) ∧
-        SourceWinningEncodingEvent (key, result) | Deciding.sourcePrefixFinish key prefixResult] := by
+    Pr{let result ← Deciding.sourcePrefixFinish key prefixResult}[Deciding.SourceWinningDecidingFirstLaneEvent (key, result)] ≤
+      Pr{let output ← $ᵗ Digest}[MixedEncodingPrefixEvent key prefixResult
+        (Code.decodeDigest (output))] +
+      Pr{let result ← Deciding.sourcePrefixFinish key prefixResult}[SourcePrefixForgedEncodingFresh (key, prefixResult) ∧
+        SourceWinningEncodingEvent (key, result)] := by
   by_cases hfresh : SourcePrefixForgedEncodingFresh (key, prefixResult)
   · simp only [hfresh, true_and]
-    have hsplit : Pr[fun result => Deciding.SourceWinningDecidingFirstLaneEvent (key, result) |
-        Deciding.sourcePrefixFinish key prefixResult] ≤
-        Pr[fun result => SourceWinningRevealedEvent (key, result) | Deciding.sourcePrefixFinish key prefixResult] +
-        Pr[fun result => SourceWinningEncodingEvent (key, result) | Deciding.sourcePrefixFinish key prefixResult] := by
-      apply le_trans _ (probEvent_or_le _ _ _)
+    have hsplit : Pr{let result ← Deciding.sourcePrefixFinish key prefixResult}[Deciding.SourceWinningDecidingFirstLaneEvent (key, result)] ≤
+        Pr{let result ← Deciding.sourcePrefixFinish key prefixResult}[SourceWinningRevealedEvent (key, result)] +
+        Pr{let result ← Deciding.sourcePrefixFinish key prefixResult}[SourceWinningEncodingEvent (key, result)] := by
+      apply le_trans _ (prEvent_or_le _ _ _)
       apply probEvent_mono''
       intro result hevent
       rcases hevent with hencoding | hrevealed
@@ -78,13 +77,12 @@ theorem sourcePrefixFinish_firstLane_probability_le_mixed_add_encoding (adversar
       (sourcePrefixFinish_fresh_revealed_probability_le_mixed adversary key hkey prefixResult hprefix hfresh) le_rfl)
   · simp only [hfresh, false_and, probEvent_False, add_zero]
     by_cases haccepted : AcceptedPrefixFirstLaneEvent key prefixResult
-    · have htrue : Pr[fun output => MixedEncodingPrefixEvent key prefixResult
-          (Code.decodeDigest (output)) | $ᵗ Digest] = 1 := by
+    · have htrue : Pr{let output ← $ᵗ Digest}[MixedEncodingPrefixEvent key prefixResult
+          (Code.decodeDigest (output))] = 1 := by
         simp [MixedEncodingPrefixEvent, haccepted]
       rw [htrue]
-      exact probEvent_le_one
-    · have hzero : Pr[fun result => Deciding.SourceWinningDecidingFirstLaneEvent (key, result) |
-          Deciding.sourcePrefixFinish key prefixResult] = 0 := by
+      exact (prEvent_le_one _)
+    · have hzero : Pr{let result ← Deciding.sourcePrefixFinish key prefixResult}[Deciding.SourceWinningDecidingFirstLaneEvent (key, result)] = 0 := by
         apply probEvent_eq_zero
         intro result hresult hevent
         apply haccepted
@@ -101,26 +99,26 @@ theorem sourcePrefixFinish_firstLane_probability_le_mixed_add_encoding (adversar
 
 theorem mixedEncodingPrefixProbability_eq_prefix (adversary : Adversary) :
     mixedEncodingPrefixProbability adversary =
-      Pr[fun pair : MixedEncodingPrefixResult => MixedEncodingPrefixEvent pair.1.1 pair.1.2
-        (Code.decodeDigest (pair.2)) | do
+      Pr{let pair ← (do
           let prefixPair ← Deciding.sourcePrefixProgram adversary
           let output ← ($ᵗ Digest)
-          pure (prefixPair, output)] := by
+          pure (prefixPair, output))}[MixedEncodingPrefixEvent pair.1.1 pair.1.2
+        (Code.decodeDigest (pair.2))] := by
   unfold mixedEncodingPrefixProbability mixedEncodingPrefixProgram
   apply CappedExecution.probEvent_eq_of_evalDist_eq
   exact OracleComp.DeferredSampling.evalDist_bind_comm ($ᵗ Digest) (Deciding.sourcePrefixProgram adversary)
     (fun output prefixPair => pure (prefixPair, output))
 
 theorem decidingFirstLane_probability_le_mixed_add_encoding (adversary : Adversary) :
-    Pr[Deciding.WinningDecidingFirstLaneBadEventOccurs | cappedDetailedGameWithEncodingTrace adversary] ≤
+    Pr{let x ← cappedDetailedGameWithEncodingTrace adversary}[Deciding.WinningDecidingFirstLaneBadEventOccurs x] ≤
       mixedEncodingPrefixProbability adversary + freshSourceEncodingProbability adversary := by
   rw [Deciding.decidingFirstLane_probability_eq_source, Deciding.sourceProgram_eq_prefix_finish,
     mixedEncodingPrefixProbability_eq_prefix]
   unfold freshSourceEncodingProbability
-  rw [probEvent_bind_eq_tsum, probEvent_bind_eq_tsum, probEvent_bind_eq_tsum, ← ENNReal.tsum_add]
+  rw [OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_bind_eq_tsum, ← ENNReal.tsum_add]
   apply ENNReal.tsum_le_tsum
   intro pair
-  simp only [bind_pure_comp, probEvent_map, Function.comp_def]
+  simp only [bind_pure_comp, prEvent_map, Function.comp_def]
   rw [← mul_add]
   by_cases hpair : pair ∈ support (Deciding.sourcePrefixProgram adversary)
   · apply mul_le_mul' le_rfl
@@ -128,13 +126,13 @@ theorem decidingFirstLane_probability_le_mixed_add_encoding (adversary : Adversa
     simp only [mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hpair
     obtain ⟨key, hkey, prefixResult, hprefix, rfl⟩ := hpair
     exact sourcePrefixFinish_firstLane_probability_le_mixed_add_encoding adversary key hkey prefixResult hprefix
-  · rw [probOutput_eq_zero_of_not_mem_support hpair, zero_mul, zero_mul]
+  · rw [(prEvent_eq_zero_of_not_mem_support _) hpair, zero_mul, zero_mul]
 
 theorem decidingFirstLane_probability_le_shared_prefix (adversary : Adversary) (limit : Nat)
     (hbudget : ∀ key ∈ support CappedExecution.trajectoryProgrammedGlobalChainKeygen,
       CountedSourceBudget (Keygen.materializePrecomputation key.cache key.secretKey)
         limit (adversary.main key.publicKey) (CountedSourceState.initial key.cache)) :
-    Pr[Deciding.WinningDecidingFirstLaneBadEventOccurs | cappedDetailedGameWithEncodingTrace adversary] ≤
+    Pr{let x ← cappedDetailedGameWithEncodingTrace adversary}[Deciding.WinningDecidingFirstLaneBadEventOccurs x] ≤
       (limit : ℝ≥0∞) / ((2 ^ digestBits : Nat) : ℝ≥0∞) +
         (TargetSum.acceptanceProbability *
           (2 * (Direct.expectedDirectEncodingQueries adversary + expectedSourceSignerHashes adversary) + 1)) /

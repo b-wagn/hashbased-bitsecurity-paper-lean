@@ -73,9 +73,9 @@ omit [Code] in
 theorem probEvent_cache_change_le {α : Type} (bad : HashInput → Prop) [DecidablePred bad]
     (computation : OracleComp OracleWorld α) (left right : QueryCache HashSpec)
     (h : AgreeOutside bad left right) (event : α → Prop) :
-    Pr[event | (simulateQ romImpl computation).run' left] ≤
-      Pr[event | (simulateQ romImpl computation).run' right] +
-      Pr[= none | (simulateQ romImpl (stopBefore (hashBad bad) computation)).run' right] := by
+    Pr{let x ← (simulateQ romImpl computation).run' left}[event x] ≤
+      Pr{let x ← (simulateQ romImpl computation).run' right}[event x] +
+      Pr{let x ← (simulateQ romImpl (stopBefore (hashBad bad) computation)).run' right}[x = none] := by
   have hbound := probEvent_le_stopBefore_add_failure (hashBad bad) computation left event
   rw [run'_stopBefore_eq bad computation left right h] at hbound
   exact hbound.trans (add_le_add

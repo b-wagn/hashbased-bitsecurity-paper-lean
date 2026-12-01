@@ -258,9 +258,9 @@ theorem fusedSplitTapeRun_neverFails (leftKeep rightKeep : Bytes → σ → Prop
     (before : Message → σ → σ) (afterMap : σ → σ)
     {α : Type} (phase : OracleComp (OracleWorld + SigningSpec) α) :
     ∀ state : ω × SigningLog × SplitTapeState σ,
-      Pr[⊥ | (simulateQ (fuseServing (noticingSplitTapeRecorder leftKeep rightKeep) inner
+      prFail ((simulateQ (fuseServing (noticingSplitTapeRecorder leftKeep rightKeep) inner
         (fun request => onCarrierTape (before request)) (onCarrierTape afterMap)) phase).run
-          state] = 0 := by
+          state) = 0 := by
   classical
   induction phase using OracleComp.inductionOn with
   | pure value => intro state; simp

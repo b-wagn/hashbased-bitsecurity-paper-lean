@@ -130,10 +130,10 @@ theorem mixedPrefix_coupling (adversary : Adversary) (D : ℕ)
 
 theorem mixedPrefix_probability_le_direct (adversary : Adversary) (D : ℕ)
     (hD : Direct.IsDirectQueryBound adversary D) (fallback : Option Encoding) :
-    Pr[fun result => MixedEncodingPrefixEvent result.1 result.2 fallback | Deciding.sourcePrefixProgram adversary] ≤
+    Pr{let result ← Deciding.sourcePrefixProgram adversary}[MixedEncodingPrefixEvent result.1 result.2 fallback] ≤
       ((D + 1 : ℕ) : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞) := by
   apply le_trans _ (Deciding.coupled_enforcedHit_probability_le (D + 1) (publicMixedPrefixProbeExecution adversary fallback))
-  apply probEvent_le_of_relTriple (mixedPrefix_coupling adversary D hD fallback)
+  apply prEvent_le_of_relTriple (mixedPrefix_coupling adversary D hD fallback)
   intro source target hrel hevent
   exact hrel hevent
 

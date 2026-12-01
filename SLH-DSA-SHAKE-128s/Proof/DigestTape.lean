@@ -198,7 +198,7 @@ theorem padding_length (trials : Nat) (pad : List HashOutput)
     rw [hpure, List.length_cons, ih rest hrestMem]
 
 /-- Padding never fails. -/
-theorem padding_neverFails (trials : Nat) : Pr[⊥ | padding trials] = 0 := by
+theorem padding_neverFails (trials : Nat) : prFail (padding trials) = 0 := by
   induction trials with
   | zero => rw [padding]; simp
   | succ remaining ih =>

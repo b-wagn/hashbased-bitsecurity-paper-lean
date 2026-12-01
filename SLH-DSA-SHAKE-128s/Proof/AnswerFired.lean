@@ -94,9 +94,9 @@ theorem prob_carrierTail_firedCovered_le (adversary : Adversary) (walk : Walk)
       result.2.2.1.length ≤ leftLength)
     (hrightBound : ∀ result ∈ support (carrierTail keep127 adversary walk),
       result.2.2.2.length ≤ rightLength) :
-    Pr[FiredCoveredRec walk | carrierTail keep127 adversary walk] ≤
+    Pr{let x ← carrierTail keep127 adversary walk}[(FiredCoveredRec walk) x] ≤
       (1 : ℝ≥0∞) / 2 ^ 126 +
-        (∑' result, Pr[= result | carrierTail keep127 adversary walk] *
+        (∑' result, Pr{let x ← carrierTail keep127 adversary walk}[x = result] *
             ((result.2.2.2.length : Nat) : ℝ≥0∞)) *
           (1 / ((2 ^ 129 : Nat) : ℝ≥0∞) + (rightLength : ℝ≥0∞) * (1 / ((2 ^ 303 : Nat) : ℝ≥0∞))) := by
   classical
@@ -112,25 +112,23 @@ theorem prob_carrierTail_firedCovered_le (adversary : Adversary) (walk : Walk)
       CarrierCoverage.tailValue ((startAt walk.2, 0) : Counted) [] [] leftLength rightLength
   have hsupport : support (carrierTail keep127 adversary walk) =
       support (Prod.snd <$> blockRunOf (tapeRun adversary walk) leftLength rightLength) :=
-    Averaging.support_eq_of_evalDist_eq hlaw
-  have hevent : Pr[FiredCoveredRec walk | carrierTail keep127 adversary walk] =
-      Pr[fun outcome => FiredCoveredRec walk outcome.2 |
-        blockRunOf (tapeRun adversary walk) leftLength rightLength] := by
-    rw [probEvent_congr' (fun _ _ => Iff.rfl) hlaw, probEvent_map]
+    Averaging.support_eq_of_evalDistEq hlaw
+  have hevent : Pr{let x ← carrierTail keep127 adversary walk}[(FiredCoveredRec walk) x] =
+      Pr{let outcome ← blockRunOf (tapeRun adversary walk) leftLength rightLength}[FiredCoveredRec walk outcome.2] := by
+    rw [probEvent_congr' (fun _ _ => Iff.rfl) hlaw, prEvent_map]
     rfl
-  have hexpect : (∑' result, Pr[= result | carrierTail keep127 adversary walk] *
+  have hexpect : (∑' result, Pr{let x ← carrierTail keep127 adversary walk}[x = result] *
         ((result.2.2.2.length : Nat) : ℝ≥0∞)) =
-      ∑' outcome, Pr[= outcome | blockRunOf (tapeRun adversary walk) leftLength rightLength] *
+      ∑' outcome, Pr{let x ← blockRunOf (tapeRun adversary walk) leftLength rightLength}[x = outcome] *
         ((outcome.2.2.2.2.length : Nat) : ℝ≥0∞) := by
-    rw [show (∑' result, Pr[= result | carrierTail keep127 adversary walk] *
+    rw [show (∑' result, Pr{let x ← carrierTail keep127 adversary walk}[x = result] *
           ((result.2.2.2.length : Nat) : ℝ≥0∞)) =
-        ∑' result, Pr[= result |
-            Prod.snd <$> blockRunOf (tapeRun adversary walk) leftLength rightLength] *
+        ∑' result, Pr{let x ← Prod.snd <$> blockRunOf (tapeRun adversary walk) leftLength rightLength}[x = result] *
           ((result.2.2.2.length : Nat) : ℝ≥0∞) from
-      tsum_congr fun result => by rw [probOutput_def, probOutput_def, hlaw]]
+      tsum_congr fun result => by rw [prEvent_eq_evalDist_singleton, prEvent_eq_evalDist_singleton, hlaw]]
     exact BlockViews.tsum_probOutput_map _ Prod.snd _
   rw [hevent, hexpect]
-  refine le_trans (probEvent_mono (q := FiredCoverage.FiredCovered
+  refine le_trans (prEvent_mono (q := FiredCoverage.FiredCovered
       (fun w : ((Outcome × Multiset Bytes) × Nat) × SplitPrefix.SplitState => w.2.2.2.length)
       (Fired walk) leftLength rightLength) ?_) ?_
   · rintro outcome hmem ⟨target, targetEntry, htarget, htrees⟩

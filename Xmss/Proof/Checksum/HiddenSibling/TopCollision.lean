@@ -163,8 +163,8 @@ theorem expected_top_le (adversary : Adversary) (D : ℕ)
       · exact atTop_of_topTarget_ne keyResult.1.2 keyResult.2 hashInput hinput
     _ = expectedSimulatedQueryCount romImpl atTop
           (Deciding.adversaryPhase adversary keyResult.1.1 keyResult.1.2) keyResult.2 +
-        ∑' prefixResult, Pr[= prefixResult | (simulateQ romImpl
-            (Deciding.adversaryPhase adversary keyResult.1.1 keyResult.1.2)).run keyResult.2] *
+        ∑' prefixResult, Pr{let x ← ((simulateQ romImpl
+            (Deciding.adversaryPhase adversary keyResult.1.1 keyResult.1.2)).run keyResult.2)}[x = prefixResult] *
           expectedSimulatedQueryCount romImpl atTop
             (Deciding.verificationPhase keyResult.1.1 keyResult.1.2 prefixResult.1)
             prefixResult.2 :=

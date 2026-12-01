@@ -163,25 +163,25 @@ theorem evalDist_split_uniformGlobalChainTable_eq_independent :
       𝒟[independentGlobalChainTableMaterial] := by
   apply SPMF.ext
   intro target
-  change Pr[= target | globalChainTableMaterialEquiv <$>
-      ($ᵗ (GlobalChainValueIndex → Digest))] =
-    Pr[= target | independentGlobalChainTableMaterial]
+  change Pr{let x ← (globalChainTableMaterialEquiv <$>
+      ($ᵗ (GlobalChainValueIndex → Digest)))}[x = target] =
+    Pr{let x ← independentGlobalChainTableMaterial}[x = target]
   rw [probOutput_map_bijective_uniform_cross
     (α := GlobalChainValueIndex → Digest)
     (β := (LeafIndex → ChainIndex → Digest) ×
       (GlobalChainEdgeIndex → Digest))
     globalChainTableMaterialEquiv globalChainTableMaterialEquiv.bijective]
   calc
-    Pr[= target | $ᵗ ((LeafIndex → ChainIndex → Digest) ×
-        (GlobalChainEdgeIndex → Digest))] =
-        Pr[= target.1 | $ᵗ (LeafIndex → ChainIndex → Digest)] *
-          Pr[= target.2 | $ᵗ (GlobalChainEdgeIndex → Digest)] := by
+    Pr{let x ← ($ᵗ ((LeafIndex → ChainIndex → Digest) ×
+        (GlobalChainEdgeIndex → Digest)))}[x = target] =
+        Pr{let x ← $ᵗ (LeafIndex → ChainIndex → Digest)}[x = target.1] *
+          Pr{let x ← $ᵗ (GlobalChainEdgeIndex → Digest)}[x = target.2] := by
       rw [probOutput_uniformSample, probOutput_uniformSample,
         probOutput_uniformSample, Fintype.card_prod, Nat.cast_mul,
         ENNReal.mul_inv]
       · exact Or.inr (ENNReal.natCast_ne_top _)
       · exact Or.inl (ENNReal.natCast_ne_top _)
-    _ = Pr[= target | independentGlobalChainTableMaterial] := by
+    _ = Pr{let x ← independentGlobalChainTableMaterial}[x = target] := by
       symm
       rw [independentGlobalChainTableMaterial]
       rw [probOutput_seq_map_prod_mk_eq_mul]
@@ -1437,8 +1437,8 @@ theorem evalDist_sampleSecretGlobalChainMaterial_eq_independent :
       evalDist independentGlobalChainTableMaterial := by
   apply SPMF.ext
   intro target
-  change Pr[= target | sampleSecretGlobalChainMaterial] =
-    Pr[= target | independentGlobalChainTableMaterial]
+  change Pr{let x ← sampleSecretGlobalChainMaterial}[x = target] =
+    Pr{let x ← independentGlobalChainTableMaterial}[x = target]
   rw [sampleSecretGlobalChainMaterial, independentGlobalChainTableMaterial,
     probOutput_seq_map_prod_mk_eq_mul,
     probOutput_seq_map_prod_mk_eq_mul]
@@ -1479,11 +1479,11 @@ theorem evalDist_uniformGlobalChainTableFromTrajectories_eq_uniform :
       simp [sampleSecretGlobalChainMaterial, monad_norm]
     _ = evalDist (globalChainTableMaterialEquiv.symm <$>
           independentGlobalChainTableMaterial) := by
-      exact evalDist_map_eq_of_evalDist_eq
+      exact EvalDistEq.map
         evalDist_sampleSecretGlobalChainMaterial_eq_independent
         globalChainTableMaterialEquiv.symm
     _ = evalDist ($ᵗ (GlobalChainValueIndex → Digest)) := by
-      have h := evalDist_map_eq_of_evalDist_eq
+      have h := EvalDistEq.map
         evalDist_split_uniformGlobalChainTable_eq_independent
         globalChainTableMaterialEquiv.symm
       simpa [Functor.map_map] using h.symm

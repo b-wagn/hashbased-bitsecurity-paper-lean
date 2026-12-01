@@ -227,8 +227,7 @@ theorem mutationVerification_probability_after_successful_signing
     ∃ encoding,
       CacheView.decodedEncoding finalCache keyResult.1.2.parameter
         request.epoch (request.message, signature.randomness) = some encoding ∧
-      ∀ chain, Pr[fun outcome => outcome.1 ≠ signature.chainValue chain ∧ outcome.2.1 = true |
-        randomMutationVerification keyResult.1.1 request.epoch request.message signature chain finalCache] =
+      ∀ chain, Pr{let outcome ← randomMutationVerification keyResult.1.1 request.epoch request.message signature chain finalCache}[outcome.1 ≠ signature.chainValue chain ∧ outcome.2.1 = true] =
         pathMutationProbability (48 - (encoding chain).val) := by
   obtain ⟨encoding, hdecode, hsignature, hroot⟩ := mutationRoot_probability_after_successful_signing
     keyResult hkey request signature finalCache hsign
@@ -238,7 +237,7 @@ theorem mutationVerification_probability_after_successful_signing
   have h := hroot chain
   rw [hsignature] at h ⊢
   rw [randomMutationVerification_run keyResult hkey request.epoch chain request.message encoding
-    signature.randomness finalCache hle hdecode, probEvent_map]
+    signature.randomness finalCache hle hdecode, prEvent_map]
   simpa only [Function.comp_def, decide_eq_true_eq] using h
 
 /-- info: 'Xmss.Generic.Attack.verifyMutatedSignature_run' depends on axioms: [propext, Classical.choice, Quot.sound] -/

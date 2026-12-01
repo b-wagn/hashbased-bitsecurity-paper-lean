@@ -46,8 +46,8 @@ theorem countedSourceImpl_encodingInputCount_eq_cost (secretKey : Generic.Secret
 
 theorem countedSource_expectedEncoding_eq {α : Type} (publicKey : PublicKey) (secretKey : Generic.SecretKey)
     (computation : OracleComp (OracleWorld + SigningSpec) α) (cache : QueryCache HashSpec) :
-    (∑' result, Pr[= result | (simulateQ (countedSourceImpl secretKey) computation).run
-      (CountedSourceState.initial cache)] *
+    (∑' result, Pr{let x ← ((simulateQ (countedSourceImpl secretKey) computation).run
+      (CountedSourceState.initial cache))}[x = result] *
         (result.2.attackerTrace.encodingInputCount secretKey.parameter : ℝ≥0∞)) =
       expectedSimulatedQueryCount (cappedUnloggedMappedAdversaryImpl publicKey secretKey)
         (Direct.IsDirectEncodingQuery secretKey.parameter) computation cache := by
@@ -62,14 +62,13 @@ theorem countedSource_expectedEncoding_eq {α : Type} (publicKey : PublicKey) (s
 theorem countedSource_encodingActivity_probability_le {α : Type}
     (publicKey : PublicKey) (secretKey : Generic.SecretKey)
     (computation : OracleComp (OracleWorld + SigningSpec) α) (cache : QueryCache HashSpec) :
-    Pr[fun result => CountedSourceEncodingActivity secretKey.parameter result.2 |
-      (simulateQ (countedSourceImpl secretKey) computation).run (CountedSourceState.initial cache)] ≤
+    Pr{let result ← (simulateQ (countedSourceImpl secretKey) computation).run (CountedSourceState.initial cache)}[CountedSourceEncodingActivity secretKey.parameter result.2] ≤
       expectedSimulatedQueryCount (cappedUnloggedMappedAdversaryImpl publicKey secretKey)
         (Direct.IsDirectEncodingQuery secretKey.parameter) computation cache +
-      ∑' result, Pr[= result | (simulateQ (countedSourceImpl secretKey) computation).run
-        (CountedSourceState.initial cache)] * (result.2.counts.signing : ℝ≥0∞) := by
+      ∑' result, Pr{let x ← ((simulateQ (countedSourceImpl secretKey) computation).run
+        (CountedSourceState.initial cache))}[x = result] * (result.2.counts.signing : ℝ≥0∞) := by
   rw [← countedSource_expectedEncoding_eq publicKey secretKey computation cache, ← ENNReal.tsum_add,
-    probEvent_eq_tsum_ite]
+    OracleComp.prEvent_eq_tsum_ite]
   apply ENNReal.tsum_le_tsum
   intro result
   rw [← mul_add, ← Nat.cast_add]
@@ -91,21 +90,21 @@ def SourceCountedPrefixEncodingActivity
   CountedSourceEncodingActivity result.1.secretKey.parameter result.2.2
 
 theorem sourceCountedPrefix_encodingActivity_probability_le (adversary : Adversary) :
-    Pr[SourceCountedPrefixEncodingActivity | sourceCountedPrefixProgram adversary] ≤
+    Pr{let x ← sourceCountedPrefixProgram adversary}[SourceCountedPrefixEncodingActivity x] ≤
       Direct.expectedDirectEncodingQueries adversary + Direct.expectedSourceSignerHashes adversary := by
   let credit := fun keyResult : (PublicKey × Generic.SecretKey) × QueryCache HashSpec =>
     expectedSimulatedQueryCount (cappedUnloggedMappedAdversaryImpl keyResult.1.1 keyResult.1.2)
       (Direct.IsDirectEncodingQuery keyResult.1.2.parameter) (adversary.main keyResult.1.1) keyResult.2 +
-      ∑' result, Pr[= result | (simulateQ (countedSourceImpl keyResult.1.2) (adversary.main keyResult.1.1)).run
-        (CountedSourceState.initial keyResult.2)] * (result.2.counts.signing : ℝ≥0∞)
-  have hmean : (∑' key, Pr[= key | CappedExecution.trajectoryProgrammedGlobalChainKeygen] *
+      ∑' result, Pr{let x ← ((simulateQ (countedSourceImpl keyResult.1.2) (adversary.main keyResult.1.1)).run
+        (CountedSourceState.initial keyResult.2))}[x = result] * (result.2.counts.signing : ℝ≥0∞)
+  have hmean : (∑' key, Pr{let x ← CappedExecution.trajectoryProgrammedGlobalChainKeygen}[x = key] *
       credit (Keygen.materializeCachedKeyResult key.keyResult)) =
       Direct.expectedDirectEncodingQueries adversary + Direct.expectedSourceSignerHashes adversary := by
     calc
-      _ = ∑' keyResult, Pr[= keyResult | (fun key : CappedExecution.ProgrammedGlobalChainKeygenView =>
-          Keygen.materializeCachedKeyResult key.keyResult) <$> CappedExecution.trajectoryProgrammedGlobalChainKeygen] *
-          credit keyResult := by rw [tsum_probOutput_map_mul]
-      _ = ∑' keyResult, Pr[= keyResult | (simulateQ romImpl precomputedScheme.keygen).run ∅] * credit keyResult := by
+      _ = ∑' keyResult, Pr{let x ← ((fun key : CappedExecution.ProgrammedGlobalChainKeygenView =>
+          Keygen.materializeCachedKeyResult key.keyResult) <$> CappedExecution.trajectoryProgrammedGlobalChainKeygen)}[x = keyResult] *
+          credit keyResult := by rw [OracleComp.tsum_prEvent_map_mul]
+      _ = ∑' keyResult, Pr{let x ← (simulateQ romImpl precomputedScheme.keygen).run ∅}[x = keyResult] * credit keyResult := by
         apply tsum_congr
         intro keyResult
         rw [probOutput_congr rfl CappedExecution.evalDist_materializedTrajectoryGlobalChainKeygen_eq_cappedKeygen]
@@ -113,11 +112,11 @@ theorem sourceCountedPrefix_encodingActivity_probability_le (adversary : Adversa
         simp only [credit, mul_add, ENNReal.tsum_add]
         rfl
   unfold sourceCountedPrefixProgram
-  rw [probEvent_bind_eq_tsum, ← hmean]
+  rw [OracleComp.prEvent_bind_eq_tsum, ← hmean]
   apply ENNReal.tsum_le_tsum
   intro key
   apply mul_le_mul' le_rfl
-  simp only [bind_pure_comp, probEvent_map, Function.comp_def, SourceCountedPrefixEncodingActivity,
+  simp only [bind_pure_comp, prEvent_map, Function.comp_def, SourceCountedPrefixEncodingActivity,
     sourceCountedPrefixExecution, credit, Keygen.materializeCachedKeyResult_publicKey,
     Keygen.materializeCachedKeyResult_secretKey, Keygen.materializeCachedKeyResult_cache,
     CappedExecution.ProgrammedGlobalChainKeygenView.keyResult, Keygen.materializePrecomputation_parameter]

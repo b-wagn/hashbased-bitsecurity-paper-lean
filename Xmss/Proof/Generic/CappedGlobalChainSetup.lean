@@ -261,7 +261,7 @@ theorem relTriple_trajectoryProgrammedGlobalChainKeygen_withBase_stable :
     RelTriple trajectoryProgrammedGlobalChainKeygen
       coupledGlobalChainKeygenWithBaseFull
       ProgrammedGlobalChainKeygenBaseStableRelation := by
-  exact relTriple_of_evalDist_eq_left
+  exact relTriple_of_evalDistEq_left
     evalDist_coupledGlobalChainKeygen_eq_trajectoryProgrammed.symm
     relTriple_coupledGlobalChainKeygen_withBase_fullCacheStable
 
@@ -1116,7 +1116,7 @@ theorem relTriple_programmed_globalFilteredCausalSigningQuery
   simp only [precomputedScheme, globalFilteredCausalSigningQuery]
   have hleftKey := trajectoryProgrammedGlobalChainKeygen_support_keyResult
     left hleftSupport
-  apply relTriple_of_evalDist_eq_left
+  apply relTriple_of_evalDistEq_left
     (Signing.evalDist_precomputedCappedSign_materialized_eq_cappedSign
       left.keyResult hleftKey hrel.1.2.1 leftCache hstate.2.2.1
         request.epoch request.message)

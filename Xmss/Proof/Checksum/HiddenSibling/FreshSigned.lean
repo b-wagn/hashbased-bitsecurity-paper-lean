@@ -22,27 +22,26 @@ def FreshHonestGuess (sample : SourcePrefixResult × Digest) : Prop :=
 
 theorem freshHonestGuess_probability_le (adversary : Generic.Adversary)
     (hzero : Direct.IsDirectQueryBound adversary 0) :
-    Pr[FreshHonestGuess | sourceSampledPrefixProgram adversary] ≤
+    Pr{let x ← sourceSampledPrefixProgram adversary}[FreshHonestGuess x] ≤
       2 * ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹ *
-        Pr[FreshSourcePrefix | sourcePrefixProgram adversary] := by
+        Pr{let x ← sourcePrefixProgram adversary}[FreshSourcePrefix x] := by
   let equalDigest : SourcePrefixResult × Digest → Prop := fun sample =>
     SourceFreshSigned sample ∧ sample.2 = referenceDigest sample.1.2.2.1.1.1
       sample.1.1.secretKey.parameter sample.1.2.2.2.toSigningLog sample.1.2.1.epoch
   calc
-    _ ≤ Pr[fun sample => equalDigest sample ∨ SourceFreshGuess sample |
-        sourceSampledPrefixProgram adversary] := by
-      apply probEvent_mono
+    _ ≤ Pr{let sample ← sourceSampledPrefixProgram adversary}[equalDigest sample ∨ SourceFreshGuess sample] := by
+      apply prEvent_mono
       intro sample _ hguess
       by_cases heq : sample.2 = referenceDigest sample.1.2.2.1.1.1 sample.1.1.secretKey.parameter
           sample.1.2.2.2.toSigningLog sample.1.2.1.epoch
       · exact Or.inl ⟨hguess.1, heq⟩
       · exact Or.inr ⟨hguess.1, heq, hguess.2⟩
-    _ ≤ Pr[equalDigest | sourceSampledPrefixProgram adversary] +
-        Pr[SourceFreshGuess | sourceSampledPrefixProgram adversary] := probEvent_or_le _ _ _
+    _ ≤ Pr{let x ← sourceSampledPrefixProgram adversary}[equalDigest x] +
+        Pr{let x ← sourceSampledPrefixProgram adversary}[SourceFreshGuess x] := prEvent_or_le _ _ _
     _ ≤ ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹ *
-          Pr[SourceFreshSigned | sourceSampledPrefixProgram adversary] +
+          Pr{let x ← sourceSampledPrefixProgram adversary}[SourceFreshSigned x] +
         ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹ *
-          Pr[SourceFreshSigned | sourceSampledPrefixProgram adversary] :=
+          Pr{let x ← sourceSampledPrefixProgram adversary}[SourceFreshSigned x] :=
       add_le_add (sourceFresh_equal_digest_probability adversary).le
         (sourceFreshGuess_probability_le adversary hzero)
     _ = _ := by rw [sourceFreshSigned_marginal]; ring
@@ -50,19 +49,17 @@ theorem freshHonestGuess_probability_le (adversary : Generic.Adversary)
 open Classical in
 theorem fresh_signed_verification_probability_le (adversary : Generic.Adversary)
     (hzero : Direct.IsDirectQueryBound adversary 0) :
-    (∑' before, Pr[= before | sourcePrefixProgram adversary] *
+    (∑' before, Pr{let x ← sourcePrefixProgram adversary}[x = before] *
       (if FreshSourcePrefix before then
-        Pr[fun result : GameOutcome × QueryCache HashSpec => result.1.won = true |
-          sourcePrefixVerification before] else 0)) ≤
+        Pr{let result ← sourcePrefixVerification before}[result.1.won = true] else 0)) ≤
       ((695 : ℝ≥0∞) / 16) * ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹ *
-        Pr[FreshSourcePrefix | sourcePrefixProgram adversary] := by
+        Pr{let x ← sourcePrefixProgram adversary}[FreshSourcePrefix x] := by
   let pathCost : ℝ≥0∞ := ((663 : ℝ≥0∞) / 16) / ((2 ^ digestBits : ℕ) : ℝ≥0∞)
   have hpointwise (before : SourcePrefixResult)
       (hbefore : before ∈ support (sourcePrefixProgram adversary)) :
       (if FreshSourcePrefix before then
-        Pr[fun result : GameOutcome × QueryCache HashSpec => result.1.won = true |
-          sourcePrefixVerification before] else 0) ≤
-      Pr[FreshHonestGuess | (fun digest : Digest => (before, digest)) <$> ($ᵗ Digest)] +
+        Pr{let result ← sourcePrefixVerification before}[result.1.won = true] else 0) ≤
+      Pr{let x ← (fun digest : Digest => (before, digest)) <$> ($ᵗ Digest)}[FreshHonestGuess x] +
         pathCost * (if FreshSourcePrefix before then 1 else 0) := by
     by_cases hfresh : FreshSourcePrefix before
     · simp only [if_pos hfresh, mul_one]
@@ -86,7 +83,7 @@ theorem fresh_signed_verification_probability_le (adversary : Generic.Adversary)
           exact hfresh.1) signed
       refine hbound.trans (le_of_eq ?_)
       congr 1
-      rw [probEvent_map]
+      rw [prEvent_map]
       apply probEvent_congr' _ rfl
       intro digest _
       have hle : before.1.cache ≤ before.2.2.1.1.1 :=
@@ -103,30 +100,30 @@ theorem fresh_signed_verification_probability_le (adversary : Generic.Adversary)
     · rw [if_neg hfresh]
       exact zero_le
   calc
-    _ ≤ ∑' before, Pr[= before | sourcePrefixProgram adversary] *
-        (Pr[FreshHonestGuess | (fun digest : Digest => (before, digest)) <$> ($ᵗ Digest)] +
+    _ ≤ ∑' before, Pr{let x ← sourcePrefixProgram adversary}[x = before] *
+        (Pr{let x ← (fun digest : Digest => (before, digest)) <$> ($ᵗ Digest)}[FreshHonestGuess x] +
           pathCost * (if FreshSourcePrefix before then 1 else 0)) := by
       apply ENNReal.tsum_le_tsum
       intro before
       by_cases hbefore : before ∈ support (sourcePrefixProgram adversary)
       · exact mul_le_mul' le_rfl (hpointwise before hbefore)
-      · rw [probOutput_eq_zero_of_not_mem_support hbefore, zero_mul, zero_mul]
-    _ = Pr[FreshHonestGuess | sourceSampledPrefixProgram adversary] +
-        pathCost * Pr[FreshSourcePrefix | sourcePrefixProgram adversary] := by
+      · rw [(prEvent_eq_zero_of_not_mem_support _) hbefore, zero_mul, zero_mul]
+    _ = Pr{let x ← sourceSampledPrefixProgram adversary}[FreshHonestGuess x] +
+        pathCost * Pr{let x ← sourcePrefixProgram adversary}[FreshSourcePrefix x] := by
       simp_rw [mul_add]
       rw [ENNReal.tsum_add]
       congr 1
-      · rw [sourceSampledPrefixProgram, probEvent_bind_eq_tsum]
+      · rw [sourceSampledPrefixProgram, OracleComp.prEvent_bind_eq_tsum]
         apply tsum_congr
         intro before
         rw [bind_pure_comp]
-      · rw [probEvent_eq_tsum_ite, ← ENNReal.tsum_mul_left]
+      · rw [OracleComp.prEvent_eq_tsum_ite, ← ENNReal.tsum_mul_left]
         apply tsum_congr
         intro before
         split_ifs <;> simp [mul_comm]
     _ ≤ 2 * ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹ *
-          Pr[FreshSourcePrefix | sourcePrefixProgram adversary] +
-        pathCost * Pr[FreshSourcePrefix | sourcePrefixProgram adversary] :=
+          Pr{let x ← sourcePrefixProgram adversary}[FreshSourcePrefix x] +
+        pathCost * Pr{let x ← sourcePrefixProgram adversary}[FreshSourcePrefix x] :=
       add_le_add (freshHonestGuess_probability_le adversary hzero) le_rfl
     _ = _ := by
       unfold pathCost
@@ -137,7 +134,7 @@ theorem fresh_signed_verification_probability_le (adversary : Generic.Adversary)
         norm_num [ENNReal.toReal_add, ENNReal.toReal_div]
       calc
         _ = (2 + 663 / 16) * ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹ *
-            Pr[FreshSourcePrefix | sourcePrefixProgram adversary] := by ring
+            Pr{let x ← sourcePrefixProgram adversary}[FreshSourcePrefix x] := by ring
         _ = _ := by rw [hconstant]
 
 end Xmss.Checksum.HiddenSibling

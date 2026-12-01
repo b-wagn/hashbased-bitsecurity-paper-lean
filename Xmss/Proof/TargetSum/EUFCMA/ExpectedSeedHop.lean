@@ -18,29 +18,29 @@ open Xmss.EUFCMA
 open Xmss.Generic.Seeded Xmss.TargetSum.Seeded
 
 noncomputable def expectedTableSeedQueries (adversary : Adversary) : ℝ≥0∞ :=
-  ∑' material, Pr[= material | Seeded.drawSigningMaterial] *
+  ∑' material, Pr{let x ← Seeded.drawSigningMaterial}[x = material] *
     expectedSimulatedQueryCount romImpl (Seeded.hashBad MaySeedHit)
       (tableGameAfterSecrets adversary (material.1) (material.2.1) material.2.2) ∅
 
 theorem forgeAdvantage_deterministic_le_table_expectedSeed (adversary : Adversary) :
-    forgeAdvantage Seeded.scheme adversary ≤ Pr[= true | independentTableGame adversary] +
+    forgeAdvantage Seeded.scheme adversary ≤ Pr{let x ← independentTableGame adversary}[x = true] +
       expectedTableSeedQueries adversary / ((2 ^ 256 : Nat) : ℝ≥0∞) := by
   classical
   unfold forgeAdvantage independentTableGame
-  simp only [probOutput_def, evalDist_gameCore_deterministic_programmed,
+  simp only [prEvent_eq_evalDist_singleton, evalDist_gameCore_deterministic_programmed,
     evalDist_programmedDeterministicGame_seed_last]
-  change Pr[= true | Seeded.drawSigningMaterial >>= fun material => Generic.sampleMasterSeed >>= fun seed =>
+  change Pr{let x ← (Seeded.drawSigningMaterial >>= fun material => Generic.sampleMasterSeed >>= fun seed =>
       (simulateQ romImpl (tableGameAfterSecrets adversary (material.1)
         (material.2.1) material.2.2)).run'
-        (Seeded.signingDerivationCache seed material.1 material.2.1 material.2.2)] ≤
-    Pr[= true | Seeded.drawSigningMaterial >>= fun material =>
+        (Seeded.signingDerivationCache seed material.1 material.2.1 material.2.2))}[x = true] ≤
+    Pr{let x ← (Seeded.drawSigningMaterial >>= fun material =>
       (simulateQ romImpl (tableGameAfterSecrets adversary (material.1)
-        (material.2.1) material.2.2)).run' ∅] + _
-  simp only [probOutput_bind_eq_tsum]
+        (material.2.1) material.2.2)).run' ∅)}[x = true] + _
+  simp only [OracleComp.prEvent_bind_eq_tsum]
   calc
-    _ ≤ ∑' material, Pr[= material | Seeded.drawSigningMaterial] *
-        (Pr[= true | (simulateQ romImpl (tableGameAfterSecrets adversary (material.1)
-            (material.2.1) material.2.2)).run' ∅] +
+    _ ≤ ∑' material, Pr{let x ← Seeded.drawSigningMaterial}[x = material] *
+        (Pr{let x ← ((simulateQ romImpl (tableGameAfterSecrets adversary (material.1)
+            (material.2.1) material.2.2)).run' ∅)}[x = true] +
           expectedSimulatedQueryCount romImpl (Seeded.hashBad MaySeedHit)
             (tableGameAfterSecrets adversary (material.1) (material.2.1)
               material.2.2) ∅ / ((2 ^ 256 : Nat) : ℝ≥0∞)) := by
@@ -51,7 +51,7 @@ theorem forgeAdvantage_deterministic_le_table_expectedSeed (adversary : Adversar
         (tableGameAfterSecrets adversary (material.1) (material.2.1) material.2.2)
         (fun seed => Seeded.signingDerivationCache seed material.1 material.2.1 material.2.2) ∅
         (fun seed => Seeded.signingDerivationCache_agreeOutside_derivationHit seed _ _ _) (fun value => value = true)
-      simpa only [probEvent_eq_eq_probOutput, probOutput_bind_eq_tsum] using h
+      simpa only [probEvent_eq_eq_probOutput, OracleComp.prEvent_bind_eq_tsum] using h
     _ = _ := by
       simp_rw [mul_add, div_eq_mul_inv, ← mul_assoc]
       rw [ENNReal.tsum_add, ENNReal.tsum_mul_right]

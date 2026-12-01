@@ -149,20 +149,20 @@ open scoped Classical in
 /-- Expectations move through a reshaping of the outcome. -/
 theorem tsum_probOutput_map {β γ : Type} [DecidableEq γ] (run : ProbComp β) (reshape : β → γ)
     (weight : γ → ℝ≥0∞) :
-    ∑' value, Pr[= value | reshape <$> run] * weight value =
-      ∑' value, Pr[= value | run] * weight (reshape value) := by
+    ∑' value, Pr{let x ← reshape <$> run}[x = value] * weight value =
+      ∑' value, Pr{let x ← run}[x = value] * weight (reshape value) := by
   classical
-  calc ∑' value, Pr[= value | reshape <$> run] * weight value
-      = ∑' value, (∑' source, if value = reshape source then Pr[= source | run] else 0) *
+  calc ∑' value, Pr{let x ← reshape <$> run}[x = value] * weight value
+      = ∑' value, (∑' source, if value = reshape source then Pr{let x ← run}[x = source] else 0) *
           weight value :=
         tsum_congr fun value => by rw [probOutput_map_eq_tsum_ite]
     _ = ∑' value, ∑' source,
-          (if value = reshape source then Pr[= source | run] else 0) * weight value :=
+          (if value = reshape source then Pr{let x ← run}[x = source] else 0) * weight value :=
         tsum_congr fun value => ENNReal.tsum_mul_right.symm
     _ = ∑' source, ∑' value,
-          (if value = reshape source then Pr[= source | run] else 0) * weight value :=
+          (if value = reshape source then Pr{let x ← run}[x = source] else 0) * weight value :=
         ENNReal.tsum_comm
-    _ = ∑' source, Pr[= source | run] * weight (reshape source) :=
+    _ = ∑' source, Pr{let x ← run}[x = source] * weight (reshape source) :=
         tsum_congr fun source => by
           rw [tsum_eq_single (reshape source)
             (fun other hother => by rw [if_neg hother, zero_mul]), if_pos rfl]

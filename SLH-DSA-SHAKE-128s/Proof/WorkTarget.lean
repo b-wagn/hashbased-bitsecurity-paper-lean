@@ -23,44 +23,42 @@ set_option maxHeartbeats 2000000 in
 an accepted forgery. -/
 theorem warmed_le (q : Nat) (adversary : Adversary) (hbudget : TailBudgetW adversary q)
     (shared : ℝ≥0∞)
-    (hshared : Pr[fun pair => GoodWalk pair.1 ∧
+    (hshared : Pr{let pair ← pairedFused (CarrierTail.carrierTail CarrierThin.keep127 adversary)}[GoodWalk pair.1 ∧
         (InputBad ((pair.1.1, (FinalAssembly.forgetFused pair.2).1),
           (FinalAssembly.forgetFused pair.2).2) ∨ Target127.late pair) ∧
-        (FinalAssembly.forgetFused pair.2).1.1.verified = true |
-      pairedFused (CarrierTail.carrierTail CarrierThin.keep127 adversary)] ≤ shared) :
-    Pr[fun result => Wins result.1.2.1 | WarmedGame.warmedRun adversary] ≤
+        (FinalAssembly.forgetFused pair.2).1.1.verified = true] ≤ shared) :
+    Pr{let result ← WarmedGame.warmedRun adversary}[Wins result.1.2.1] ≤
       ((q : ℝ≥0∞) / ((2 ^ 128 : Nat) : ℝ≥0∞) + (1 : ℝ≥0∞) / 2 ^ 126) +
         (shared + (1 / ((2 ^ 128 : Nat) : ℝ≥0∞) + 1 / ((2 ^ 165 : Nat) : ℝ≥0∞))) := by
   classical
-  rw [WarmedGame.warmedRun_eq, probEvent_map,
+  rw [WarmedGame.warmedRun_eq, prEvent_map,
     show (do let walk ← graphWalk; let result ← tail adversary walk; pure (walk, result)) =
       pairedRun adversary from rfl,
     pairedRun_eq_map_pairedFused adversary (CarrierTail.carrierTail CarrierThin.keep127 adversary) FinalAssembly.forgetFused (CarrierTail.forgetFused_carrierTail CarrierThin.keep127 adversary),
-    probEvent_map]
+    prEvent_map]
   have hgoodAnswer :
-      Pr[fun pair => GoodWalk pair.1 ∧
-          AnswerBad ((pair.1.1, (FinalAssembly.forgetFused pair.2).1), (FinalAssembly.forgetFused pair.2).2) ∧ ¬ Target127.late pair |
-        pairedFused (CarrierTail.carrierTail CarrierThin.keep127 adversary)] ≤
+      Pr{let pair ← pairedFused (CarrierTail.carrierTail CarrierThin.keep127 adversary)}[GoodWalk pair.1 ∧
+          AnswerBad ((pair.1.1, (FinalAssembly.forgetFused pair.2).1), (FinalAssembly.forgetFused pair.2).2) ∧ ¬ Target127.late pair] ≤
         (q : ℝ≥0∞) / ((2 ^ 128 : Nat) : ℝ≥0∞) + (1 : ℝ≥0∞) / 2 ^ 126 := by
     refine Averaging.probEvent_bind_pair_le graphWalk (CarrierTail.carrierTail CarrierThin.keep127 adversary)
       (fun walk result => GoodWalk walk ∧
         AnswerBad ((walk.1, (FinalAssembly.forgetFused result).1), (FinalAssembly.forgetFused result).2) ∧ ¬ Target127.late (walk, result)) _
       fun walk hwalk => ?_
     by_cases hgood : GoodWalk walk
-    · exact le_trans (probEvent_mono fun result _ hbad => hbad.2)
+    · exact le_trans (prEvent_mono fun result _ hbad => hbad.2)
         (BySourceTarget.answerBound q adversary hbudget walk hwalk hgood)
     · rw [show (fun result => GoodWalk walk ∧
         AnswerBad ((walk.1, (FinalAssembly.forgetFused result).1), (FinalAssembly.forgetFused result).2) ∧
           ¬ Target127.late (walk, result)) = fun _ => False from by funext _; simp [hgood]]
       simp
-  calc Pr[fun pair => Wins (FinalAssembly.forgetFused pair.2).1.1 | pairedFused (CarrierTail.carrierTail CarrierThin.keep127 adversary)]
-      ≤ Pr[fun pair => (GoodWalk pair.1 ∧
+  calc Pr{let pair ← pairedFused (CarrierTail.carrierTail CarrierThin.keep127 adversary)}[Wins (FinalAssembly.forgetFused pair.2).1.1]
+      ≤ Pr{let pair ← pairedFused (CarrierTail.carrierTail CarrierThin.keep127 adversary)}[(GoodWalk pair.1 ∧
             AnswerBad ((pair.1.1, (FinalAssembly.forgetFused pair.2).1), (FinalAssembly.forgetFused pair.2).2) ∧ ¬ Target127.late pair) ∨
           ((GoodWalk pair.1 ∧
             (InputBad ((pair.1.1, (FinalAssembly.forgetFused pair.2).1), (FinalAssembly.forgetFused pair.2).2) ∨ Target127.late pair) ∧
               (FinalAssembly.forgetFused pair.2).1.1.verified = true) ∨
-              ¬ GoodWalk pair.1) | pairedFused (CarrierTail.carrierTail CarrierThin.keep127 adversary)] := by
-        refine probEvent_mono fun pair hpair hwin => ?_
+              ¬ GoodWalk pair.1)] := by
+        refine prEvent_mono fun pair hpair hwin => ?_
         by_cases hgood : GoodWalk pair.1
         · obtain ⟨walk, hwalk, result, hresult, hpair⟩ : ∃ walk ∈ support graphWalk,
               ∃ result ∈ support (CarrierTail.carrierTail CarrierThin.keep127 adversary walk), (walk, result) = pair := by
@@ -76,22 +74,19 @@ theorem warmed_le (q : Nat) (adversary : Adversary) (hbudget : TailBudgetW adver
             · exact Or.inl ⟨hgood, hAnswerBad, hlate⟩
             · exact Or.inr (Or.inl ⟨hgood, Or.inl hInputBad, hwin.1⟩)
         · exact Or.inr (Or.inr hgood)
-    _ ≤ Pr[fun pair => GoodWalk pair.1 ∧
-            AnswerBad ((pair.1.1, (FinalAssembly.forgetFused pair.2).1), (FinalAssembly.forgetFused pair.2).2) ∧ ¬ Target127.late pair |
-            pairedFused (CarrierTail.carrierTail CarrierThin.keep127 adversary)] +
-          Pr[fun pair => (GoodWalk pair.1 ∧
+    _ ≤ Pr{let pair ← pairedFused (CarrierTail.carrierTail CarrierThin.keep127 adversary)}[GoodWalk pair.1 ∧
+            AnswerBad ((pair.1.1, (FinalAssembly.forgetFused pair.2).1), (FinalAssembly.forgetFused pair.2).2) ∧ ¬ Target127.late pair] +
+          Pr{let pair ← pairedFused (CarrierTail.carrierTail CarrierThin.keep127 adversary)}[(GoodWalk pair.1 ∧
             (InputBad ((pair.1.1, (FinalAssembly.forgetFused pair.2).1), (FinalAssembly.forgetFused pair.2).2) ∨ Target127.late pair) ∧
               (FinalAssembly.forgetFused pair.2).1.1.verified = true) ∨
-              ¬ GoodWalk pair.1 | pairedFused (CarrierTail.carrierTail CarrierThin.keep127 adversary)] := probEvent_or_le _ _ _
-    _ ≤ Pr[fun pair => GoodWalk pair.1 ∧
-            AnswerBad ((pair.1.1, (FinalAssembly.forgetFused pair.2).1), (FinalAssembly.forgetFused pair.2).2) ∧ ¬ Target127.late pair |
-            pairedFused (CarrierTail.carrierTail CarrierThin.keep127 adversary)] +
-          (Pr[fun pair => GoodWalk pair.1 ∧
+              ¬ GoodWalk pair.1] := prEvent_or_le _ _ _
+    _ ≤ Pr{let pair ← pairedFused (CarrierTail.carrierTail CarrierThin.keep127 adversary)}[GoodWalk pair.1 ∧
+            AnswerBad ((pair.1.1, (FinalAssembly.forgetFused pair.2).1), (FinalAssembly.forgetFused pair.2).2) ∧ ¬ Target127.late pair] +
+          (Pr{let pair ← pairedFused (CarrierTail.carrierTail CarrierThin.keep127 adversary)}[GoodWalk pair.1 ∧
               (InputBad ((pair.1.1, (FinalAssembly.forgetFused pair.2).1), (FinalAssembly.forgetFused pair.2).2) ∨ Target127.late pair) ∧
-              (FinalAssembly.forgetFused pair.2).1.1.verified = true |
-              pairedFused (CarrierTail.carrierTail CarrierThin.keep127 adversary)] +
-            Pr[fun pair => ¬ GoodWalk pair.1 | pairedFused (CarrierTail.carrierTail CarrierThin.keep127 adversary)]) :=
-        add_le_add le_rfl (probEvent_or_le _ _ _)
+              (FinalAssembly.forgetFused pair.2).1.1.verified = true] +
+            Pr{let pair ← pairedFused (CarrierTail.carrierTail CarrierThin.keep127 adversary)}[¬ GoodWalk pair.1]) :=
+        add_le_add le_rfl (prEvent_or_le _ _ _)
     _ ≤ ((q : ℝ≥0∞) / ((2 ^ 128 : Nat) : ℝ≥0∞) + (1 : ℝ≥0∞) / 2 ^ 126) +
           (shared +
             (1 / ((2 ^ 128 : Nat) : ℝ≥0∞) + 1 / ((2 ^ 165 : Nat) : ℝ≥0∞))) :=
@@ -103,13 +98,12 @@ theorem warmed_le (q : Nat) (adversary : Adversary) (hbudget : TailBudgetW adver
 `(q - 8) / 2 ^ 128` on accepted forgeries. -/
 theorem warmed_bound (q : Nat) (adversary : Adversary) (hbudget : TailBudgetW adversary q)
     (hq : 8 ≤ q)
-    (hshared : Pr[fun pair => GoodWalk pair.1 ∧
+    (hshared : Pr{let pair ← pairedFused (CarrierTail.carrierTail CarrierThin.keep127 adversary)}[GoodWalk pair.1 ∧
         (InputBad ((pair.1.1, (FinalAssembly.forgetFused pair.2).1),
           (FinalAssembly.forgetFused pair.2).2) ∨ Target127.late pair) ∧
-        (FinalAssembly.forgetFused pair.2).1.1.verified = true |
-      pairedFused (CarrierTail.carrierTail CarrierThin.keep127 adversary)] ≤
+        (FinalAssembly.forgetFused pair.2).1.1.verified = true] ≤
         ((q - 8 : Nat) : ℝ≥0∞) / ((2 ^ 128 : Nat) : ℝ≥0∞)) :
-    Pr[fun result => Wins result.1.2.1 | WarmedGame.warmedRun adversary] ≤
+    Pr{let result ← WarmedGame.warmedRun adversary}[Wins result.1.2.1] ≤
       (q : ℝ≥0∞) / ((2 ^ 127 : Nat) : ℝ≥0∞) := by
   refine le_trans (warmed_le q adversary hbudget _ hshared) ?_
   have hdefects := AnswerFired.defects_le

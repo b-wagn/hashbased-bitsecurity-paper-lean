@@ -66,14 +66,14 @@ theorem hasClassicalSecurityBound_iff (Z : Finset QueryKind) (hZ : QueryKind.has
         (notion (modeOf Z)).advantage scheme adversary := by
     intro adversary
     simp only [SecurityGame.advantage, SecurityNotion.advantage,
-      notion_experiment_eq Z hZ scheme adversary, probEvent_map]
+      notion_experiment_eq Z hZ scheme adversary, prEvent_map]
     rfl
   have hbound : ∀ adversary q,
       (SUFCMA.lossyGame (PK := PK) (SK := SK)).HasQueryBound scheme Z adversary q ↔
         (notion (modeOf Z)).HasQueryBound scheme adversary q := by
     intro adversary q
     simp only [SecurityGame.HasQueryBound, SecurityNotion.HasQueryBound,
-      notion_experiment_eq Z hZ scheme adversary, probEvent_eq_one_iff, probFailure_eq_zero,
+      notion_experiment_eq Z hZ scheme adversary, probEvent_eq_one_iff, OracleComp.prFail_eq_zero,
       true_and, support_map, Set.mem_image, forall_exists_index, and_imp,
       forall_apply_eq_imp_iff₂]
   constructor
@@ -95,14 +95,14 @@ theorem hasClassicalSecurityBits_iff (Z : Finset QueryKind) (hZ : QueryKind.hash
         (notion (modeOf Z)).advantage scheme adversary := by
     intro adversary
     simp only [SecurityGame.advantage, SecurityNotion.advantage,
-      notion_experiment_eq Z hZ scheme adversary, probEvent_map]
+      notion_experiment_eq Z hZ scheme adversary, prEvent_map]
     rfl
   have hbound : ∀ adversary q,
       (SUFCMA.lossyGame (PK := PK) (SK := SK)).HasQueryBound scheme Z adversary q ↔
         (notion (modeOf Z)).HasQueryBound scheme adversary q := by
     intro adversary q
     simp only [SecurityGame.HasQueryBound, SecurityNotion.HasQueryBound,
-      notion_experiment_eq Z hZ scheme adversary, probEvent_eq_one_iff, probFailure_eq_zero,
+      notion_experiment_eq Z hZ scheme adversary, probEvent_eq_one_iff, OracleComp.prFail_eq_zero,
       true_and, support_map, Set.mem_image, forall_exists_index, and_imp,
       forall_apply_eq_imp_iff₂]
   constructor
@@ -154,14 +154,14 @@ theorem eufHasClassicalSecurityBound_iff (Z : Finset QueryKind) (hZ : QueryKind.
         (EUFCMA.notion (modeOf Z)).advantage scheme adversary := by
     intro adversary
     simp only [SecurityGame.advantage, SecurityNotion.advantage,
-      eufNotion_experiment_eq Z hZ scheme adversary, probEvent_map]
+      eufNotion_experiment_eq Z hZ scheme adversary, prEvent_map]
     rfl
   have hbound : ∀ adversary q,
       (EUFCMA.lossyGame (PK := PK) (SK := SK)).HasQueryBound scheme Z adversary q ↔
         (EUFCMA.notion (modeOf Z)).HasQueryBound scheme adversary q := by
     intro adversary q
     simp only [SecurityGame.HasQueryBound, SecurityNotion.HasQueryBound,
-      eufNotion_experiment_eq Z hZ scheme adversary, probEvent_eq_one_iff, probFailure_eq_zero,
+      eufNotion_experiment_eq Z hZ scheme adversary, probEvent_eq_one_iff, OracleComp.prFail_eq_zero,
       true_and, support_map, Set.mem_image, forall_exists_index, and_imp,
       forall_apply_eq_imp_iff₂]
   constructor
@@ -183,14 +183,14 @@ theorem eufHasClassicalSecurityBits_iff (Z : Finset QueryKind) (hZ : QueryKind.h
         (EUFCMA.notion (modeOf Z)).advantage scheme adversary := by
     intro adversary
     simp only [SecurityGame.advantage, SecurityNotion.advantage,
-      eufNotion_experiment_eq Z hZ scheme adversary, probEvent_map]
+      eufNotion_experiment_eq Z hZ scheme adversary, prEvent_map]
     rfl
   have hbound : ∀ adversary q,
       (EUFCMA.lossyGame (PK := PK) (SK := SK)).HasQueryBound scheme Z adversary q ↔
         (EUFCMA.notion (modeOf Z)).HasQueryBound scheme adversary q := by
     intro adversary q
     simp only [SecurityGame.HasQueryBound, SecurityNotion.HasQueryBound,
-      eufNotion_experiment_eq Z hZ scheme adversary, probEvent_eq_one_iff, probFailure_eq_zero,
+      eufNotion_experiment_eq Z hZ scheme adversary, probEvent_eq_one_iff, OracleComp.prFail_eq_zero,
       true_and, support_map, Set.mem_image, forall_exists_index, and_imp,
       forall_apply_eq_imp_iff₂]
   constructor

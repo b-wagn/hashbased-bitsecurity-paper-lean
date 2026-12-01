@@ -56,13 +56,13 @@ theorem observedRisk_sign (state : EncodingMonitor.State) (leafIndex : LeafIndex
   · simp [CappedEncodingMonitor.State.applyObserved, signDigestRisk, observedRisk, hvalid]
 
 theorem expected_queryDigestRisk_le (state : EncodingMonitor.State) (leafIndex : LeafIndex) :
-    (∑' digest, Pr[= digest | $ᵗ Digest] * queryDigestRisk state leafIndex digest) ≤
+    (∑' digest, Pr{let x ← $ᵗ Digest}[x = digest] * queryDigestRisk state leafIndex digest) ≤
       CappedEncodingMonitor.State.pendingRisk state + (Fintype.card Digest : ℝ≥0∞)⁻¹ := by
   classical
   cases hsigned : state.signed leafIndex with
   | some target =>
       calc
-        _ ≤ ∑' digest, Pr[= digest | $ᵗ Digest] *
+        _ ≤ ∑' digest, Pr{let x ← $ᵗ Digest}[x = digest] *
             (CappedEncodingMonitor.State.pendingRisk state + if digest = target then 1 else 0) := by
           apply ENNReal.tsum_le_tsum
           intro digest
@@ -71,12 +71,12 @@ theorem expected_queryDigestRisk_le (state : EncodingMonitor.State) (leafIndex :
         _ = _ := by
           simp_rw [mul_add]
           rw [ENNReal.tsum_add, ENNReal.tsum_mul_right,
-            tsum_probOutput_eq_one' (probFailure_of_liftM_PMF _), one_mul]
+            OracleComp.tsum_prEvent_eq_one (probFailure_of_liftM_PMF _), one_mul]
           congr 1
           simp only [mul_ite, mul_one, mul_zero, tsum_ite_eq, probOutput_uniformSample]
   | none =>
       calc
-        _ ≤ ∑' digest, Pr[= digest | $ᵗ Digest] *
+        _ ≤ ∑' digest, Pr{let x ← $ᵗ Digest}[x = digest] *
             (CappedEncodingMonitor.State.pendingRisk state + if Code.ValidDigest digest then
               (Code.validDigests.card : ℝ≥0∞)⁻¹ else 0) := by
           apply ENNReal.tsum_le_tsum
@@ -89,24 +89,24 @@ theorem expected_queryDigestRisk_le (state : EncodingMonitor.State) (leafIndex :
         _ = _ := by
           simp_rw [mul_add]
           rw [ENNReal.tsum_add, ENNReal.tsum_mul_right,
-            tsum_probOutput_eq_one' (probFailure_of_liftM_PMF _), one_mul, tsum_fintype,
+            OracleComp.tsum_prEvent_eq_one (probFailure_of_liftM_PMF _), one_mul, tsum_fintype,
             CappedEncodingMonitor.uniformDigest_valid_bonus_sum_eq]
 
 theorem expected_signDigestRisk_le (state : EncodingMonitor.State) (leafIndex : LeafIndex) :
-    (∑' digest, Pr[= digest | $ᵗ Digest] * signDigestRisk state leafIndex digest) ≤
+    (∑' digest, Pr{let x ← $ᵗ Digest}[x = digest] * signDigestRisk state leafIndex digest) ≤
       CappedEncodingMonitor.State.pendingRisk state := by
   classical
   cases hsigned : state.signed leafIndex with
   | some target =>
       calc
-        _ ≤ ∑' digest, Pr[= digest | $ᵗ Digest] * CappedEncodingMonitor.State.pendingRisk state := by
+        _ ≤ ∑' digest, Pr{let x ← $ᵗ Digest}[x = digest] * CappedEncodingMonitor.State.pendingRisk state := by
           apply ENNReal.tsum_le_tsum
           intro digest
           apply mul_le_mul' le_rfl
           by_cases hvalid : Code.ValidDigest digest <;>
             simp [signDigestRisk, hsigned, hvalid]
         _ = _ := by
-          rw [ENNReal.tsum_mul_right, tsum_probOutput_eq_one' (probFailure_of_liftM_PMF _), one_mul]
+          rw [ENNReal.tsum_mul_right, OracleComp.tsum_prEvent_eq_one (probFailure_of_liftM_PMF _), one_mul]
   | none =>
       let remaining := CappedEncodingMonitor.State.pendingRisk (state.install leafIndex 0)
       let removed := ((state.pending leafIndex).card : ℝ≥0∞) *
@@ -117,7 +117,7 @@ theorem expected_signDigestRisk_le (state : EncodingMonitor.State) (leafIndex : 
         unfold remaining CappedEncodingMonitor.State.pendingRisk
         rw [EncodingMonitor.State.pendingCount_install_eq state leafIndex digest 0]
       calc
-        _ ≤ ∑' digest, Pr[= digest | $ᵗ Digest] *
+        _ ≤ ∑' digest, Pr{let x ← $ᵗ Digest}[x = digest] *
             (remaining + if Code.ValidDigest digest then
               if digest ∈ state.pending leafIndex then 1 else 0 else removed) := by
           apply ENNReal.tsum_le_tsum
@@ -128,12 +128,12 @@ theorem expected_signDigestRisk_le (state : EncodingMonitor.State) (leafIndex : 
               simp [signDigestRisk, hsigned, hvalid, hmem, hremaining]
           · simp only [signDigestRisk, if_neg hvalid]
             exact hrisk.ge
-        _ = remaining + ∑' digest, Pr[= digest | $ᵗ Digest] *
+        _ = remaining + ∑' digest, Pr{let x ← $ᵗ Digest}[x = digest] *
             (if Code.ValidDigest digest then
               if digest ∈ state.pending leafIndex then 1 else 0 else removed) := by
           simp_rw [mul_add]
           rw [ENNReal.tsum_add, ENNReal.tsum_mul_right,
-            tsum_probOutput_eq_one' (probFailure_of_liftM_PMF _), one_mul]
+            OracleComp.tsum_prEvent_eq_one (probFailure_of_liftM_PMF _), one_mul]
         _ ≤ remaining + removed := by
           apply add_le_add le_rfl
           rw [tsum_fintype]
@@ -141,7 +141,7 @@ theorem expected_signDigestRisk_le (state : EncodingMonitor.State) (leafIndex : 
         _ = _ := hrisk
 
 theorem expected_observedRisk_query_le (state : EncodingMonitor.State) (leafIndex : LeafIndex) :
-    (∑' output, Pr[= output | $ᵗ Digest] *
+    (∑' output, Pr{let x ← $ᵗ Digest}[x = output] *
       observedRisk (CappedEncodingMonitor.State.applyObserved state (.query leafIndex output))) ≤
       CappedEncodingMonitor.State.pendingRisk state + ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹ := by
   simp_rw [observedRisk_query]
@@ -149,7 +149,7 @@ theorem expected_observedRisk_query_le (state : EncodingMonitor.State) (leafInde
   simpa only [hcard] using expected_queryDigestRisk_le state leafIndex
 
 theorem expected_observedRisk_sign_le (state : EncodingMonitor.State) (leafIndex : LeafIndex) :
-    (∑' output, Pr[= output | $ᵗ Digest] *
+    (∑' output, Pr{let x ← $ᵗ Digest}[x = output] *
       observedRisk (CappedEncodingMonitor.State.applyObserved state (.sign leafIndex output))) ≤ CappedEncodingMonitor.State.pendingRisk state := by
   simp_rw [observedRisk_sign]
   exact expected_signDigestRisk_le state leafIndex

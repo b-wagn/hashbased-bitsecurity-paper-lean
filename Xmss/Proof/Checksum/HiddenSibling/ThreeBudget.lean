@@ -22,29 +22,24 @@ noncomputable def hashFree (adversary : Adversary) : Adversary :=
 
 theorem probEvent_game_phases (adversary : Adversary)
     (event : GameOutcome × QueryCache HashSpec → Prop) :
-    Pr[event | detailedGameWithCache precomputedScheme adversary] =
-      ∑' keyResult, Pr[= keyResult | (simulateQ romImpl precomputedScheme.keygen).run ∅] *
-        ∑' prefixResult, Pr[= prefixResult |
-            realRun keyResult.1.2 (adversary.main keyResult.1.1) keyResult.2] *
-          Pr[event | (simulateQ romImpl (Deciding.verificationPhase keyResult.1.1 keyResult.1.2
-            prefixResult.1)).run prefixResult.2] := by
+    Pr{let x ← detailedGameWithCache precomputedScheme adversary}[event x] =
+      ∑' keyResult, Pr{let x ← (simulateQ romImpl precomputedScheme.keygen).run ∅}[x = keyResult] *
+        ∑' prefixResult, Pr{let x ← realRun keyResult.1.2 (adversary.main keyResult.1.1) keyResult.2}[x = prefixResult] *
+          Pr{let x ← ((simulateQ romImpl (Deciding.verificationPhase keyResult.1.1 keyResult.1.2
+            prefixResult.1)).run prefixResult.2)}[event x] := by
   unfold detailedGameWithCache detailedGameCore
   simp only [Deciding.detailedGameAfterKeygen_eq_phases]
-  rw [simulateQ_bind, StateT.run_bind, probEvent_bind_eq_tsum]
+  rw [simulateQ_bind, StateT.run_bind, OracleComp.prEvent_bind_eq_tsum]
   refine tsum_congr fun keyResult => congrArg _ ?_
-  rw [simulateQ_bind, StateT.run_bind, probEvent_bind_eq_tsum]
+  rw [simulateQ_bind, StateT.run_bind, OracleComp.prEvent_bind_eq_tsum]
   rfl
 
 /-- When a request can only come first, the winning executions with a request are those of the
 hash-free adversary. -/
 theorem signed_won_eq_hashFree (adversary : Adversary)
     (hweighted : ∀ publicKey, IsWeightedBound 3 (adversary.main publicKey) 3) :
-    Pr[fun execution : GameOutcome × QueryCache HashSpec =>
-        execution.1.won = true ∧ execution.1.signingLog ≠ [] |
-      detailedGameWithCache precomputedScheme adversary] =
-      Pr[fun execution : GameOutcome × QueryCache HashSpec =>
-          execution.1.won = true ∧ execution.1.signingLog ≠ [] |
-        detailedGameWithCache precomputedScheme (hashFree adversary)] := by
+    Pr{let execution ← detailedGameWithCache precomputedScheme adversary}[execution.1.won = true ∧ execution.1.signingLog ≠ []] =
+      Pr{let execution ← detailedGameWithCache precomputedScheme (hashFree adversary)}[execution.1.won = true ∧ execution.1.signingLog ≠ []] := by
   rw [probEvent_game_phases, probEvent_game_phases]
   refine tsum_congr fun keyResult => congrArg _ (tsum_congr fun prefixResult => ?_)
   by_cases hsigned : prefixResult.1.2 ≠ []
@@ -53,17 +48,14 @@ theorem signed_won_eq_hashFree (adversary : Adversary)
       (hweighted keyResult.1.1) le_rfl keyResult.2 (· = prefixResult)
     rw [← probEvent_eq_eq_probOutput, ← probEvent_eq_eq_probOutput]
     calc
-      _ = Pr[fun result => result = prefixResult ∧ result.1.2 ≠ [] |
-            realRun keyResult.1.2 (adversary.main keyResult.1.1) keyResult.2] :=
+      _ = Pr{let result ← realRun keyResult.1.2 (adversary.main keyResult.1.1) keyResult.2}[result = prefixResult ∧ result.1.2 ≠ []] :=
         probEvent_congr' (fun result _ => ⟨fun heq => ⟨heq, heq ▸ hsigned⟩, fun h => h.1⟩) rfl
       _ = _ := h
       _ = _ := probEvent_congr' (fun result _ => ⟨fun h => h.1, fun heq => ⟨heq, heq ▸ hsigned⟩⟩)
         rfl
   · have hzero : ∀ secretKey publicKey,
-        Pr[fun execution : GameOutcome × QueryCache HashSpec =>
-            execution.1.won = true ∧ execution.1.signingLog ≠ [] |
-          (simulateQ romImpl (Deciding.verificationPhase publicKey secretKey prefixResult.1)).run
-            prefixResult.2] = 0 := fun secretKey publicKey =>
+        Pr{let execution ← ((simulateQ romImpl (Deciding.verificationPhase publicKey secretKey prefixResult.1)).run
+            prefixResult.2)}[execution.1.won = true ∧ execution.1.signingLog ≠ []] = 0 := fun secretKey publicKey =>
       probEvent_eq_zero fun execution hexecution hevent => hsigned (by
         rw [← (Deciding.verificationPhase_support _ _ _ _ _ hexecution).2.2.2.1]
         exact hevent.2)

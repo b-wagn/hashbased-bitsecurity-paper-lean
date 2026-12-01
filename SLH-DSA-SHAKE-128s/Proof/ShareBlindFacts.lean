@@ -160,10 +160,8 @@ theorem filing_mono (setup : Setup) (queried : ShareSpec.Domain) (state : St × 
 /-- **The flag has the same law in the blind game and its filing form.** -/
 theorem probEvent_filing_eq (setup : Setup) {α : Type} (computation : OracleComp ShareSpec α)
     (start : St) :
-    Pr[fun z : α × St × Bool => z.2.2 = true |
-        (simulateQ (filing setup) computation).run (start, false)] =
-      Pr[fun z : α × St × Bool => z.2.2 = true |
-        (simulateQ (handler false setup) computation).run (start, false)] :=
+    Pr{let z ← (simulateQ (filing setup) computation).run (start, false)}[z.2.2 = true] =
+      Pr{let z ← (simulateQ (handler false setup) computation).run (start, false)}[z.2.2 = true] :=
   OracleComp.ProgramLogic.Relational.probEvent_output_bad_eq' _ _
     (fun queried state answer next => by rw [filing_run_false])
     (fun queried state hbad z hz => filing_mono setup queried state hbad z hz)

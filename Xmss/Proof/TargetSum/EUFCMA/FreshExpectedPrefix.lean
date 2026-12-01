@@ -20,7 +20,7 @@ open Hashing Wots Merkle Verify Keygen Signing CappedExecution Deciding
 theorem sourcePrefix_freshAccepted_probability_le_expected (adversary : Adversary)
     (key : CappedExecution.ProgrammedGlobalChainKeygenView)
     (hkey : key ∈ support CappedExecution.trajectoryProgrammedGlobalChainKeygen) :
-    Pr[SourcePrefixFreshAccepted key | Deciding.sourcePrefixExecution adversary key] ≤
+    Pr{let x ← Deciding.sourcePrefixExecution adversary key}[(SourcePrefixFreshAccepted key) x] ≤
       TargetSum.acceptanceProbability * expectedSimulatedQueryCount
         (cappedUnloggedMappedAdversaryImpl key.publicKey (Keygen.materializePrecomputation key.cache key.secretKey))
         (Direct.IsDirectEncodingQuery key.secretKey.parameter) (adversary.main key.publicKey) key.cache := by
@@ -34,7 +34,7 @@ theorem sourcePrefix_freshAccepted_probability_le_expected (adversary : Adversar
   rw [expected_directEncoding_forget_trace, Keygen.materializePrecomputation_parameter] at hbound
   rw [← CappedExecution.cappedBothTracedMappedAdversaryImpl_actionProjection key.publicKey
     (Keygen.materializePrecomputation key.cache key.secretKey)
-    (adversary.main key.publicKey) ((key.cache, []), []) [], probEvent_map] at hbound
+    (adversary.main key.publicKey) ((key.cache, []), []) [], prEvent_map] at hbound
   apply le_trans _ hbound
   apply probEvent_mono''
   rintro result ⟨hfresh, encoding, hdecode⟩
@@ -42,39 +42,39 @@ theorem sourcePrefix_freshAccepted_probability_le_expected (adversary : Adversar
     (result.2.1.1.1, result.2.2) result.1 encoding hfresh hdecode
 
 theorem sourcePrefixProgram_freshAccepted_probability_le_expected (adversary : Adversary) :
-    Pr[fun result => SourcePrefixFreshAccepted result.1 result.2 | Deciding.sourcePrefixProgram adversary] ≤
+    Pr{let result ← Deciding.sourcePrefixProgram adversary}[SourcePrefixFreshAccepted result.1 result.2] ≤
       TargetSum.acceptanceProbability * Direct.expectedDirectEncodingQueries adversary := by
   let credit := fun keyResult : (PublicKey × Generic.SecretKey) × QueryCache HashSpec =>
     expectedSimulatedQueryCount (cappedUnloggedMappedAdversaryImpl keyResult.1.1 keyResult.1.2)
       (Direct.IsDirectEncodingQuery keyResult.1.2.parameter) (adversary.main keyResult.1.1) keyResult.2
-  have hmean : (∑' key, Pr[= key | CappedExecution.trajectoryProgrammedGlobalChainKeygen] *
+  have hmean : (∑' key, Pr{let x ← CappedExecution.trajectoryProgrammedGlobalChainKeygen}[x = key] *
       credit (Keygen.materializeCachedKeyResult key.keyResult)) = Direct.expectedDirectEncodingQueries adversary := by
     calc
-      _ = ∑' keyResult, Pr[= keyResult | (fun key : CappedExecution.ProgrammedGlobalChainKeygenView =>
-          Keygen.materializeCachedKeyResult key.keyResult) <$> CappedExecution.trajectoryProgrammedGlobalChainKeygen] * credit keyResult := by
-        rw [tsum_probOutput_map_mul]
+      _ = ∑' keyResult, Pr{let x ← ((fun key : CappedExecution.ProgrammedGlobalChainKeygenView =>
+          Keygen.materializeCachedKeyResult key.keyResult) <$> CappedExecution.trajectoryProgrammedGlobalChainKeygen)}[x = keyResult] * credit keyResult := by
+        rw [OracleComp.tsum_prEvent_map_mul]
       _ = _ := by
         unfold Direct.expectedDirectEncodingQueries
         apply tsum_congr
         intro keyResult
         rw [probOutput_congr rfl CappedExecution.evalDist_materializedTrajectoryGlobalChainKeygen_eq_cappedKeygen]
   unfold Deciding.sourcePrefixProgram
-  rw [probEvent_bind_eq_tsum, ← hmean, ← ENNReal.tsum_mul_left]
+  rw [OracleComp.prEvent_bind_eq_tsum, ← hmean, ← ENNReal.tsum_mul_left]
   apply ENNReal.tsum_le_tsum
   intro key
   by_cases hkey : key ∈ support CappedExecution.trajectoryProgrammedGlobalChainKeygen
-  · simp only [bind_pure_comp, probEvent_map, Function.comp_def]
+  · simp only [bind_pure_comp, prEvent_map, Function.comp_def]
     simpa only [credit, Keygen.materializeCachedKeyResult_publicKey,
       Keygen.materializeCachedKeyResult_secretKey, Keygen.materializeCachedKeyResult_cache,
       CappedExecution.ProgrammedGlobalChainKeygenView.keyResult, Keygen.materializePrecomputation_parameter,
       mul_comm, mul_left_comm, mul_assoc] using mul_le_mul'
-      (le_refl (Pr[= key | CappedExecution.trajectoryProgrammedGlobalChainKeygen]))
+      (le_refl (Pr{let x ← CappedExecution.trajectoryProgrammedGlobalChainKeygen}[x = key]))
       (sourcePrefix_freshAccepted_probability_le_expected adversary key hkey)
-  · rw [probOutput_eq_zero_of_not_mem_support hkey, zero_mul, zero_mul, mul_zero]
+  · rw [(prEvent_eq_zero_of_not_mem_support _) hkey, zero_mul, zero_mul, mul_zero]
 
 theorem freshPrefixFirstLane_probability_le_expected (adversary : Adversary) (D : ℕ)
     (hD : Direct.IsDirectQueryBound adversary D) :
-    Pr[fun result => FreshPrefixFirstLaneEvent result.1 result.2 | Deciding.sourcePrefixProgram adversary] ≤
+    Pr{let result ← Deciding.sourcePrefixProgram adversary}[FreshPrefixFirstLaneEvent result.1 result.2] ≤
       (D : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞) +
         (TargetSum.acceptanceProbability * Direct.expectedDirectEncodingQueries adversary) /
           ((2 ^ digestBits : ℕ) : ℝ≥0∞) := by

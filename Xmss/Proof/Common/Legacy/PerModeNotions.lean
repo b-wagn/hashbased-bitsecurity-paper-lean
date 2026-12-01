@@ -32,7 +32,7 @@ variable {Scheme : Type} (notion : SecurityNotion Scheme) (scheme : Scheme)
 
 /-- The probability that the adversary wins. -/
 noncomputable def advantage (adversary : notion.Adversary) : ℝ≥0∞ :=
-  Pr[fun result => result.1 = true | notion.experiment scheme adversary]
+  Pr{let result ← notion.experiment scheme adversary}[result.1 = true]
 
 /-- Every execution of the experiment charges at most `q` queries. -/
 def HasQueryBound (adversary : notion.Adversary) (q : ℕ) : Prop :=

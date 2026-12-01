@@ -95,7 +95,7 @@ theorem forgeAdvantage_prune_eq (adversary : AdversaryBridge.StatementAdversary)
     forgeAdvantage Seeded.scheme (AdversaryBridge.embed adversary) =
       forgeAdvantage Seeded.scheme (pruneAdversary q (AdversaryBridge.embed adversary)) := by
   unfold forgeAdvantage
-  refine congrArg (fun computation => Pr[= true | computation]) ?_
+  refine congrArg (fun computation => Pr{let x ← computation}[x = true]) ?_
   unfold gameCore
   simp only [simulateQ_bind, StateT.run'_bind']
   refine bind_congr_of_forall_mem_support _ fun keys hkeys => ?_

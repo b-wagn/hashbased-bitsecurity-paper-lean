@@ -83,7 +83,7 @@ theorem signer_advantage_127_of_small_encoding_credit
       (q : ℝ≥0∞) / ((2 ^ 127 : Nat) : ℝ≥0∞) := by
   by_cases hlarge : 2 ^ 127 ≤ q
   · calc
-      _ ≤ 1 := probEvent_le_one
+      _ ≤ 1 := (prEvent_le_one _)
       _ = ((2 ^ 127 : Nat) : ℝ≥0∞) / ((2 ^ 127 : Nat) : ℝ≥0∞) :=
         (ENNReal.div_self (by norm_num) (ENNReal.natCast_ne_top _)).symm
       _ ≤ _ := ENNReal.div_le_div (by exact_mod_cast hlarge) le_rfl

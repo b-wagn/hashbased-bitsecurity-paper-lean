@@ -14,7 +14,7 @@ theorem exists_seed_not_hit (inputs : List HashInput) (hsize : inputs.length < 2
   classical
   by_contra h
   have hall : ∀ seed, SeedHitLog inputs seed := by simpa using h
-  have hone : Pr[SeedHitLog inputs | sampleMasterSeed] = 1 := by
+  have hone : Pr{let x ← sampleMasterSeed}[(SeedHitLog inputs) x] = 1 := by
     simp [hall]
   have hlt : (inputs.length : ℝ≥0∞) / ((2 ^ 256 : Nat) : ℝ≥0∞) < 1 :=
     ENNReal.div_lt_of_lt_mul (by rw [one_mul]; exact_mod_cast hsize)

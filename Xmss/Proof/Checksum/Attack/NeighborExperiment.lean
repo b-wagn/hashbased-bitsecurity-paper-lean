@@ -103,13 +103,12 @@ theorem predecessorVerificationExperiment_probability
     (cache : QueryCache HashSpec) (hle : keyResult.2 ≤ cache)
     (hdecode : CacheView.decodedEncoding cache keyResult.1.2.parameter leafIndex (message, randomness) =
         some (transferEncoding encoding transfer)) :
-    Pr[= true | predecessorVerificationExperiment keyResult.1.1 leafIndex message original encoding
-      randomness transfer cache] =
-      Pr[fun result => result.2.1 ≠ none |
-        randomDigestPreimage (CacheView.chainInput keyResult.1.2.parameter leafIndex transfer.1.1
-          (predecessorStep encoding transfer.1)) (original.chainValue transfer.1.1) cache] := by
+    Pr{let x ← (predecessorVerificationExperiment keyResult.1.1 leafIndex message original encoding
+      randomness transfer cache)}[x = true] =
+      Pr{let result ← (randomDigestPreimage (CacheView.chainInput keyResult.1.2.parameter leafIndex transfer.1.1
+          (predecessorStep encoding transfer.1)) (original.chainValue transfer.1.1) cache)}[result.2.1 ≠ none] := by
   unfold predecessorVerificationExperiment
-  rw [Deciding.keygen_publicKey_parameter_eq keyResult hkey, probOutput_bind_eq_tsum, probEvent_eq_tsum_ite]
+  rw [Deciding.keygen_publicKey_parameter_eq keyResult hkey, OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_eq_tsum_ite]
   apply tsum_congr
   rintro ⟨block, answer, finalCache⟩
   by_cases hmem : (block, (answer, finalCache)) ∈ support
@@ -118,7 +117,7 @@ theorem predecessorVerificationExperiment_probability
   · rw [checkNeighborPreimage_run keyResult hkey leafIndex original encoding hreplay message randomness
       transfer cache hle hdecode block answer finalCache (randomDigestPreimage_support _ _ _ _ _ _ hmem)]
     cases answer <;> simp
-  · rw [probOutput_eq_zero_of_not_mem_support hmem]
+  · rw [(prEvent_eq_zero_of_not_mem_support _) hmem]
     simp
 
 noncomputable def selectedNeighborTransfer (encoding : Encoding) (digest : Digest)
@@ -158,8 +157,8 @@ theorem neighborVerificationContinuation_lower
     (message : Message) (position : ℕ) (output : Digest) (searchCache : QueryCache HashSpec)
     (hsearch : (some (position, output), searchCache) ∈ support ((simulateQ randomOracle
       (findEncodingNeighbor keyResult.1.2.parameter request.epoch message encoding)).run signCache)) :
-    2 / 5 ≤ Pr[= true | neighborVerificationContinuation keyResult.1.1 request.epoch message
-      original encoding (some (position, output)) searchCache] := by
+    2 / 5 ≤ Pr{let x ← (neighborVerificationContinuation keyResult.1.1 request.epoch message
+      original encoding (some (position, output)) searchCache)}[x = true] := by
   classical
   obtain ⟨_, _, hneighbor, hcached⟩ := Attack.findHash_success_cached _ _ _ _ _ _ _ _ hsearch
   change output ∈ neighborDigests encoding at hneighbor
@@ -193,19 +192,19 @@ theorem neighborVerificationExperiment_lower
     (hreplay : original = CacheReplay.signWithEncoding keyResult.2 keyResult.1.2
       request.epoch original.randomness encoding)
     (message : Message) (hne : message ≠ request.message) :
-    (5 / 6 : ℝ≥0∞) * (2 / 5) ≤ Pr[= true | neighborVerificationExperiment keyResult.1.1 request.epoch message
-      original encoding signCache] := by
+    (5 / 6 : ℝ≥0∞) * (2 / 5) ≤ Pr{let x ← (neighborVerificationExperiment keyResult.1.1 request.epoch message
+      original encoding signCache)}[x = true] := by
   classical
   let search := (simulateQ randomOracle
     (findEncodingNeighbor keyResult.1.2.parameter request.epoch message encoding)).run signCache
   calc
-    _ ≤ Pr[fun result => result.1 ≠ none | search] * (2 / 5) :=
+    _ ≤ Pr{let result ← search}[result.1 ≠ none] * (2 / 5) :=
       mul_le_mul_left (le_of_lt (findEncodingNeighbor_success_after_signing keyResult hkey request
         (some original) signCache hsign message hne encoding hvalid hgood)) _
     _ ≤ _ := by
-      rw [probEvent_eq_tsum_ite, ← ENNReal.tsum_mul_right]
+      rw [OracleComp.prEvent_eq_tsum_ite, ← ENNReal.tsum_mul_right]
       unfold neighborVerificationExperiment
-      rw [Deciding.keygen_publicKey_parameter_eq keyResult hkey, probOutput_bind_eq_tsum]
+      rw [Deciding.keygen_publicKey_parameter_eq keyResult hkey, OracleComp.prEvent_bind_eq_tsum]
       apply ENNReal.tsum_le_tsum
       rintro ⟨answer, searchCache⟩
       by_cases hmem : (answer, searchCache) ∈ support search
@@ -216,8 +215,8 @@ theorem neighborVerificationExperiment_lower
             simp only [ne_eq, Option.some_ne_none, not_false_eq_true, if_true]
             exact mul_le_mul_right (neighborVerificationContinuation_lower keyResult hkey request original
               signCache hsign encoding hvalid hreplay message position output searchCache hmem) _
-      · have hzero := probOutput_eq_zero_of_not_mem_support hmem
-        change _ ≤ Pr[= (answer, searchCache) | search] * _
+      · have hzero := (prEvent_eq_zero_of_not_mem_support _) hmem
+        change _ ≤ Pr{let x ← search}[x = (answer, searchCache)] * _
         rw [hzero]
         simp
 
@@ -239,18 +238,18 @@ theorem signedNeighborExperiment_lower
     (hkey : keyResult ∈ support ((simulateQ romImpl precomputedScheme.keygen).run ∅))
     (request : SignRequest) (message : Message) (hne : message ≠ request.message) :
     (127 / 128 : ℝ≥0∞) * ((5 / 6) * (2 / 5)) ≤
-      Pr[= true | signedNeighborExperiment keyResult request message] := by
+      Pr{let x ← signedNeighborExperiment keyResult request message}[x = true] := by
   classical
   let lower : ℝ≥0∞ := (5 / 6) * (2 / 5)
   let signing := (simulateQ romImpl
     (Signing.precomputedCappedSign keyResult.1.2 request.epoch request.message)).run keyResult.2
   calc
-    _ ≤ Pr[GoodSigningResult keyResult.1.2.parameter request | signing] * lower :=
+    _ ≤ Pr{let x ← signing}[(GoodSigningResult keyResult.1.2.parameter request) x] * lower :=
       mul_le_mul' (goodSigningResult_lower keyResult hkey request) le_rfl
     _ ≤ _ := by
-      rw [probEvent_eq_tsum_ite, ← ENNReal.tsum_mul_right]
+      rw [OracleComp.prEvent_eq_tsum_ite, ← ENNReal.tsum_mul_right]
       unfold signedNeighborExperiment
-      rw [probOutput_bind_eq_tsum]
+      rw [OracleComp.prEvent_bind_eq_tsum]
       apply ENNReal.tsum_le_tsum
       rintro ⟨answer, signCache⟩
       by_cases hmem : (answer, signCache) ∈ support signing
@@ -267,9 +266,9 @@ theorem signedNeighborExperiment_lower
               exact mul_le_mul_right (neighborVerificationExperiment_lower keyResult hkey request original
                 signCache hmem encoding (CacheView.decodedEncoding_valid hdecode) hg hreplay message hne) _
         · simp only [if_neg hgood, zero_mul, zero_le]
-      · have hzero := probOutput_eq_zero_of_not_mem_support hmem
-        change (if _ then Pr[= (answer, signCache) | signing] else 0) * _ ≤
-          Pr[= (answer, signCache) | signing] * _
+      · have hzero := (prEvent_eq_zero_of_not_mem_support _) hmem
+        change (if _ then Pr{let x ← signing}[x = (answer, signCache)] else 0) * _ ≤
+          Pr{let x ← signing}[x = (answer, signCache)] * _
         rw [hzero]
         simp
 

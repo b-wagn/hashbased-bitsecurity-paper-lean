@@ -33,8 +33,8 @@ theorem evalDist_independent_uniform_pair
       let right ← $ᵗ β
       pure (left, right)) = Prod.mk <$> ($ᵗ α) <*> ($ᵗ β) by
     simp [monad_norm]]
-  change Pr[= target | Prod.mk <$> ($ᵗ α) <*> ($ᵗ β)] =
-    Pr[= target | $ᵗ (α × β)]
+  change Pr{let x ← Prod.mk <$> ($ᵗ α) <*> ($ᵗ β)}[x = target] =
+    Pr{let x ← $ᵗ (α × β)}[x = target]
   rw [probOutput_seq_map_prod_mk_eq_mul, probOutput_uniformSample,
     probOutput_uniformSample, probOutput_uniformSample, Fintype.card_prod,
     Nat.cast_mul,

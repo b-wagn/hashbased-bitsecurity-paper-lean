@@ -51,8 +51,8 @@ theorem freshMessage_strong_le_standard :
       (EUFCMA.notion ⟨false, false, false, true⟩).advantage Generic.xmss freshSufCmaAdversary := by
   unfold SecurityNotion.advantage
   rw [EUFCMA.experiment_eq_map_recordedExperiment,
-    EUFCMA.strong_experiment_eq_map_recordedExperiment, probEvent_map, probEvent_map]
-  apply probEvent_mono
+    EUFCMA.strong_experiment_eq_map_recordedExperiment, prEvent_map, prEvent_map]
+  apply prEvent_mono
   intro outcome houtcome hwin
   have hgame := support_simulateQ_run'_subset romImpl _ ∅ houtcome
   unfold EUFCMA.recordedGame at hgame

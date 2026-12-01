@@ -14,22 +14,22 @@ variable [Code]
 omit [Code] in
 /-- A uniform oracle output equals any fixed digest with probability exactly `2^-128`. -/
 theorem uniform_eq_probability (target : Digest) :
-    Pr[fun output : Digest => output = target | $ᵗ Digest] =
+    Pr{let output ← $ᵗ Digest}[output = target] =
       ((2 ^ digestBits : Nat) : ℝ≥0∞)⁻¹ := by
   rw [probEvent_eq_eq_probOutput, probOutput_uniformSample, card_bitVec]
 
 omit [Code] in
 /-- A uniform oracle output lands in a set of `T.card` digests with probability `T.card / 2^128`. -/
 theorem uniform_mem_probability (T : Finset Digest) :
-    Pr[fun output : Digest => output ∈ T | $ᵗ Digest] =
+    Pr{let output ← $ᵗ Digest}[output ∈ T] =
       T.card / ((2 ^ digestBits : ℕ) : ℝ≥0∞) := by
   classical
-  rw [probEvent_uniformSample, Finset.filter_mem_eq_inter, Finset.univ_inter, card_bitVec]
+  rw [SampleableType.prEvent_uniformSample, Finset.filter_mem_eq_inter, Finset.univ_inter, card_bitVec]
 
 open OracleSpec
 
 noncomputable local instance : IsUniformSpec HashSpec :=
-  IsUniformSpec.ofFintypeInhabited _
+  UniformAnswerMeasure.ofFiniteNonempty _
 
 /-- Each fresh query may select its own target digest without adding an index-set loss. -/
 def AdaptiveFreshDigestCollisionWith (initialCache finalCache : QueryCache HashSpec)

@@ -139,13 +139,13 @@ theorem ex_mono_support {β : Type} (mx : ProbComp β) {f g : β → ℝ≥0∞}
   refine ENNReal.tsum_le_tsum fun x => ?_
   by_cases hx : x ∈ support mx
   · exact mul_le_mul' le_rfl (h x hx)
-  · rw [probOutput_eq_zero_of_not_mem_support hx, zero_mul, zero_mul]
+  · rw [(prEvent_eq_zero_of_not_mem_support _) hx, zero_mul, zero_mul]
 
 theorem ex_const_le {β : Type} (mx : ProbComp β) (c : ℝ≥0∞) :
     BlindCharge.ex mx (fun _ => c) ≤ c := by
   unfold BlindCharge.ex
   rw [ENNReal.tsum_mul_right]
-  exact le_trans (mul_le_mul' tsum_probOutput_le_one le_rfl) (by rw [one_mul])
+  exact le_trans (mul_le_mul' (OracleComp.tsum_prEvent_le_one _) le_rfl) (by rw [one_mul])
 
 theorem ex_add {β : Type} (mx : ProbComp β) (f g : β → ℝ≥0∞) :
     BlindCharge.ex mx f + BlindCharge.ex mx g = BlindCharge.ex mx (fun x => f x + g x) := by
@@ -155,10 +155,10 @@ theorem ex_add {β : Type} (mx : ProbComp β) (f g : β → ℝ≥0∞) :
 
 /-- A draw nothing after it reads leaves an event's chance alone. -/
 theorem probEvent_bind_const {β γ : Type} (mx : ProbComp β) (f : β → ProbComp γ)
-    (event : γ → Prop) (c : ℝ≥0∞) (h : ∀ x, Pr[event | f x] = c) : Pr[event | mx >>= f] = c := by
-  rw [probEvent_bind_eq_tsum]
+    (event : γ → Prop) (c : ℝ≥0∞) (h : ∀ x, Pr{let y ← f x}[event y] = c) : Pr{let x ← mx >>= f}[event x] = c := by
+  rw [OracleComp.prEvent_bind_eq_tsum]
   simp only [h]
-  rw [ENNReal.tsum_mul_right, tsum_probOutput_eq_one' (by simp), one_mul]
+  rw [ENNReal.tsum_mul_right, OracleComp.tsum_prEvent_eq_one (by simp), one_mul]
 
 /-! ## A located entry is prefixed by the public seed -/
 
@@ -265,8 +265,8 @@ theorem map_filingGame (publicSeed : Digest)
 /-- **The flag, off a bad walk, has the same law in the blind run and its filing form.** -/
 theorem probEvent_flagRun_eq (comp : PublicKey → OracleComp ShareSpec (Forgery × Bool))
     (setup : Setup) :
-    Pr[fun z => setup.Good ∧ z.2.2 = true | flagRun comp setup] =
-      Pr[fun z => setup.Good ∧ z.2.2 = true | filingRun comp setup] := by
+    Pr{let z ← flagRun comp setup}[setup.Good ∧ z.2.2 = true] =
+      Pr{let z ← filingRun comp setup}[setup.Good ∧ z.2.2 = true] := by
   by_cases hgood : setup.Good
   · simp only [hgood, true_and]
     exact (probEvent_filing_eq _ _ St.start).symm
@@ -275,14 +275,14 @@ theorem probEvent_flagRun_eq (comp : PublicKey → OracleComp ShareSpec (Forgery
 /-- **The same in the game.** -/
 theorem probEvent_flagGame_eq (publicSeed : Digest)
     (comp : PublicKey → OracleComp ShareSpec (Forgery × Bool)) :
-    Pr[fun w => w.1.Good ∧ w.2.2.2 = true | flagGame publicSeed comp] =
-      Pr[fun w => w.1.Good ∧ w.2.2.2 = true | filingGame publicSeed comp] := by
+    Pr{let w ← flagGame publicSeed comp}[w.1.Good ∧ w.2.2.2 = true] =
+      Pr{let w ← filingGame publicSeed comp}[w.1.Good ∧ w.2.2.2 = true] := by
   unfold flagGame filingGame
-  rw [probEvent_bind_eq_tsum, probEvent_bind_eq_tsum]
+  rw [OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_bind_eq_tsum]
   refine tsum_congr fun prf => congrArg (_ * ·) ?_
-  rw [probEvent_bind_eq_tsum, probEvent_bind_eq_tsum]
+  rw [OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_bind_eq_tsum]
   refine tsum_congr fun table => congrArg (_ * ·) ?_
-  rw [bind_pure_comp, bind_pure_comp, probEvent_map, probEvent_map]
+  rw [bind_pure_comp, bind_pure_comp, prEvent_map, prEvent_map]
   exact probEvent_flagRun_eq comp _
 
 /-- The blind run at a drawn table, `SK.prf` fixed at a default. -/
@@ -297,13 +297,12 @@ noncomputable def tableGame (publicSeed : Digest) (comp : PublicKey → OracleCo
 /-- **Off a bad walk, the flag is a guess the record holds**: a sensitive probe, or a probe not
 prefixed by the public seed that is in the `PRF_msg` class at `SK.prf`. -/
 theorem flag_le (publicSeed : Digest) (comp : PublicKey → OracleComp ShareSpec (Forgery × Bool)) :
-    Pr[fun w => w.1.Good ∧ w.2.2.2 = true | flagGame publicSeed comp] ≤
-      Pr[fun w => (∃ entry ∈ w.2.2.record, Sens w.1 entry.2 entry.1) ∨
+    Pr{let w ← flagGame publicSeed comp}[w.1.Good ∧ w.2.2.2 = true] ≤
+      Pr{let w ← blindGame publicSeed comp}[(∃ entry ∈ w.2.2.record, Sens w.1 entry.2 entry.1) ∨
           (∃ entry ∈ w.2.2.record, ¬ Target127.SeedPrefixed publicSeed entry.1 ∧
-            RandomizerGate.PrfClass w.1.prf entry.1) |
-        blindGame publicSeed comp] := by
-  rw [probEvent_flagGame_eq, ← map_filingGame, probEvent_map]
-  refine probEvent_mono fun w hw hevent => ?_
+            RandomizerGate.PrfClass w.1.prf entry.1)] := by
+  rw [probEvent_flagGame_eq, ← map_filingGame, prEvent_map]
+  refine prEvent_mono fun w hw hevent => ?_
   obtain ⟨hgood, hflag⟩ := hevent
   simp only [filingGame, mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hw
   obtain ⟨prf, -, table, -, z, hz, rfl⟩ := hw
@@ -328,24 +327,21 @@ def stall : (queried : ShareSpec.Domain) → ShareSpec.Range queried
 set_option maxHeartbeats 1000000 in
 /-- **The cell guesses cost one unit per locating entry.** -/
 theorem sens_le (publicSeed : Digest) (comp : PublicKey → OracleComp ShareSpec (Forgery × Bool)) :
-    Pr[fun w => ∃ entry ∈ w.2.2.record, Sens w.1 entry.2 entry.1 |
-        blindGame publicSeed comp] ≤
+    Pr{let w ← blindGame publicSeed comp}[∃ entry ∈ w.2.2.record, Sens w.1 entry.2 entry.1] ≤
       BlindCharge.ex (tableGame publicSeed comp) (fun tz =>
         ((tz.2.2.record.countP fun entry =>
           ((GraphStakes.stakes publicSeed).locate entry.1).isSome : Nat) : ℝ≥0∞)) /
         ((2 ^ 128 : Nat) : ℝ≥0∞) := by
-  have hmarginal : Pr[fun w => ∃ entry ∈ w.2.2.record, Sens w.1 entry.2 entry.1 |
-        blindGame publicSeed comp] =
-      Pr[fun tz => ∃ entry ∈ tz.2.2.record, Sens ⟨default, publicSeed, tz.1⟩ entry.2 entry.1 |
-        tableGame publicSeed comp] := by
+  have hmarginal : Pr{let w ← blindGame publicSeed comp}[∃ entry ∈ w.2.2.record, Sens w.1 entry.2 entry.1] =
+      Pr{let tz ← tableGame publicSeed comp}[∃ entry ∈ tz.2.2.record, Sens ⟨default, publicSeed, tz.1⟩ entry.2 entry.1] := by
     unfold blindGame
     refine probEvent_bind_const _ _ _ _ fun prf => ?_
     unfold tableGame
     simp only [blindRun_prf comp publicSeed prf default]
-    rw [probEvent_bind_eq_tsum, probEvent_bind_eq_tsum]
+    rw [OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_bind_eq_tsum]
     refine tsum_congr fun table => ?_
     congr 1
-    rw [bind_pure_comp, bind_pure_comp, probEvent_map, probEvent_map]
+    rw [bind_pure_comp, bind_pure_comp, prEvent_map, prEvent_map]
     rfl
   have hexperiment : tableGame publicSeed comp =
       (fun w => ((w.2.1, w.2.2), w.1)) <$> BlindCharge.experiment ($ᵗ Padding : ProbComp Padding)
@@ -354,7 +350,7 @@ theorem sens_le (publicSeed : Digest) (comp : PublicKey → OracleComp ShareSpec
     rw [BlockViews.uniformSample_prod_eq_bind]
     simp only [bind_assoc, pure_bind, map_bind, map_pure]
     rfl
-  rw [hmarginal, hexperiment, probEvent_map, BlindCharge.ex_map]
+  rw [hmarginal, hexperiment, prEvent_map, BlindCharge.ex_map]
   exact BlindCharge.prob_sensitive_le (GraphStakes.stakes publicSeed) St.record St.served
     ($ᵗ Padding : ProbComp Padding)
     (fun cells pad => blindStep (setupOf publicSeed cells (default, pad)))
@@ -363,7 +359,7 @@ theorem sens_le (publicSeed : Digest) (comp : PublicKey → OracleComp ShareSpec
       served node) stall (fun index => ¬ AlwaysAvailable index)
     (fun cells pad served index hunavailable =>
       not_alwaysAvailable_of_unavailable _ served index hunavailable)
-    (fun _ _ _ _ => probFailure_eq_zero)
+    (fun _ _ _ _ => OracleComp.prFail_eq_zero)
     (fun cells pad => files_blindStep _)
     (fun index _ cells pad t st hst z hz hunavailable => hunavailable
       (available_mono _ (fun digest hdigest => (served_prefix _ t st z hz).subset hdigest) index
@@ -383,12 +379,12 @@ theorem sens_le (publicSeed : Digest) (comp : PublicKey → OracleComp ShareSpec
 open scoped Classical in
 /-- **Against a fresh `SK.prf`, an entry not prefixed by the public seed is one guess.** -/
 theorem prob_prf_list_le (publicSeed : Digest) (entries : List (Bytes × List HashOutput)) :
-    Pr[fun prf : Digest => ∃ entry ∈ entries, ¬ Target127.SeedPrefixed publicSeed entry.1 ∧
-        RandomizerGate.PrfClass prf entry.1 | ($ᵗ Digest : ProbComp Digest)] ≤
+    Pr{let prf ← ($ᵗ Digest : ProbComp Digest)}[∃ entry ∈ entries, ¬ Target127.SeedPrefixed publicSeed entry.1 ∧
+        RandomizerGate.PrfClass prf entry.1] ≤
       ((entries.countP fun entry => decide (¬ Target127.SeedPrefixed publicSeed entry.1) : Nat) :
         ℝ≥0∞) / ((2 ^ 128 : Nat) : ℝ≥0∞) := by
   classical
-  refine le_trans (probEvent_mono (q := fun prf : Digest =>
+  refine le_trans (prEvent_mono (q := fun prf : Digest =>
     ∃ entry ∈ (entries.filter fun entry =>
         decide (¬ Target127.SeedPrefixed publicSeed entry.1)).toFinset,
       RandomizerGate.prfGuess entry.1 = prf) ?_) ?_
@@ -408,9 +404,8 @@ theorem prob_prf_list_le (publicSeed : Digest) (entries : List (Bytes × List Ha
 open scoped Classical in
 /-- **The `SK.prf` guesses cost one unit per entry not prefixed by the public seed.** -/
 theorem prf_le (publicSeed : Digest) (comp : PublicKey → OracleComp ShareSpec (Forgery × Bool)) :
-    Pr[fun w => ∃ entry ∈ w.2.2.record, ¬ Target127.SeedPrefixed publicSeed entry.1 ∧
-          RandomizerGate.PrfClass w.1.prf entry.1 |
-        blindGame publicSeed comp] ≤
+    Pr{let w ← blindGame publicSeed comp}[∃ entry ∈ w.2.2.record, ¬ Target127.SeedPrefixed publicSeed entry.1 ∧
+          RandomizerGate.PrfClass w.1.prf entry.1] ≤
       BlindCharge.ex (tableGame publicSeed comp) (fun tz =>
         ((tz.2.2.record.countP fun entry =>
           decide (¬ Target127.SeedPrefixed publicSeed entry.1) : Nat) : ℝ≥0∞)) /
@@ -439,7 +434,7 @@ theorem prf_le (publicSeed : Digest) (comp : PublicKey → OracleComp ShareSpec 
   rw [probEvent_congr' (fun _ _ => Iff.rfl) hlaw, BlindCharge.probEvent_eq_ex_bind,
     ← BlindCharge.ex_div_const]
   refine BlindCharge.ex_mono _ fun tz => ?_
-  rw [bind_pure_comp, probEvent_map]
+  rw [bind_pure_comp, prEvent_map]
   exact prob_prf_list_le publicSeed tz.2.2.record
 
 /-! ## The bound -/
@@ -465,11 +460,11 @@ theorem blind_bound_of (publicSeed : Digest)
     (comp : PublicKey → OracleComp ShareSpec (Forgery × Bool)) (bound : Nat)
     (hbound : ∀ setup : Setup, setup.publicSeed = publicSeed →
       ∀ z ∈ support (blindRun comp setup), charged publicSeed z.2.record ≤ bound) :
-    Pr[fun w => w.1.Good ∧ w.2.2.2 = true | flagGame publicSeed comp] ≤
+    Pr{let w ← flagGame publicSeed comp}[w.1.Good ∧ w.2.2.2 = true] ≤
       (bound : ℝ≥0∞) / ((2 ^ 128 : Nat) : ℝ≥0∞) := by
   classical
   refine le_trans (flag_le publicSeed comp) ?_
-  refine le_trans (probEvent_or_le _ _ _) ?_
+  refine le_trans (prEvent_or_le _ _ _) ?_
   refine le_trans (add_le_add (sens_le publicSeed comp)
     (prf_le publicSeed comp)) ?_
   rw [ENNReal.div_add_div_same, ex_add]

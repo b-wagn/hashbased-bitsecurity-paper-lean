@@ -30,7 +30,7 @@ theorem signer_expectedClassBudget (adversary : AdversaryBridge.StatementAdversa
     expectedSourceSignerHashes
   rw [← ENNReal.tsum_mul_left, ← ENNReal.tsum_add, ← ENNReal.tsum_add, ← ENNReal.tsum_add]
   calc
-    _ ≤ ∑' keyResult, Pr[= keyResult | (simulateQ romImpl precomputedScheme.keygen).run ∅] *
+    _ ≤ ∑' keyResult, Pr{let x ← (simulateQ romImpl precomputedScheme.keygen).run ∅}[x = keyResult] *
         (q : ℝ≥0∞) := by
       apply ENNReal.tsum_le_tsum
       intro keyResult
@@ -40,10 +40,10 @@ theorem signer_expectedClassBudget (adversary : AdversaryBridge.StatementAdversa
         exact reference_expectedClassBudget keyResult.1.1 keyResult.1.2 keyResult.2 keyResult.2 q
           ((Seeded.memoAdversary (AdversaryBridge.embed adversary)).main keyResult.1.1)
           (signer_countedSourceBudget_after_keygen adversary q hsmall hbound keyResult hkey)
-      · rw [probOutput_eq_zero_of_not_mem_support hkey, zero_mul, zero_mul]
+      · rw [(prEvent_eq_zero_of_not_mem_support _) hkey, zero_mul, zero_mul]
     _ ≤ _ := by
       rw [ENNReal.tsum_mul_right]
-      exact (mul_le_mul' tsum_probOutput_le_one le_rfl).trans_eq (one_mul _)
+      exact (mul_le_mul' (OracleComp.tsum_prEvent_le_one _) le_rfl).trans_eq (one_mul _)
 
 /-- info: 'Xmss.TargetSum.Modes.signer_expectedClassBudget' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in

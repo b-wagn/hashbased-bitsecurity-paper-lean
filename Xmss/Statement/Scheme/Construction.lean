@@ -1,6 +1,6 @@
 import Xmss.Statement.Scheme.Types
 import Xmss.Statement.Scheme.Hashing
-import VCVio.OracleComp.QueryTracking.LoggingOracle
+import VCVio.OracleComp.QueryTracking.LoggingOracle.Core
 
 /-!
 # XMSS construction

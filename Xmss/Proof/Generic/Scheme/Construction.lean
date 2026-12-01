@@ -1,7 +1,7 @@
 import Xmss.Proof.Generic.Scheme.Types
 import Xmss.Proof.Generic.Scheme.Hashing
 import Xmss.Proof.Generic.Code
-import VCVio.OracleComp.QueryTracking.LoggingOracle
+import VCVio.OracleComp.QueryTracking.LoggingOracle.Core
 
 /-!
 # XMSS construction (proof copy)

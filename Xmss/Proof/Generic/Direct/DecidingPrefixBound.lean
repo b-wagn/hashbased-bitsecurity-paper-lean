@@ -13,17 +13,16 @@ open CappedExecution FirstLaneOracleSimulation
 
 theorem eager_enforcedHit_probability_le (fuel : ℕ)
     (computation : OracleComp GlobalFirstLaneWorld α) :
-    Pr[fun result => CombinedHit result.1 (enforceHazardTrace fuel result.2.2) |
-      eagerExperiment computation] ≤ (fuel : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞) := by
+    Pr{let result ← eagerExperiment computation}[CombinedHit result.1 (enforceHazardTrace fuel result.2.2)] ≤ (fuel : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞) := by
   calc
-    _ = Pr[ExperimentHit | enforceEagerResult fuel <$> eagerExperiment computation] := by
-      rw [probEvent_map]
+    _ = Pr{let x ← enforceEagerResult fuel <$> eagerExperiment computation}[ExperimentHit x] := by
+      rw [prEvent_map]
       rfl
-    _ = Pr[ExperimentHit | eagerExperiment (enforceHazardBound fuel computation)] := by
+    _ = Pr{let x ← eagerExperiment (enforceHazardBound fuel computation)}[ExperimentHit x] := by
       rw [eagerExperiment_enforceHazardBound_eq_map]
-    _ = Pr[fun hit : Bool => hit = true | structuralExperiment
+    _ = Pr{let hit ← (structuralExperiment
         (some EncodingMonitor.State.empty) AdaptiveRevealMonitor.State.empty fuel
-          (enforceHazardBound fuel computation)] :=
+          (enforceHazardBound fuel computation))}[hit = true] :=
       combinedHit_probability_eq_structuralExperiment fuel (enforceHazardBound fuel computation)
         (enforceHazardBound_isHazardQueryBoundP fuel computation)
     _ ≤ _ := structuralExperiment_empty_true_probability_le fuel (enforceHazardBound fuel computation)
@@ -31,15 +30,12 @@ theorem eager_enforcedHit_probability_le (fuel : ℕ)
 theorem coupled_enforcedHit_probability_le (fuel : ℕ)
     (body : ProgrammedGlobalChainKeygenView →
       OracleComp GlobalFirstLaneWorld α) :
-    Pr[fun result => CombinedHit result.1.2 (enforceHazardTrace fuel result.2.2) |
-      coupledFirstLaneProgram body] ≤ (fuel : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞) := by
+    Pr{let result ← coupledFirstLaneProgram body}[CombinedHit result.1.2 (enforceHazardTrace fuel result.2.2)] ≤ (fuel : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞) := by
   calc
-    _ = Pr[fun result => CombinedHit result.1 (enforceHazardTrace fuel result.2.2) |
-        coupledFirstLaneProjection <$> coupledFirstLaneProgram body] := by
-      rw [probEvent_map]
+    _ = Pr{let result ← coupledFirstLaneProjection <$> coupledFirstLaneProgram body}[CombinedHit result.1 (enforceHazardTrace fuel result.2.2)] := by
+      rw [prEvent_map]
       rfl
-    _ = Pr[fun result => CombinedHit result.1 (enforceHazardTrace fuel result.2.2) |
-        eagerExperiment (publicFirstLaneProgram body)] :=
+    _ = Pr{let result ← eagerExperiment (publicFirstLaneProgram body)}[CombinedHit result.1 (enforceHazardTrace fuel result.2.2)] :=
       probEvent_eq_of_evalDist_eq _ (evalDist_coupledFirstLaneProgram_projection body)
     _ ≤ _ := eager_enforcedHit_probability_le fuel (publicFirstLaneProgram body)
 
@@ -63,12 +59,11 @@ theorem sourcePrefixProgram_coupling (adversary : Adversary) (D : ℕ)
 /-- Adversary hazards plus a single deciding probe suffice for the prefix event. -/
 theorem prefixFirstLane_probability_le (adversary : Adversary) (D : ℕ)
     (hD : Direct.IsDirectQueryBound adversary D) :
-    Pr[fun result => PrefixFirstLaneEvent result.1 result.2 | sourcePrefixProgram adversary] ≤
+    Pr{let result ← sourcePrefixProgram adversary}[PrefixFirstLaneEvent result.1 result.2] ≤
       ((D + 1 : ℕ) : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞) := by
   calc
-    _ ≤ Pr[fun result => CombinedHit result.1.2 (enforceHazardTrace (D + 1) result.2.2) |
-        coupledFirstLaneProgram (publicPrefixProbeExecution adversary)] := by
-      apply probEvent_le_of_relTriple (sourcePrefixProgram_coupling adversary D hD)
+    _ ≤ Pr{let result ← coupledFirstLaneProgram (publicPrefixProbeExecution adversary)}[CombinedHit result.1.2 (enforceHazardTrace (D + 1) result.2.2)] := by
+      apply prEvent_le_of_relTriple (sourcePrefixProgram_coupling adversary D hD)
       intro left right hrel hevent
       exact hrel hevent
     _ ≤ _ := coupled_enforcedHit_probability_le (D + 1) (publicPrefixProbeExecution adversary)

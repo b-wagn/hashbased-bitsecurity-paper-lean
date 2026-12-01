@@ -21,7 +21,7 @@ noncomputable instance acceptedHashOutputFintype : Fintype AcceptedHashOutput :=
   infer_instance
 
 instance acceptedHashOutputNonempty : Nonempty AcceptedHashOutput := by
-  have hpositive : 0 < Pr[fun output : Digest => Code.ValidDigest (output) | $ᵗ Digest] := by
+  have hpositive : 0 < Pr{let output ← $ᵗ Digest}[Code.ValidDigest (output)] := by
     rw [TargetSum.probEvent_validDigest_uniform]
     exact acceptanceProbability_pos
   obtain ⟨output, _hsupport, hvalid⟩ := probEvent_pos_iff.mp hpositive

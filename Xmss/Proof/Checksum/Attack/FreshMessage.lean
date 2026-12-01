@@ -108,18 +108,18 @@ theorem fresh_referenceRest_run (publicKey : PublicKey) (secretKey : Generic.Sec
 
 /-- A lower bound on an event after a bind, from a lower bound after every result. -/
 theorem le_probEvent_bind_of_forall {α β : Type} (mx : ProbComp α) (f : α → ProbComp β)
-    (event : β → Prop) (bound : ℝ≥0∞) (h : ∀ x ∈ support mx, bound ≤ Pr[event | f x]) :
-    bound ≤ Pr[event | mx >>= f] := by
-  rw [probEvent_bind_eq_tsum]
-  have hmass : ∑' x, Pr[= x | mx] = 1 := tsum_probOutput_eq_one' (by simp)
+    (event : β → Prop) (bound : ℝ≥0∞) (h : ∀ x ∈ support mx, bound ≤ Pr{let y ← f x}[event y]) :
+    bound ≤ Pr{let x ← mx >>= f}[event x] := by
+  rw [OracleComp.prEvent_bind_eq_tsum]
+  have hmass : ∑' x, Pr{let y ← mx}[y = x] = 1 := OracleComp.tsum_prEvent_eq_one (by simp)
   calc
-    bound = ∑' x, Pr[= x | mx] * bound := by rw [ENNReal.tsum_mul_right, hmass, one_mul]
+    bound = ∑' x, Pr{let y ← mx}[y = x] * bound := by rw [ENNReal.tsum_mul_right, hmass, one_mul]
     _ ≤ _ := by
       apply ENNReal.tsum_le_tsum
       intro x
       by_cases hx : x ∈ support mx
       · exact mul_le_mul' le_rfl (h x hx)
-      · simp [probOutput_eq_zero_of_not_mem_support hx]
+      · simp [(prEvent_eq_zero_of_not_mem_support _) hx]
 
 /-- A computation that does not query `target` leaves its cache entry unchanged. -/
 theorem cache_eq_of_zero_query_bound {α : Type} (computation : OracleComp HashSpec α)
@@ -174,9 +174,8 @@ theorem freshVerification_lower
       (Signing.precomputedCappedSign keyResult.1.2 Attack.mutationRequest.epoch Attack.mutationRequest.message)).run
         keyResult.2))
     (message : Message) :
-    freshPathLower ≤ Pr[fun result => result.1 = true |
-      (simulateQ randomOracle (Generic.Verify.verify keyResult.1.1 Attack.mutationRequest.epoch message signature :
-        OracleComp HashSpec Bool)).run finalCache] := by
+    freshPathLower ≤ Pr{let result ← ((simulateQ randomOracle (Generic.Verify.verify keyResult.1.1 Attack.mutationRequest.epoch message signature :
+        OracleComp HashSpec Bool)).run finalCache)}[result.1 = true] := by
   classical
   obtain ⟨encoding, _hdecode, hsignature⟩ :=
     Attack.signing_success_replay_at_keygen keyResult hkey Attack.mutationRequest signature finalCache hsign
@@ -284,13 +283,11 @@ theorem freshVerification_lower
     simp at this
   -- The path from a leaf value, as a hash path.
   have hpathRun : ∀ (leaf : Digest) (cache : QueryCache HashSpec),
-      Pr[fun result => result.1 = true |
-        (simulateQ randomOracle (Generic.Verify.verifyAfterLeaf keyResult.1.1 leafIndex signature leaf :
-          OracleComp HashSpec Bool)).run cache] =
-      Pr[fun result : Digest × QueryCache HashSpec => result.1 = honest (start + treeHeight) |
-        (simulateQ randomOracle (RandomOracle.hashPath inputs start treeHeight leaf)).run cache] := by
+      Pr{let result ← ((simulateQ randomOracle (Generic.Verify.verifyAfterLeaf keyResult.1.1 leafIndex signature leaf :
+          OracleComp HashSpec Bool)).run cache)}[result.1 = true] =
+      Pr{let result ← (simulateQ randomOracle (RandomOracle.hashPath inputs start treeHeight leaf)).run cache}[result.1 = honest (start + treeHeight)] := by
     intro leaf cache
-    rw [hpath, simulateQ_map, StateT.run_map, probEvent_map, hroot]
+    rw [hpath, simulateQ_map, StateT.run_map, prEvent_map, hroot]
     simp [Function.comp_def]
   by_cases hhonestEndpoints : endpoints = honestEndpoints
   · -- The honest leaf is cached, and the honest path leads to the root.
@@ -306,7 +303,7 @@ theorem freshVerification_lower
     rw [hinput] at houtput
     rw [QueryImpl.withCaching_run_some _ (hleafPreserved.trans houtput), pure_bind, hpathRun,
       htarget, Attack.hashPath_run_honest inputs honest start treeHeight endpointsCache hhonest]
-    simp only [probEvent_pure, if_true]
+    simp only [prEvent_pure, if_true]
     exact freshPathLower_le_one
   · -- A fresh leaf meets the honest path with the remaining `33` hash calls.
     have hnone : endpointsCache leafInput = none := by
@@ -321,7 +318,7 @@ theorem freshVerification_lower
       exact Keygen.keygen_cache_leafInput_eq_none_of_ne oldKeyResult hold leafIndex endpoints
         hhonestEndpoints
     rw [randomOracle_run_none_eq_uniformHashOutput _ _ hnone, uniformHashOutput, bind_map_left,
-      probEvent_bind_eq_tsum]
+      OracleComp.prEvent_bind_eq_tsum]
     have hnodeInput : ∀ i, start ≤ i → i < start + treeHeight → ∀ value,
         inputs i value ≠ leafInput := by
       intro i hi hi' value heq
@@ -333,10 +330,9 @@ theorem freshVerification_lower
       have := domain_eq_of_tweakableHashInput_eq _ heq
       simp at this
     have hstep (output : Digest) :
-        Pr[fun result => result.1 = true |
-          (simulateQ randomOracle (Generic.Verify.verifyAfterLeaf keyResult.1.1 leafIndex signature
+        Pr{let result ← ((simulateQ randomOracle (Generic.Verify.verifyAfterLeaf keyResult.1.1 leafIndex signature
             (output) : OracleComp HashSpec Bool)).run
-              (endpointsCache.cacheQuery leafInput output)] =
+              (endpointsCache.cacheQuery leafInput output))}[result.1 = true] =
           if output = honest start then 1
           else 1 - (1 - ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹) ^ treeHeight := by
       rw [hpathRun]
@@ -350,19 +346,18 @@ theorem freshVerification_lower
         rw [QueryCache.cacheQuery_of_ne _ _ (hnodeInput i hi hi' _)]
         exact hfresh i hi hi' other hother
     simp_rw [hstep]
-    have hhit : Pr[fun output : Digest => output = honest start | $ᵗ Digest] =
+    have hhit : Pr{let output ← $ᵗ Digest}[output = honest start] =
         ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹ := RandomOracle.uniform_eq_probability _
     have hmiss := RandomOracle.uniform_ne_probability (honest start)
     apply le_of_eq
     calc
-      freshPathLower = Pr[fun output : Digest => output = honest start |
-            $ᵗ Digest] * 1 +
-          Pr[fun output : Digest => output ≠ honest start | $ᵗ Digest] *
+      freshPathLower = Pr{let output ← $ᵗ Digest}[output = honest start] * 1 +
+          Pr{let output ← $ᵗ Digest}[output ≠ honest start] *
             (1 - (1 - ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹) ^ treeHeight) := by
         rw [hhit, hmiss, mul_one]
         rfl
       _ = _ := by
-        rw [probEvent_eq_tsum_ite, probEvent_eq_tsum_ite, ← ENNReal.tsum_mul_right,
+        rw [OracleComp.prEvent_eq_tsum_ite, OracleComp.prEvent_eq_tsum_ite, ← ENNReal.tsum_mul_right,
           ← ENNReal.tsum_mul_right, ← ENNReal.tsum_add]
         apply tsum_congr
         intro output
@@ -382,18 +377,17 @@ theorem fresh_referenceRest_lower
     (keyResult : (PublicKey × Generic.SecretKey) × QueryCache HashSpec)
     (hkey : keyResult ∈ support ((simulateQ romImpl precomputedScheme.keygen).run ∅)) :
     (127 / 128 : ℝ≥0∞) * freshPathLower ≤
-      Pr[fun result => result.1 = true |
-        (simulateQ romImpl (Seeded.gameRest precomputedScheme freshAdversary
-          keyResult.1.1 keyResult.1.2)).run keyResult.2] := by
+      Pr{let result ← ((simulateQ romImpl (Seeded.gameRest precomputedScheme freshAdversary
+          keyResult.1.1 keyResult.1.2)).run keyResult.2)}[result.1 = true] := by
   let signing := (simulateQ romImpl
     (Signing.precomputedCappedSign keyResult.1.2 Attack.mutationRequest.epoch Attack.mutationRequest.message)).run keyResult.2
   rw [fresh_referenceRest_run]
   calc
-    _ ≤ Pr[fun result => result.1 ≠ none | signing] * freshPathLower :=
+    _ ≤ Pr{let result ← signing}[result.1 ≠ none] * freshPathLower :=
       mul_le_mul_left (le_of_lt (Signing.precomputedCappedSign_success_after_keygen keyResult hkey
         Attack.mutationRequest.epoch Attack.mutationRequest.message)) _
     _ ≤ _ := by
-      rw [probEvent_eq_tsum_ite, ← ENNReal.tsum_mul_right, probEvent_bind_eq_tsum]
+      rw [OracleComp.prEvent_eq_tsum_ite, ← ENNReal.tsum_mul_right, OracleComp.prEvent_bind_eq_tsum]
       apply ENNReal.tsum_le_tsum
       rintro ⟨answer, finalCache⟩
       by_cases hmem : (answer, finalCache) ∈ support signing
@@ -406,27 +400,27 @@ theorem fresh_referenceRest_lower
             intro _choice _
             rw [freshOutcome_some]
             exact freshVerification_lower keyResult hkey signature finalCache hmem freshMessage
-      · rw [probOutput_eq_zero_of_not_mem_support hmem]
+      · rw [(prEvent_eq_zero_of_not_mem_support _) hmem]
         simp
 
 theorem fresh_reference_advantage_lower :
     (127 / 128 : ℝ≥0∞) * freshPathLower ≤ forgeAdvantage precomputedScheme freshAdversary := by
   let lower : ℝ≥0∞ := (127 / 128) * freshPathLower
   let keys := (simulateQ romImpl precomputedScheme.keygen).run ∅
-  have hmass : ∑' keyResult, Pr[= keyResult | keys] = 1 := tsum_probOutput_eq_one' (by simp)
+  have hmass : ∑' keyResult, Pr{let x ← keys}[x = keyResult] = 1 := OracleComp.tsum_prEvent_eq_one (by simp)
   rw [forgeAdvantage_eq_gameWithCache]
   unfold gameWithCache gameCore
-  rw [simulateQ_bind, StateT.run_bind, probEvent_bind_eq_tsum]
+  rw [simulateQ_bind, StateT.run_bind, OracleComp.prEvent_bind_eq_tsum]
   calc
-    _ = ∑' keyResult, Pr[= keyResult | keys] * lower := by
+    _ = ∑' keyResult, Pr{let x ← keys}[x = keyResult] * lower := by
       rw [ENNReal.tsum_mul_right, hmass, one_mul]
     _ ≤ _ := by
       apply ENNReal.tsum_le_tsum
       intro keyResult
       by_cases hkey : keyResult ∈ support keys
       · exact mul_le_mul_right (fresh_referenceRest_lower keyResult hkey) _
-      · have hzero := probOutput_eq_zero_of_not_mem_support hkey
-        change _ ≤ Pr[= keyResult | keys] * _
+      · have hzero := (prEvent_eq_zero_of_not_mem_support _) hkey
+        change _ ≤ Pr{let x ← keys}[x = keyResult] * _
         rw [hzero]
         simp
 

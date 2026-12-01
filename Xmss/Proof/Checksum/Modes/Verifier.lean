@@ -87,10 +87,10 @@ theorem successful_adversary_counted_bound
 
 noncomputable def verifierPayoff (publicKey : PublicKey)
     (result : (Forgery × QueryLog SigningSpec) × QueryCache HashSpec) : ℝ≥0∞ :=
-  Pr[= true | (simulateQ romImpl (do
+  Pr{let x ← ((simulateQ romImpl (do
     let verified ← Generic.xmss.verify publicKey result.1.1.epoch result.1.1.message result.1.1.signature
     pure (decide (SigningTranscript.Valid result.1.2 ∧
-      ¬SigningTranscript.Contains result.1.2 result.1.1) && verified))).run' result.2]
+      ¬SigningTranscript.Contains result.1.2 result.1.1) && verified))).run' result.2)}[x = true]
 
 theorem verifierPayoff_eq_zero_of_over_budget
     (adversary : AdversaryBridge.StatementAdversary) (q : ℕ)
@@ -125,7 +125,7 @@ theorem forgeAdvantage_le_prune_of_verifier_bound
       forgeAdvantage Seeded.scheme
         (Direct.pruneAdversary (q - Direct.verifierAcceptedMinimum) (AdversaryBridge.embed adversary)) := by
   unfold forgeAdvantage gameCore
-  simp only [simulateQ_bind, StateT.run'_bind', probOutput_bind_eq_tsum]
+  simp only [simulateQ_bind, StateT.run'_bind', OracleComp.prEvent_bind_eq_tsum]
   apply ENNReal.tsum_le_tsum
   intro keys
   by_cases hkeys : keys ∈ support ((simulateQ romImpl Seeded.scheme.keygen).run ∅)
@@ -133,19 +133,19 @@ theorem forgeAdvantage_le_prune_of_verifier_bound
     rcases keys with ⟨⟨publicKey, secretKey⟩, cache⟩
     dsimp only
     unfold Seeded.gameRest
-    conv_lhs => rw [simulateQ_bind, StateT.run'_bind', probOutput_bind_eq_tsum]
-    conv_rhs => rw [simulateQ_bind, StateT.run'_bind', probOutput_bind_eq_tsum]
-    change (∑' result, Pr[= result | (simulateQ romImpl
-        (simulateQ (AdversaryBridge.adversaryImpl secretKey) (adversary.main publicKey)).run).run cache] *
+    conv_lhs => rw [simulateQ_bind, StateT.run'_bind', OracleComp.prEvent_bind_eq_tsum]
+    conv_rhs => rw [simulateQ_bind, StateT.run'_bind', OracleComp.prEvent_bind_eq_tsum]
+    change (∑' result, Pr{let x ← ((simulateQ romImpl
+        (simulateQ (AdversaryBridge.adversaryImpl secretKey) (adversary.main publicKey)).run).run cache)}[x = result] *
         verifierPayoff publicKey result) ≤
-      ∑' result, Pr[= result | (simulateQ romImpl (simulateQ (AdversaryBridge.adversaryImpl secretKey)
-        (Direct.pruneDirect (q - Direct.verifierAcceptedMinimum) (adversary.main publicKey))).run).run cache] *
+      ∑' result, Pr{let x ← ((simulateQ romImpl (simulateQ (AdversaryBridge.adversaryImpl secretKey)
+        (Direct.pruneDirect (q - Direct.verifierAcceptedMinimum) (adversary.main publicKey))).run).run cache)}[x = result] *
         verifierPayoff publicKey result
     apply Direct.expected_logged_le_prune_of_zero_over_budget
     rintro ⟨⟨⟨forgery, charged⟩, log⟩, cache'⟩ hadversary hover
     exact verifierPayoff_eq_zero_of_over_budget adversary q hbound publicKey secretKey cache hkeys
       forgery charged log cache' hadversary (by dsimp only at hover; omega)
-  · rw [probOutput_eq_zero_of_not_mem_support hkeys, zero_mul, zero_mul]
+  · rw [(prEvent_eq_zero_of_not_mem_support _) hkeys, zero_mul, zero_mul]
 
 theorem forgeAdvantage_eq_zero_of_small_verifier_budget
     (adversary : AdversaryBridge.StatementAdversary) (q : ℕ)
@@ -153,7 +153,7 @@ theorem forgeAdvantage_eq_zero_of_small_verifier_budget
     (hsmall : q < Direct.verifierAcceptedMinimum) :
     forgeAdvantage Seeded.scheme (AdversaryBridge.embed adversary) = 0 := by
   unfold forgeAdvantage gameCore
-  simp only [simulateQ_bind, StateT.run'_bind', probOutput_bind_eq_tsum]
+  simp only [simulateQ_bind, StateT.run'_bind', OracleComp.prEvent_bind_eq_tsum]
   apply ENNReal.tsum_eq_zero.mpr
   intro keys
   by_cases hkeys : keys ∈ support ((simulateQ romImpl Seeded.scheme.keygen).run ∅)
@@ -162,12 +162,12 @@ theorem forgeAdvantage_eq_zero_of_small_verifier_budget
     rcases keys with ⟨⟨publicKey, secretKey⟩, cache⟩
     dsimp only
     unfold Seeded.gameRest
-    conv_lhs => rw [simulateQ_bind, StateT.run'_bind', probOutput_bind_eq_tsum]
-    change (∑' result, Pr[= result | (simulateQ romImpl
-      (simulateQ (AdversaryBridge.adversaryImpl secretKey) (adversary.main publicKey)).run).run cache] *
+    conv_lhs => rw [simulateQ_bind, StateT.run'_bind', OracleComp.prEvent_bind_eq_tsum]
+    change (∑' result, Pr{let x ← ((simulateQ romImpl
+      (simulateQ (AdversaryBridge.adversaryImpl secretKey) (adversary.main publicKey)).run).run cache)}[x = result] *
       verifierPayoff publicKey result) = 0
     rw [← Direct.run_logged_counted_forget _ (adversary.main publicKey) cache,
-      tsum_probOutput_map_mul]
+      OracleComp.tsum_prEvent_map_mul]
     apply ENNReal.tsum_eq_zero.mpr
     rintro ⟨⟨⟨forgery, charged⟩, log⟩, cache'⟩
     by_cases hadversary : (((forgery, charged), log), cache') ∈ support ((simulateQ romImpl
@@ -175,8 +175,8 @@ theorem forgeAdvantage_eq_zero_of_small_verifier_budget
         (QueryCounting.counted Direct.IsDirectHashQuery (adversary.main publicKey))).run).run cache)
     · rw [verifierPayoff_eq_zero_of_over_budget adversary q hbound publicKey secretKey cache hkeys
         forgery charged log cache' hadversary (by omega), mul_zero]
-    · rw [probOutput_eq_zero_of_not_mem_support hadversary, zero_mul]
-  · rw [probOutput_eq_zero_of_not_mem_support hkeys, zero_mul]
+    · rw [(prEvent_eq_zero_of_not_mem_support _) hadversary, zero_mul]
+  · rw [(prEvent_eq_zero_of_not_mem_support _) hkeys, zero_mul]
 
 /-- Charging verification as well as the adversary's direct queries gives 127-bit security. -/
 theorem sufCmaVerifier_127 :
@@ -184,7 +184,7 @@ theorem sufCmaVerifier_127 :
   intro q _hq adversary hbound
   by_cases hlarge : 2 ^ 127 ≤ q
   · calc
-      _ ≤ 1 := probEvent_le_one
+      _ ≤ 1 := (prEvent_le_one _)
       _ = ((2 ^ 127 : ℕ) : ℝ≥0∞) / ((2 ^ 127 : ℕ) : ℝ≥0∞) :=
         (ENNReal.div_self (by norm_num) (ENNReal.natCast_ne_top _)).symm
       _ ≤ _ := by gcongr

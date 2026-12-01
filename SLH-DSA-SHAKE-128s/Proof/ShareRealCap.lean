@@ -92,8 +92,8 @@ theorem exists_recordedTail_of_linked (adversary : Adversary) (prfSeed publicSee
     ∃ result ∈ support (RecordedTail.recordedTail adversary (walkOfTable prfSeed publicSeed table)),
       result.1.1 = LinkedGame.outcomeOf r.1 ∧ result.2 = r.2 := by
   classical
-  have hpos : Pr[fun result => (LinkedGame.outcomeOf result.1, result.2) =
-      (LinkedGame.outcomeOf r.1, r.2) | linkedRun adversary prfSeed publicSeed table] ≠ 0 :=
+  have hpos : Pr{let result ← linkedRun adversary prfSeed publicSeed table}[(LinkedGame.outcomeOf result.1, result.2) =
+      (LinkedGame.outcomeOf r.1, r.2)] ≠ 0 :=
     probEvent_ne_zero_iff.mpr ⟨r, hr, rfl⟩
   rw [← probEvent_recordedTail_linked adversary prfSeed publicSeed table
     (fun x => x = (LinkedGame.outcomeOf r.1, r.2))] at hpos

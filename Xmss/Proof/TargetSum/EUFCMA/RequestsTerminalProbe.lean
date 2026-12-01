@@ -45,11 +45,11 @@ theorem expected_stopped_probe_hazards_le (adversary : Adversary) (q : ℕ) (hpo
     (hbound : IsQueryBound adversary q) :
     expectedCoupledHazards (q + 1) (publicFreshPrefixProbeExecution q (stoppedAdversary q adversary)) ≤
       ((q - 1 : ℕ) : ℝ≥0∞) +
-        2 * Pr[CoupledExtra | Deciding.coupledFirstLaneProgram (Deciding.publicPrefixExecution (stoppedAdversary q adversary))] := by
+        2 * Pr{let x ← Deciding.coupledFirstLaneProgram (Deciding.publicPrefixExecution (stoppedAdversary q adversary))}[CoupledExtra x] := by
   unfold expectedCoupledHazards
-  rw [coupledFreshPrefixProbe_eq_map, tsum_probOutput_map_mul, probEvent_eq_tsum_ite]
+  rw [coupledFreshPrefixProbe_eq_map, OracleComp.tsum_prEvent_map_mul, OracleComp.prEvent_eq_tsum_ite]
   calc
-    _ ≤ ∑' result, Pr[= result | Deciding.coupledFirstLaneProgram (Deciding.publicPrefixExecution (stoppedAdversary q adversary))] *
+    _ ≤ ∑' result, Pr{let x ← Deciding.coupledFirstLaneProgram (Deciding.publicPrefixExecution (stoppedAdversary q adversary))}[x = result] *
         (((q - 1 : ℕ) : ℝ≥0∞) + if CoupledExtra result then 2 else 0) := by
       apply ENNReal.tsum_le_tsum
       intro result
@@ -65,11 +65,11 @@ theorem expected_stopped_probe_hazards_le (adversary : Adversary) (q : ℕ) (hpo
         have h := (Nat.min_le_right (q + 1) _).trans
           (public_stopped_probe_hazards_le adversary q hpositive hbound key.2 key.1 hparameter outcome houtcome)
         exact_mod_cast h
-      · rw [probOutput_eq_zero_of_not_mem_support hresult, zero_mul, zero_mul]
+      · rw [(prEvent_eq_zero_of_not_mem_support _) hresult, zero_mul, zero_mul]
     _ = _ := by
       simp_rw [mul_add]
       rw [ENNReal.tsum_add, ENNReal.tsum_mul_right,
-        tsum_probOutput_eq_one' (probFailure_of_liftM_PMF _), one_mul, ← ENNReal.tsum_mul_left]
+        OracleComp.tsum_prEvent_eq_one (probFailure_of_liftM_PMF _), one_mul, ← ENNReal.tsum_mul_left]
       congr 1
       apply tsum_congr
       intro result
@@ -77,15 +77,13 @@ theorem expected_stopped_probe_hazards_le (adversary : Adversary) (q : ℕ) (hpo
 
 theorem stopped_probedHit_probability_le (adversary : Adversary) (q : ℕ) (hpositive : 0 < q)
     (hbound : IsQueryBound adversary q) :
-    Pr[CoupledFreshProbedHit q | Deciding.coupledFirstLaneProgram (Deciding.publicPrefixExecution (stoppedAdversary q adversary))] ≤
+    Pr{let x ← Deciding.coupledFirstLaneProgram (Deciding.publicPrefixExecution (stoppedAdversary q adversary))}[(CoupledFreshProbedHit q) x] ≤
       ((q - 1 : ℕ) : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞) +
         (2 * ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹) *
-          Pr[CoupledExtra | Deciding.coupledFirstLaneProgram (Deciding.publicPrefixExecution (stoppedAdversary q adversary))] := by
-  have hhit : Pr[CoupledFreshProbedHit q |
-      Deciding.coupledFirstLaneProgram (Deciding.publicPrefixExecution (stoppedAdversary q adversary))] =
-      Pr[fun result => FirstLaneOracleSimulation.CombinedHit result.1.2 (FirstLaneOracleSimulation.enforceHazardTrace (q + 1) result.2.2) |
-        Deciding.coupledFirstLaneProgram (publicFreshPrefixProbeExecution q (stoppedAdversary q adversary))] := by
-    rw [coupledFreshPrefixProbe_eq_map, probEvent_map]
+          Pr{let x ← Deciding.coupledFirstLaneProgram (Deciding.publicPrefixExecution (stoppedAdversary q adversary))}[CoupledExtra x] := by
+  have hhit : Pr{let x ← Deciding.coupledFirstLaneProgram (Deciding.publicPrefixExecution (stoppedAdversary q adversary))}[(CoupledFreshProbedHit q) x] =
+      Pr{let result ← Deciding.coupledFirstLaneProgram (publicFreshPrefixProbeExecution q (stoppedAdversary q adversary))}[FirstLaneOracleSimulation.CombinedHit result.1.2 (FirstLaneOracleSimulation.enforceHazardTrace (q + 1) result.2.2)] := by
+    rw [coupledFreshPrefixProbe_eq_map, prEvent_map]
     apply probEvent_congr' (fun result _ => ?_) rfl
     simp only [Function.comp_def]
     rw [FirstLaneOracleSimulation.enforceHazardTrace_eq_self_of_count_le _ _ (hazardCount_appendFreshPrefixProbe_le q _ _ _)]

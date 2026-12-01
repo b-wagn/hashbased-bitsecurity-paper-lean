@@ -605,15 +605,15 @@ theorem hasClassicalSecurityBound_of_lossy
     rw [lossyExperiment_filtered_eq_jointRun, randomOracle_run_map]
   have hadv : (gameWith (PK := PK) (SK := SK) Fresh).advantage scheme adversary =
       (lossyGameWith (PK := PK) (SK := SK) Fresh).advantage scheme (filtered adversary) := by
-    simp only [SecurityGame.advantage, hpaper, hlossy, probEvent_map]
+    simp only [SecurityGame.advantage, hpaper, hlossy, prEvent_map]
     refine probEvent_ext fun result hr => ?_
     simp [Function.comp, hvalid result hr]
   have hboundLossy : (lossyGameWith (PK := PK) (SK := SK) Fresh).HasQueryBound scheme Z
       (filtered adversary) q := by
     unfold SecurityGame.HasQueryBound at hbound ⊢
-    rw [hpaper, probEvent_map] at hbound
-    rw [hlossy, probEvent_map]
-    refine le_antisymm probEvent_le_one (hbound ▸ probEvent_mono fun result _ hr => ?_)
+    rw [hpaper, prEvent_map] at hbound
+    rw [hlossy, prEvent_map]
+    refine le_antisymm (prEvent_le_one _) (hbound ▸ prEvent_mono fun result _ hr => ?_)
     exact le_trans (Finset.sum_le_sum fun kind _ => result.lossyCounts_le kind) hr
   rw [hadv]
   exact h q hq _ hboundLossy
@@ -643,15 +643,15 @@ theorem hasClassicalSecurityBits_of_lossy
     rw [lossyExperiment_filtered_eq_jointRun, randomOracle_run_map]
   have hadv : (gameWith (PK := PK) (SK := SK) Fresh).advantage scheme adversary =
       (lossyGameWith (PK := PK) (SK := SK) Fresh).advantage scheme (filtered adversary) := by
-    simp only [SecurityGame.advantage, hpaper, hlossy, probEvent_map]
+    simp only [SecurityGame.advantage, hpaper, hlossy, prEvent_map]
     refine probEvent_ext fun result hr => ?_
     simp [Function.comp, hvalid result hr]
   have hboundLossy : (lossyGameWith (PK := PK) (SK := SK) Fresh).HasQueryBound scheme Z
       (filtered adversary) q := by
     unfold SecurityGame.HasQueryBound at hbound ⊢
-    rw [hpaper, probEvent_map] at hbound
-    rw [hlossy, probEvent_map]
-    refine le_antisymm probEvent_le_one (hbound ▸ probEvent_mono fun result _ hr => ?_)
+    rw [hpaper, prEvent_map] at hbound
+    rw [hlossy, prEvent_map]
+    refine le_antisymm (prEvent_le_one _) (hbound ▸ prEvent_mono fun result _ hr => ?_)
     exact le_trans (Finset.sum_le_sum fun kind _ => result.lossyCounts_le kind) hr
   rw [hadv]
   exact h q hq _ hboundLossy
@@ -695,12 +695,12 @@ theorem notion_oneRequest_bound_factor [DecidableEq Sig] (Z : Finset QueryKind)
   have hadv : (SUFCMA.securityGame (PK := PK) (SK := SK)).advantage scheme adversary =
       (notion (modeOf Z)).advantage scheme adversary := by
     simp only [SecurityGame.advantage, SecurityNotion.advantage, hexp]
-    simp only [SUFCMA.lossyGame, notion_experiment_eq Z hZ scheme adversary, probEvent_map]
+    simp only [SUFCMA.lossyGame, notion_experiment_eq Z hZ scheme adversary, prEvent_map]
     rfl
   have hbound' : (SUFCMA.securityGame (PK := PK) (SK := SK)).HasQueryBound scheme Z adversary q := by
     simp only [SecurityGame.HasQueryBound, hexp]
     simpa only [SecurityNotion.HasQueryBound, notion_experiment_eq Z hZ scheme adversary,
-      probEvent_eq_one_iff, probFailure_eq_zero, true_and, support_map, Set.mem_image,
+      probEvent_eq_one_iff, OracleComp.prFail_eq_zero, true_and, support_map, Set.mem_image,
       forall_exists_index, and_imp, forall_apply_eq_imp_iff₂] using hbound
   rw [← hadv]
   exact h q hq adversary hbound'
@@ -720,12 +720,12 @@ theorem notion_oneRequest_bound [DecidableEq Sig] (Z : Finset QueryKind)
   have hadv : (SUFCMA.securityGame (PK := PK) (SK := SK)).advantage scheme adversary =
       (notion (modeOf Z)).advantage scheme adversary := by
     simp only [SecurityGame.advantage, SecurityNotion.advantage, hexp]
-    simp only [SUFCMA.lossyGame, notion_experiment_eq Z hZ scheme adversary, probEvent_map]
+    simp only [SUFCMA.lossyGame, notion_experiment_eq Z hZ scheme adversary, prEvent_map]
     rfl
   have hbound' : (SUFCMA.securityGame (PK := PK) (SK := SK)).HasQueryBound scheme Z adversary q := by
     simp only [SecurityGame.HasQueryBound, hexp]
     simpa only [SecurityNotion.HasQueryBound, notion_experiment_eq Z hZ scheme adversary,
-      probEvent_eq_one_iff, probFailure_eq_zero, true_and, support_map, Set.mem_image,
+      probEvent_eq_one_iff, OracleComp.prFail_eq_zero, true_and, support_map, Set.mem_image,
       forall_exists_index, and_imp, forall_apply_eq_imp_iff₂] using hbound
   rw [← hadv]
   exact h q hq adversary hbound'
@@ -744,12 +744,12 @@ theorem eufNotion_oneRequest_bound_factor (Z : Finset QueryKind) (hZ : QueryKind
   have hadv : (EUFCMA.securityGame (PK := PK) (SK := SK)).advantage scheme adversary =
       (EUFCMA.notion (modeOf Z)).advantage scheme adversary := by
     simp only [SecurityGame.advantage, SecurityNotion.advantage, hexp]
-    simp only [EUFCMA.lossyGame, eufNotion_experiment_eq Z hZ scheme adversary, probEvent_map]
+    simp only [EUFCMA.lossyGame, eufNotion_experiment_eq Z hZ scheme adversary, prEvent_map]
     rfl
   have hbound' : (EUFCMA.securityGame (PK := PK) (SK := SK)).HasQueryBound scheme Z adversary q := by
     simp only [SecurityGame.HasQueryBound, hexp]
     simpa only [SecurityNotion.HasQueryBound, eufNotion_experiment_eq Z hZ scheme adversary,
-      probEvent_eq_one_iff, probFailure_eq_zero, true_and, support_map, Set.mem_image,
+      probEvent_eq_one_iff, OracleComp.prFail_eq_zero, true_and, support_map, Set.mem_image,
       forall_exists_index, and_imp, forall_apply_eq_imp_iff₂] using hbound
   rw [← hadv]
   exact h q hq adversary hbound'
@@ -768,12 +768,12 @@ theorem eufNotion_oneRequest_bound (Z : Finset QueryKind) (hZ : QueryKind.hash �
   have hadv : (EUFCMA.securityGame (PK := PK) (SK := SK)).advantage scheme adversary =
       (EUFCMA.notion (modeOf Z)).advantage scheme adversary := by
     simp only [SecurityGame.advantage, SecurityNotion.advantage, hexp]
-    simp only [EUFCMA.lossyGame, eufNotion_experiment_eq Z hZ scheme adversary, probEvent_map]
+    simp only [EUFCMA.lossyGame, eufNotion_experiment_eq Z hZ scheme adversary, prEvent_map]
     rfl
   have hbound' : (EUFCMA.securityGame (PK := PK) (SK := SK)).HasQueryBound scheme Z adversary q := by
     simp only [SecurityGame.HasQueryBound, hexp]
     simpa only [SecurityNotion.HasQueryBound, eufNotion_experiment_eq Z hZ scheme adversary,
-      probEvent_eq_one_iff, probFailure_eq_zero, true_and, support_map, Set.mem_image,
+      probEvent_eq_one_iff, OracleComp.prFail_eq_zero, true_and, support_map, Set.mem_image,
       forall_exists_index, and_imp, forall_apply_eq_imp_iff₂] using hbound
   rw [← hadv]
   exact h q hq adversary hbound'
@@ -787,7 +787,7 @@ theorem securityGame_hasClassicalSecurityBits_mono {Scheme Kind : Type}
   intro q hq adversary hbound
   refine h q hq adversary ?_
   unfold SecurityGame.HasQueryBound at hbound ⊢
-  refine le_antisymm probEvent_le_one (hbound ▸ probEvent_mono fun result _ hr => ?_)
+  refine le_antisymm (prEvent_le_one _) (hbound ▸ prEvent_mono fun result _ hr => ?_)
   exact le_trans (Finset.sum_le_sum_of_subset hsub) hr
 
 end Xmss.Modes

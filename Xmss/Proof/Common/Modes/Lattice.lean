@@ -357,7 +357,7 @@ theorem advantage_eq_of_mode (m m' : CountingMode)
     (scheme : EpochBasedSignature (RandomOracleModel.World Input Output) PK SK Msg Sig L)
     (adversary : Adversary (RandomOracleModel.World Input Output) PK Msg Sig L) :
     (notion m).advantage scheme adversary = (notion m').advantage scheme adversary := by
-  simp only [SecurityNotion.advantage, experiment_notion_eq, probEvent_map]
+  simp only [SecurityNotion.advantage, experiment_notion_eq, prEvent_map]
   rfl
 
 /-- A query bound for a mode is a query bound for every mode charging less. -/

@@ -131,9 +131,8 @@ theorem romImpl_forwardOracles_run (input : OracleWorld.Domain) (cache : QueryCa
 theorem probEvent_signingLog_ne_nil_le {α : Type} (publicKey : PublicKey)
     (secretKey : Generic.SecretKey) (computation : OracleComp (OracleWorld + SigningSpec) α)
     (cache : QueryCache HashSpec) :
-    Pr[fun result : (α × QueryLog SigningSpec) × QueryCache HashSpec => result.1.2 ≠ [] |
-      (simulateQ romImpl (simulateQ (forwardOracles + signingOracle precomputedScheme secretKey)
-        computation).run).run cache] ≤
+    Pr{let result ← ((simulateQ romImpl (simulateQ (forwardOracles + signingOracle precomputedScheme secretKey)
+        computation).run).run cache)}[result.1.2 ≠ []] ≤
       expectedSimulatedQueryCount (cappedUnloggedMappedAdversaryImpl publicKey secretKey)
         IsSignQuery computation cache := by
   induction computation using OracleComp.inductionOn generalizing cache with
@@ -144,14 +143,14 @@ theorem probEvent_signingLog_ne_nil_le {α : Type} (publicKey : PublicKey)
       rcases input with world | request
       · simp only [IsSignQuery, if_false, zero_add]
         rw [show (forwardOracles + signingOracle precomputedScheme secretKey) (.inl world) =
-          forwardOracles world from rfl, romImpl_forwardOracles_run, probEvent_bind_eq_tsum,
-          tsum_probOutput_map_mul]
+          forwardOracles world from rfl, romImpl_forwardOracles_run, OracleComp.prEvent_bind_eq_tsum,
+          OracleComp.tsum_prEvent_map_mul]
         refine ENNReal.tsum_le_tsum fun result => mul_le_mul' le_rfl ?_
-        rw [probEvent_map]
-        refine (probEvent_mono fun outcome _ houtcome => ?_).trans (ih result.1 result.2)
+        rw [prEvent_map]
+        refine (prEvent_mono fun outcome _ houtcome => ?_).trans (ih result.1 result.2)
         simpa using houtcome
       · simp only [IsSignQuery, if_true]
-        exact probEvent_le_one.trans le_self_add
+        exact (prEvent_le_one _).trans le_self_add
 
 /-! ## Executions without a request -/
 
@@ -214,13 +213,12 @@ theorem realRun_log_eq_nil {α : Type} (secretKey : Generic.SecretKey)
 theorem probEvent_realRun_noSign_le {α : Type} (secretKey : Generic.SecretKey)
     (computation : OracleComp (OracleWorld + SigningSpec) α) (cache : QueryCache HashSpec)
     (event : α × QueryCache HashSpec → Prop) :
-    Pr[fun result => event (result.1.1, result.2) ∧ result.1.2 = [] |
-        realRun secretKey computation cache] ≤
-      Pr[event | (simulateQ romImpl (simulateQ forwardOnly computation)).run cache] := by
+    Pr{let result ← realRun secretKey computation cache}[event (result.1.1, result.2) ∧ result.1.2 = []] ≤
+      Pr{let x ← (simulateQ romImpl (simulateQ forwardOnly computation)).run cache}[event x] := by
   induction computation using OracleComp.inductionOn generalizing cache with
   | pure value =>
       classical
-      simp only [realRun, simulateQ_pure, WriterT.run_pure, StateT.run_pure, probEvent_pure]
+      simp only [realRun, simulateQ_pure, WriterT.run_pure, StateT.run_pure, prEvent_pure]
       split_ifs <;> simp_all
   | query_bind input next ih =>
       unfold realRun
@@ -235,11 +233,11 @@ theorem probEvent_realRun_noSign_le {α : Type} (secretKey : Generic.SecretKey)
             simulateQ forwardOnly (next answer))).run cache = _
           rw [simulateQ_bind, simulateQ_spec_query, StateT.run_bind]
         rw [show (forwardOracles + signingOracle precomputedScheme secretKey) (.inl world) =
-            forwardOracles world from rfl, romImpl_forwardOracles_run, probEvent_bind_eq_tsum,
-          tsum_probOutput_map_mul, hforward, probEvent_bind_eq_tsum]
+            forwardOracles world from rfl, romImpl_forwardOracles_run, OracleComp.prEvent_bind_eq_tsum,
+          OracleComp.tsum_prEvent_map_mul, hforward, OracleComp.prEvent_bind_eq_tsum]
         refine ENNReal.tsum_le_tsum fun result => mul_le_mul' le_rfl ?_
-        rw [probEvent_map]
-        refine (probEvent_mono fun outcome _ houtcome => ?_).trans (ih result.1 result.2)
+        rw [prEvent_map]
+        refine (prEvent_mono fun outcome _ houtcome => ?_).trans (ih result.1 result.2)
         simpa using houtcome
       · rw [probEvent_eq_zero fun outcome houtcome hevent => ?_]
         · exact zero_le
@@ -275,9 +273,8 @@ theorem probEvent_realRun_sign_eq {α : Type} (secretKey : Generic.SecretKey) (s
     (h : IsWeightedBound signCost computation budget) (hbudget : budget ≤ signCost)
     (cache : QueryCache HashSpec)
     (event : (α × QueryLog SigningSpec) × QueryCache HashSpec → Prop) :
-    Pr[fun result => event result ∧ result.1.2 ≠ [] | realRun secretKey computation cache] =
-      Pr[fun result => event result ∧ result.1.2 ≠ [] |
-        realRun secretKey (Direct.pruneDirect 0 computation) cache] := by
+    Pr{let result ← realRun secretKey computation cache}[event result ∧ result.1.2 ≠ []] =
+      Pr{let result ← realRun secretKey (Direct.pruneDirect 0 computation) cache}[event result ∧ result.1.2 ≠ []] := by
   induction computation using OracleComp.inductionOn generalizing budget cache event with
   | pure value => rfl
   | query_bind input next ih =>
@@ -286,8 +283,8 @@ theorem probEvent_realRun_sign_eq {α : Type} (secretKey : Generic.SecretKey) (s
       rcases input with (uniformInput | hashInput) | request
       · rw [Direct.pruneDirect_uniform_bind]
         unfold realRun
-        rw [Direct.run_logged_query_bind, Direct.run_logged_query_bind, probEvent_bind_eq_tsum,
-          probEvent_bind_eq_tsum,
+        rw [Direct.run_logged_query_bind, Direct.run_logged_query_bind, OracleComp.prEvent_bind_eq_tsum,
+          OracleComp.prEvent_bind_eq_tsum,
           show (forwardOracles + signingOracle precomputedScheme secretKey)
             (.inl (.inl uniformInput)) = forwardOracles (.inl uniformInput) from rfl]
         refine tsum_congr fun step => ?_
@@ -298,10 +295,10 @@ theorem probEvent_realRun_sign_eq {α : Type} (secretKey : Generic.SecretKey) (s
             obtain ⟨_, _, rfl⟩ := hstep
             rfl
           congr 1
-          rw [probEvent_map, probEvent_map]
+          rw [prEvent_map, prEvent_map]
           simp only [Function.comp_def, hlog, List.nil_append]
           exact ih step.1.1 _ (h.2 step.1.1) (by simpa [actionWeight] using hbudget) step.2 _
-        · rw [probOutput_eq_zero_of_not_mem_support hstep, zero_mul, zero_mul]
+        · rw [(prEvent_eq_zero_of_not_mem_support _) hstep, zero_mul, zero_mul]
       · -- After a hash query no request follows: neither side signs.
         have hlow : budget - actionWeight signCost (.inl (.inr hashInput)) < signCost := by
           have := h.1

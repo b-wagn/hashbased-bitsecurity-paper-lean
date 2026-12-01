@@ -19,19 +19,16 @@ open Hashing Wots Merkle Verify Keygen Signing Direct
 theorem decidingSecondLane_afterKeygen_le_expectedEncoding_add_fresh (adversary : Adversary)
     (keyResult : (PublicKey × Generic.SecretKey) × QueryCache HashSpec)
     (hkey : keyResult ∈ support ((simulateQ romImpl precomputedScheme.keygen).run ∅)) :
-    Pr[fun execution : GameOutcome × QueryCache HashSpec =>
-        execution.1.won = true ∧ ¬ OutcomeBadEventOccurs execution.2 execution.1 .encoding ∧
-          ¬ Deciding.DecidingChainValueRevealed execution.2 execution.1 |
-      (simulateQ romImpl (Deciding.adversaryPhase adversary keyResult.1.1 keyResult.1.2 >>=
-        Deciding.verificationPhase keyResult.1.1 keyResult.1.2)).run keyResult.2] ≤
+    Pr{let execution ← ((simulateQ romImpl (Deciding.adversaryPhase adversary keyResult.1.1 keyResult.1.2 >>=
+        Deciding.verificationPhase keyResult.1.1 keyResult.1.2)).run keyResult.2)}[execution.1.won = true ∧ ¬ OutcomeBadEventOccurs execution.2 execution.1 .encoding ∧
+          ¬ Deciding.DecidingChainValueRevealed execution.2 execution.1] ≤
       expectedSimulatedQueryCount romImpl
         (RandomOracle.IsRelevantHashQuery fun input => keygenStructuralTargetInput keyResult.1.2 keyResult.2 input ≠ input)
         (Deciding.adversaryPhase adversary keyResult.1.1 keyResult.1.2) keyResult.2 /
           ((2 ^ digestBits : Nat) : ℝ≥0∞) +
       (expectedSimulatedQueryCount romImpl (CappedEncodingMonitor.IsEncodingHashQuery keyResult.1.2.parameter)
           (Deciding.adversaryPhase adversary keyResult.1.1 keyResult.1.2) keyResult.2 +
-        Pr[fun result => result.2 (Direct.forgeryEncodingInput keyResult.1.1 result.1.1) = none |
-          (simulateQ romImpl (Deciding.adversaryPhase adversary keyResult.1.1 keyResult.1.2)).run keyResult.2]) *
+        Pr{let result ← (simulateQ romImpl (Deciding.adversaryPhase adversary keyResult.1.1 keyResult.1.2)).run keyResult.2}[result.2 (Direct.forgeryEncodingInput keyResult.1.1 result.1.1) = none]) *
         (TargetSum.acceptanceProbability * ((48 : ℝ≥0∞) / ((2 ^ digestBits : Nat) : ℝ≥0∞))) := by
   have hparameter := Deciding.keygen_publicKey_parameter_eq keyResult hkey
   have hsecond := decidingSecondLane_afterKeygen_le_expected_accepted
@@ -51,26 +48,23 @@ theorem decidingSecondLane_afterKeygen_le_expectedEncoding_add_fresh (adversary 
   ac_rfl
 
 noncomputable def forgedEncodingFreshProbability (adversary : Adversary) : ℝ≥0∞ :=
-  ∑' keyResult, Pr[= keyResult | (simulateQ romImpl precomputedScheme.keygen).run ∅] *
-    Pr[fun result => result.2 (Direct.forgeryEncodingInput keyResult.1.1 result.1.1) = none |
-      (simulateQ romImpl (Deciding.adversaryPhase adversary keyResult.1.1 keyResult.1.2)).run keyResult.2]
+  ∑' keyResult, Pr{let x ← (simulateQ romImpl precomputedScheme.keygen).run ∅}[x = keyResult] *
+    Pr{let result ← (simulateQ romImpl (Deciding.adversaryPhase adversary keyResult.1.1 keyResult.1.2)).run keyResult.2}[result.2 (Direct.forgeryEncodingInput keyResult.1.1 result.1.1) = none]
 
 theorem forgedEncodingFreshProbability_le_one (adversary : Adversary) :
     forgedEncodingFreshProbability adversary ≤ 1 := by
   unfold forgedEncodingFreshProbability
-  exact Direct.tsum_probOutput_mul_le _ _ _ (fun _ => probEvent_le_one)
+  exact Direct.tsum_probOutput_mul_le _ _ _ (fun _ => (prEvent_le_one _))
 
 theorem decidingSecondLane_probability_le_expectedEncoding_add_fresh (adversary : Adversary) :
-    Pr[fun execution : GameOutcome × QueryCache HashSpec =>
-        execution.1.won = true ∧ ¬ OutcomeBadEventOccurs execution.2 execution.1 .encoding ∧
-          ¬ Deciding.DecidingChainValueRevealed execution.2 execution.1 |
-      detailedGameWithCache precomputedScheme adversary] ≤
+    Pr{let execution ← detailedGameWithCache precomputedScheme adversary}[execution.1.won = true ∧ ¬ OutcomeBadEventOccurs execution.2 execution.1 .encoding ∧
+          ¬ Deciding.DecidingChainValueRevealed execution.2 execution.1] ≤
       Direct.expectedDirectStructuralQueries adversary / ((2 ^ digestBits : Nat) : ℝ≥0∞) +
         (expectedPrefixEncodingQueries adversary + forgedEncodingFreshProbability adversary) *
           (TargetSum.acceptanceProbability * ((48 : ℝ≥0∞) / ((2 ^ digestBits : Nat) : ℝ≥0∞))) := by
   unfold detailedGameWithCache detailedGameCore
   simp only [Deciding.detailedGameAfterKeygen_eq_phases]
-  rw [simulateQ_bind, StateT.run_bind, probEvent_bind_eq_tsum]
+  rw [simulateQ_bind, StateT.run_bind, OracleComp.prEvent_bind_eq_tsum]
   let structural := fun keyResult : (PublicKey × Generic.SecretKey) × QueryCache HashSpec =>
     expectedSimulatedQueryCount
       (cappedUnloggedMappedAdversaryImpl keyResult.1.1 keyResult.1.2)
@@ -79,11 +73,10 @@ theorem decidingSecondLane_probability_le_expectedEncoding_add_fresh (adversary 
     expectedSimulatedQueryCount romImpl (CappedEncodingMonitor.IsEncodingHashQuery keyResult.1.2.parameter)
       (Deciding.adversaryPhase adversary keyResult.1.1 keyResult.1.2) keyResult.2
   let fresh := fun keyResult : (PublicKey × Generic.SecretKey) × QueryCache HashSpec =>
-    Pr[fun result => result.2 (Direct.forgeryEncodingInput keyResult.1.1 result.1.1) = none |
-      (simulateQ romImpl (Deciding.adversaryPhase adversary keyResult.1.1 keyResult.1.2)).run keyResult.2]
+    Pr{let result ← (simulateQ romImpl (Deciding.adversaryPhase adversary keyResult.1.1 keyResult.1.2)).run keyResult.2}[result.2 (Direct.forgeryEncodingInput keyResult.1.1 result.1.1) = none]
   let rate := TargetSum.acceptanceProbability * ((48 : ℝ≥0∞) / ((2 ^ digestBits : Nat) : ℝ≥0∞))
   calc
-    _ ≤ ∑' keyResult, Pr[= keyResult | (simulateQ romImpl precomputedScheme.keygen).run ∅] *
+    _ ≤ ∑' keyResult, Pr{let x ← (simulateQ romImpl precomputedScheme.keygen).run ∅}[x = keyResult] *
         (structural keyResult / ((2 ^ digestBits : Nat) : ℝ≥0∞) +
           (encoding keyResult + fresh keyResult) * rate) := by
       apply ENNReal.tsum_le_tsum
@@ -93,7 +86,7 @@ theorem decidingSecondLane_probability_le_expectedEncoding_add_fresh (adversary 
         have h := decidingSecondLane_afterKeygen_le_expectedEncoding_add_fresh adversary keyResult hkey
         rw [Direct.expectedStructuralQueries_adversaryPhase_eq] at h
         exact h
-      · rw [probOutput_eq_zero_of_not_mem_support hkey, zero_mul, zero_mul]
+      · rw [(prEvent_eq_zero_of_not_mem_support _) hkey, zero_mul, zero_mul]
     _ = _ := by
       simp only [mul_add, add_mul, div_eq_mul_inv, ← mul_assoc, ENNReal.tsum_add,
         ENNReal.tsum_mul_right]
@@ -103,10 +96,8 @@ theorem decidingSecondLane_probability_le_expectedEncoding_add_fresh (adversary 
       ring
 
 theorem decidingSecondLane_probability_le_source_credit_add_fresh (adversary : Adversary) :
-    Pr[fun execution : GameOutcome × QueryCache HashSpec =>
-        execution.1.won = true ∧ ¬ OutcomeBadEventOccurs execution.2 execution.1 .encoding ∧
-          ¬ Deciding.DecidingChainValueRevealed execution.2 execution.1 |
-      detailedGameWithCache precomputedScheme adversary] ≤
+    Pr{let execution ← detailedGameWithCache precomputedScheme adversary}[execution.1.won = true ∧ ¬ OutcomeBadEventOccurs execution.2 execution.1 .encoding ∧
+          ¬ Deciding.DecidingChainValueRevealed execution.2 execution.1] ≤
       Direct.expectedDirectStructuralQueries adversary / ((2 ^ digestBits : Nat) : ℝ≥0∞) +
         (Direct.expectedDirectEncodingQueries adversary + expectedSourceSignerHashes adversary +
           forgedEncodingFreshProbability adversary) *

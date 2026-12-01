@@ -1,7 +1,7 @@
 import Xmss.Statement.EpochBasedSignature
 import Xmss.Statement.RandomOracleModel
 import Xmss.Statement.BitSecurity
-import VCVio.OracleComp.QueryTracking.LoggingOracle
+import VCVio.OracleComp.QueryTracking.LoggingOracle.Core
 import VCVio.OracleComp.QueryTracking.CostModel
 
 /-!

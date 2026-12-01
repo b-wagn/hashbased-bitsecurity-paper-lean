@@ -22,7 +22,7 @@ theorem mixedEncodingPrefixEvent_probability_le_terminal_credit
     (hbudget : ∀ key ∈ support CappedExecution.trajectoryProgrammedGlobalChainKeygen,
       CountedSourceBudget (Keygen.materializePrecomputation key.cache key.secretKey)
         limit (adversary.main key.publicKey) (CountedSourceState.initial key.cache)) (fallback : Option Encoding) :
-    Pr[fun result => MixedEncodingPrefixEvent result.1 result.2 fallback | Deciding.sourcePrefixProgram adversary] ≤
+    Pr{let result ← Deciding.sourcePrefixProgram adversary}[MixedEncodingPrefixEvent result.1 result.2 fallback] ≤
       ((limit - 1 : Nat) : ℝ≥0∞) / ((2 ^ digestBits : Nat) : ℝ≥0∞) +
         (2 * ((2 ^ digestBits : Nat) : ℝ≥0∞)⁻¹) *
           (Direct.expectedDirectEncodingQueries adversary + expectedSourceSignerHashes adversary +
@@ -61,14 +61,14 @@ theorem mixedEncodingPrefixProbability_le_terminal_credit (adversary : Adversary
   let rate := 2 * ((2 ^ digestBits : Nat) : ℝ≥0∞)⁻¹
   let credit := Direct.expectedDirectEncodingQueries adversary + Direct.expectedSourceSignerHashes adversary
   unfold mixedEncodingPrefixProbability mixedEncodingPrefixProgram
-  rw [probEvent_bind_eq_tsum]
+  rw [OracleComp.prEvent_bind_eq_tsum]
   calc
-    _ ≤ ∑' output : Digest, Pr[= output | $ᵗ Digest] *
+    _ ≤ ∑' output : Digest, Pr{let x ← $ᵗ Digest}[x = output] *
         (base + rate * (credit + if Code.ValidDigest (output) then 1 else 0)) := by
       apply ENNReal.tsum_le_tsum
       intro output
       apply mul_le_mul' le_rfl
-      simp only [bind_pure_comp, probEvent_map, Function.comp_def]
+      simp only [bind_pure_comp, prEvent_map, Function.comp_def]
       have h := mixedEncodingPrefixEvent_probability_le_terminal_credit adversary limit hpositive hbudget
         (Code.decodeDigest (output))
       have hvalid : (Code.decodeDigest (output)).isSome ↔
@@ -79,12 +79,12 @@ theorem mixedEncodingPrefixProbability_le_terminal_credit (adversary : Adversary
       rw [mul_add]
       simp_rw [mul_add]
       rw [ENNReal.tsum_add, ENNReal.tsum_mul_right,
-        tsum_probOutput_eq_one' (probFailure_of_liftM_PMF _), one_mul]
+        OracleComp.tsum_prEvent_eq_one (probFailure_of_liftM_PMF _), one_mul]
       congr 1
       rw [ENNReal.tsum_add, ENNReal.tsum_mul_right,
-        tsum_probOutput_eq_one' (probFailure_of_liftM_PMF _), one_mul]
+        OracleComp.tsum_prEvent_eq_one (probFailure_of_liftM_PMF _), one_mul]
       congr 1
-      rw [← TargetSum.probEvent_validDigest_uniform, probEvent_eq_tsum_ite,
+      rw [← TargetSum.probEvent_validDigest_uniform, OracleComp.prEvent_eq_tsum_ite,
         ← ENNReal.tsum_mul_left]
       apply tsum_congr
       intro output
@@ -96,7 +96,7 @@ theorem decidingFirstLane_probability_le_terminal_credit
     (hbudget : ∀ key ∈ support CappedExecution.trajectoryProgrammedGlobalChainKeygen,
       CountedSourceBudget (Keygen.materializePrecomputation key.cache key.secretKey)
         limit (adversary.main key.publicKey) (CountedSourceState.initial key.cache)) :
-    Pr[Deciding.WinningDecidingFirstLaneBadEventOccurs | cappedDetailedGameWithEncodingTrace adversary] ≤
+    Pr{let x ← cappedDetailedGameWithEncodingTrace adversary}[Deciding.WinningDecidingFirstLaneBadEventOccurs x] ≤
       ((limit - 1 : Nat) : ℝ≥0∞) / ((2 ^ digestBits : Nat) : ℝ≥0∞) +
         ((2 + TargetSum.acceptanceProbability) *
           (Direct.expectedDirectEncodingQueries adversary + expectedSourceSignerHashes adversary) +

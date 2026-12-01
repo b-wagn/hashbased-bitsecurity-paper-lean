@@ -22,7 +22,7 @@ noncomputable local instance : SampleableType (LeafIndex → ChainIndex → Dige
 @[simp]
 theorem Keygen.probOutput_sampleSecret
     (secret : LeafIndex → ChainIndex → Digest) :
-    Pr[= secret | sampleSecret] =
+    Pr{let x ← sampleSecret}[x = secret] =
       (Fintype.card (LeafIndex → ChainIndex → Digest) : ENNReal)⁻¹ := by
   rw [sampleSecret_eq]
   exact probOutput_uniformSample (LeafIndex → ChainIndex → Digest) secret

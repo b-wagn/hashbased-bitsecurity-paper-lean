@@ -73,6 +73,6 @@ noncomputable instance : DecidablePred (IsHazardQuery (Index := Index)) :=
   Classical.decPred _
 
 noncomputable instance : IsUniformSpec (World Index) :=
-  IsUniformSpec.ofFintypeInhabited _
+  UniformAnswerMeasure.ofFiniteNonempty _
 
 end Xmss.Generic.FirstLaneOracleSimulation

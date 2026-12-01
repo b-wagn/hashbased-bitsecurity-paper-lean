@@ -30,16 +30,16 @@ omit [Code] in
 theorem expectedHazardQueries_eq_trace (table : Index → Digest)
     (computation : OracleComp (FirstLaneOracleSimulation.World Index) α) :
     expectedSimulatedQueryCount (eagerUnitImpl table) FirstLaneOracleSimulation.IsHazardQuery computation () =
-      ∑' result, Pr[= result | (simulateQ (FirstLaneOracleSimulation.eagerTraceImpl table) computation).run] *
+      ∑' result, Pr{let x ← (simulateQ (FirstLaneOracleSimulation.eagerTraceImpl table) computation).run}[x = result] *
         (FirstLaneOracleSimulation.hazardCount result.2 : ℝ≥0∞) := by
   induction computation using OracleComp.inductionOn with
   | pure value => simp [FirstLaneOracleSimulation.hazardCount, simulateQ_pure]
   | query_bind input next ih =>
-      rw [expected_eagerUnit_query_bind, FirstLaneOracleSimulation.eagerTrace_query_bind_run, tsum_probOutput_bind_mul]
-      simp only [bind_pure_comp, tsum_probOutput_map_mul, FirstLaneOracleSimulation.hazardCount_append,
+      rw [expected_eagerUnit_query_bind, FirstLaneOracleSimulation.eagerTrace_query_bind_run, OracleComp.tsum_prEvent_bind_mul]
+      simp only [bind_pure_comp, OracleComp.tsum_prEvent_map_mul, FirstLaneOracleSimulation.hazardCount_append,
         hazardCount_traceFragment, Nat.cast_add]
       have htail (output : (FirstLaneOracleSimulation.World Index).Range input) :
-          (∑' result, Pr[= result | (simulateQ (FirstLaneOracleSimulation.eagerTraceImpl table) (next output)).run] *
+          (∑' result, Pr{let x ← (simulateQ (FirstLaneOracleSimulation.eagerTraceImpl table) (next output)).run}[x = result] *
             (((if FirstLaneOracleSimulation.IsHazardQuery input then 1 else 0 : ℕ) : ℝ≥0∞) +
               (FirstLaneOracleSimulation.hazardCount result.2 : ℝ≥0∞))) =
             (if FirstLaneOracleSimulation.IsHazardQuery input then 1 else 0) +
@@ -57,9 +57,9 @@ theorem expectedHazardQueries_eq_trace (table : Index → Digest)
 omit [Code] in
 theorem expectedEagerHazardQueries_eq_trace (computation : OracleComp (FirstLaneOracleSimulation.World Index) α) :
     expectedEagerQueryCount FirstLaneOracleSimulation.IsHazardQuery computation =
-      ∑' result, Pr[= result | FirstLaneOracleSimulation.eagerExperiment computation] * (FirstLaneOracleSimulation.hazardCount result.2.2 : ℝ≥0∞) := by
-  simp only [FirstLaneOracleSimulation.eagerExperiment, tsum_probOutput_bind_mul, bind_pure_comp,
-    tsum_probOutput_map_mul, expectedEagerQueryCount, expectedHazardQueries_eq_trace]
+      ∑' result, Pr{let x ← FirstLaneOracleSimulation.eagerExperiment computation}[x = result] * (FirstLaneOracleSimulation.hazardCount result.2.2 : ℝ≥0∞) := by
+  simp only [FirstLaneOracleSimulation.eagerExperiment, OracleComp.tsum_prEvent_bind_mul, bind_pure_comp,
+    OracleComp.tsum_prEvent_map_mul, expectedEagerQueryCount, expectedHazardQueries_eq_trace]
 
 omit [Fintype Index] [DecidableEq Index] in
 omit [Code] in
@@ -80,10 +80,10 @@ omit [Code] in
 theorem expectedEagerHazardQueries_enforce_eq (fuel : ℕ)
     (computation : OracleComp (FirstLaneOracleSimulation.World Index) α) :
     expectedEagerQueryCount FirstLaneOracleSimulation.IsHazardQuery (FirstLaneOracleSimulation.enforceHazardBound fuel computation) =
-      ∑' result, Pr[= result | FirstLaneOracleSimulation.eagerExperiment computation] *
+      ∑' result, Pr{let x ← FirstLaneOracleSimulation.eagerExperiment computation}[x = result] *
         ((min fuel (FirstLaneOracleSimulation.hazardCount result.2.2) : ℕ) : ℝ≥0∞) := by
   rw [expectedEagerHazardQueries_eq_trace, FirstLaneOracleSimulation.eagerExperiment_enforceHazardBound_eq_map,
-    tsum_probOutput_map_mul]
+    OracleComp.tsum_prEvent_map_mul]
   simp only [FirstLaneOracleSimulation.enforceEagerResult, hazardCount_enforceHazardTrace]
 
 /-- info: 'Xmss.TargetSum.FirstLaneOracleSimulation.expectedEagerHazardQueries_eq_trace' depends on axioms: [propext, Classical.choice, Quot.sound] -/

@@ -145,8 +145,8 @@ theorem probEvent_realFlat_le (adversary : Adversary) (limit : Nat)
     (hverify : ∀ z ∈ support (advRun adversary keys warm), ShareRealCap.realCost z.2 ≤ limit →
       ∀ w ∈ support (verRun keys z),
         verifyCost keys.2.seed w.2 ≤ (limit - ShareRealCap.realCost z.2) + verifierAllowance) :
-    Pr[fun r => event r ∧ r.1.1.2.1 = true | realFlat adversary keys warm] ≤
-      Pr[event | realFlatJ adversary limit keys warm] := by
+    Pr{let r ← realFlat adversary keys warm}[event r ∧ r.1.1.2.1 = true] ≤
+      Pr{let x ← realFlatJ adversary limit keys warm}[event x] := by
   classical
   -- The capped verifier, after a phase whose remainder is read off.
   let capped : (Forgery × Nat) × RealState →
@@ -164,11 +164,11 @@ theorem probEvent_realFlat_le (adversary : Adversary) (limit : Nat)
     (adversary.main keys.2) limit (1, [], warm) capped
   rw [hJ]
   refine le_trans ?_ hstep
-  rw [realCost_start, Nat.zero_add, realFlat_eq, probEvent_bind_eq_tsum, probEvent_bind_eq_tsum]
+  rw [realCost_start, Nat.zero_add, realFlat_eq, OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_bind_eq_tsum]
   refine ENNReal.tsum_le_tsum fun z => ?_
   by_cases hz : z ∈ support (advRun adversary keys warm)
   · refine mul_le_mul' le_rfl ?_
-    rw [probEvent_map]
+    rw [prEvent_map]
     by_cases hcost : ShareRealCap.realCost z.2 ≤ limit
     · -- within the cap, the capped verifier is the verifier
       have hlaw : 𝒟[(simulateQ realWorldImpl
@@ -176,7 +176,7 @@ theorem probEvent_realFlat_le (adversary : Adversary) (limit : Nat)
             (1, z.2.2.2)] =
           𝒟[(fun w => (some w.1, w.2)) <$> verRun keys z] := by
         refine evalDist_capCompOpt realWorldImpl (chargedWeight keys.2.seed)
-          (verifyCost keys.2.seed) (reportsCost_verify keys.2.seed) (fun _ _ => probFailure_eq_zero)
+          (verifyCost keys.2.seed) (reportsCost_verify keys.2.seed) (fun _ _ => OracleComp.prFail_eq_zero)
           _ _ (1, z.2.2.2) fun w hw => ?_
         rw [verifyCost_one, Nat.zero_add]
         exact hverify z hz hcost w hw
@@ -187,21 +187,19 @@ theorem probEvent_realFlat_le (adversary : Adversary) (limit : Nat)
               (1, z.2.2.2) >>= _] = _
         rw [evalDist_bind, hlaw, ← evalDist_bind, bind_map_left]
         rfl
-      calc Pr[fun r => event r ∧ r.1.1.2.1 = true |
-            verRun keys z >>= fun w => pure (assemble z w)]
-          ≤ Pr[event | verRun keys z >>= fun w => pure (assemble z w)] :=
-            probEvent_mono fun r _ h => h.1
-        _ = Pr[event | capped ((z.1, limit - ShareRealCap.realCost z.2), z.2)] :=
+      calc Pr{let r ← verRun keys z >>= fun w => pure (assemble z w)}[event r ∧ r.1.1.2.1 = true]
+          ≤ Pr{let x ← verRun keys z >>= fun w => pure (assemble z w)}[event x] :=
+            prEvent_mono fun r _ h => h.1
+        _ = Pr{let x ← capped ((z.1, limit - ShareRealCap.realCost z.2), z.2)}[event x] :=
             (probEvent_congr' (fun _ _ => Iff.rfl) hbind).symm
-        _ = Pr[(fun p : (Forgery × RealState) × _ =>
-              ShareRealCap.realCost p.1.2 ≤ limit ∧ event p.2) ∘ fun b => (z, b) |
-            capped ((z.1, limit - ShareRealCap.realCost z.2), z.2)] :=
+        _ = Pr{let x ← capped ((z.1, limit - ShareRealCap.realCost z.2), z.2)}[((fun p : (Forgery × RealState) × _ =>
+              ShareRealCap.realCost p.1.2 ≤ limit ∧ event p.2) ∘ fun b => (z, b)) x] :=
             probEvent_congr' (fun b _ => by simp [hcost]) rfl
     · -- beyond the cap the forgery is not accepted
       refine le_of_eq_of_le (b := 0) (probEvent_eq_zero fun r hr hev => ?_) zero_le
       simp only [mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hr
       obtain ⟨w, hw, rfl⟩ := hr
       exact hcost (haccepted z hz w hw hev.2)
-  · rw [probOutput_eq_zero_of_not_mem_support hz, zero_mul, zero_mul]
+  · rw [(prEvent_eq_zero_of_not_mem_support _) hz, zero_mul, zero_mul]
 
 end SlhDsaSecurity.ShareJoint

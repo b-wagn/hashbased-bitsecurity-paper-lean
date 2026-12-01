@@ -30,7 +30,7 @@ noncomputable def replayFallbackRate : ℝ≥0∞ :=
   replayCollisionRate + (1 - TargetSum.acceptanceProbability) * replayCollisionRate
 
 theorem replayFallbackScore_average (target : Digest) :
-    (∑' output, Pr[= output | $ᵗ Digest] *
+    (∑' output, Pr{let x ← $ᵗ Digest}[x = output] *
       (replayScore target output +
         if ¬ Code.ValidDigest (output) then replayCollisionRate else 0)) =
       replayFallbackRate := by
@@ -40,7 +40,7 @@ theorem replayFallbackScore_average (target : Digest) :
   unfold replayFallbackRate
   congr 1
   rw [← code_acceptanceProbability, ← Code.probEvent_invalidDigest_uniformHashOutput,
-    probEvent_eq_tsum_ite,
+    OracleComp.prEvent_eq_tsum_ite,
     ← ENNReal.tsum_mul_right]
   apply tsum_congr
   intro output
@@ -57,22 +57,22 @@ theorem replayFallbackExperiment_lower
       (candidate, randomness)) = none)
     (hfallback : cache (CacheView.encodingInput keyResult.1.2.parameter leafIndex
       (fallback, randomness)) = none) :
-    replayFallbackRate ≤ Pr[= true | replayFallbackExperiment keyResult.1.1 leafIndex candidate fallback
-      (CacheReplay.signWithEncoding keyResult.2 keyResult.1.2 leafIndex randomness encoding) cache] := by
+    replayFallbackRate ≤ Pr{let x ← (replayFallbackExperiment keyResult.1.1 leafIndex candidate fallback
+      (CacheReplay.signWithEncoding keyResult.2 keyResult.1.2 leafIndex randomness encoding) cache)}[x = true] := by
   classical
   have hparameter := Deciding.keygen_publicKey_parameter_eq keyResult hkey
   have htarget : Code.ValidDigest (digestOfEncoding encoding) :=
     ⟨encoding, digestOfEncoding_decode encoding hvalid⟩
   unfold replayFallbackExperiment
-  change replayFallbackRate ≤ Pr[= true | (randomOracle (CacheView.encodingInput keyResult.1.1.parameter
-    leafIndex (candidate, randomness))).run cache >>= _]
+  change replayFallbackRate ≤ Pr{let x ← ((randomOracle (CacheView.encodingInput keyResult.1.1.parameter
+    leafIndex (candidate, randomness))).run cache >>= _)}[x = true]
   rw [hparameter, randomOracle_run_none_eq_uniformHashOutput _ _ hcandidate,
-    uniformHashOutput, bind_map_left, ← probEvent_eq_eq_probOutput, probEvent_bind_eq_tsum,
+    uniformHashOutput, bind_map_left, ← probEvent_eq_eq_probOutput, OracleComp.prEvent_bind_eq_tsum,
     ← replayFallbackScore_average (digestOfEncoding encoding)]
   apply ENNReal.tsum_le_tsum
   intro output
   apply mul_le_mul' le_rfl
-  simp only [bind_pure_comp, probEvent_map, Function.comp_def]
+  simp only [bind_pure_comp, prEvent_map, Function.comp_def]
   by_cases haccepted : Code.ValidDigest (output)
   · simp only [haccepted, if_true, not_true_eq_false, if_false, add_zero]
     exact replayScore_le_cached_verification keyResult hkey leafIndex candidate encoding hvalid randomness
@@ -122,17 +122,17 @@ theorem signedReplayFallbackExperiment_lower
     (hcandidate : candidate ≠ request.message) (hfallback : fallback ≠ request.message)
     (hne : fallback ≠ candidate) :
     (131071 / 131072 : ℝ≥0∞) * replayFallbackRate ≤
-      Pr[= true | signedReplayFallbackExperiment keyResult request candidate fallback] := by
+      Pr{let x ← signedReplayFallbackExperiment keyResult request candidate fallback}[x = true] := by
   classical
   let signing := (simulateQ romImpl
     (Signing.precomputedCappedSign keyResult.1.2 request.epoch request.message)).run keyResult.2
   calc
-    _ ≤ Pr[fun result => result.1 ≠ none | signing] * replayFallbackRate :=
+    _ ≤ Pr{let result ← signing}[result.1 ≠ none] * replayFallbackRate :=
       mul_le_mul' (signing_success_gt_131071_over_131072 keyResult hkey request.epoch request.message).le le_rfl
     _ ≤ _ := by
-      rw [probEvent_eq_tsum_ite, ← ENNReal.tsum_mul_right]
+      rw [OracleComp.prEvent_eq_tsum_ite, ← ENNReal.tsum_mul_right]
       unfold signedReplayFallbackExperiment
-      rw [probOutput_bind_eq_tsum]
+      rw [OracleComp.prEvent_bind_eq_tsum]
       apply ENNReal.tsum_le_tsum
       rintro ⟨answer, signCache⟩
       by_cases hmem : (answer, signCache) ∈ support signing
@@ -154,8 +154,8 @@ theorem signedReplayFallbackExperiment_lower
                 (some original) signCache hmem candidate hcandidate original.randomness
             · exact encodingInput_fresh_after_signing keyResult hkey request
                 (some original) signCache hmem fallback hfallback original.randomness
-      · have hzero := probOutput_eq_zero_of_not_mem_support hmem
-        change _ ≤ Pr[= (answer, signCache) | signing] * _
+      · have hzero := (prEvent_eq_zero_of_not_mem_support _) hmem
+        change _ ≤ Pr{let x ← signing}[x = (answer, signCache)] * _
         rw [hzero]
         simp
 

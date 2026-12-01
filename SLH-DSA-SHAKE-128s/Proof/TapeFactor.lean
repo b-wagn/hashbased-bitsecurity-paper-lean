@@ -357,7 +357,7 @@ open scoped Classical in
 the selection argument needs, and both are read off the same case split. -/
 theorem splitTapeRecorder_step (leftKeep rightKeep : Bytes → σ → Prop)
     (queried : OracleWorld.Domain) (state : SplitTapeState σ) :
-    Pr[⊥ | ((splitTapeRecorder leftKeep rightKeep) queried).run state] = 0 ∧
+    prFail (((splitTapeRecorder leftKeep rightKeep) queried).run state) = 0 ∧
       ∀ step ∈ support (((splitTapeRecorder leftKeep rightKeep) queried).run state),
         rightOf state <+: rightOf step.2 := by
   classical
@@ -472,8 +472,8 @@ open scoped Classical in
 /-- A constant conjunct factors out of an event. -/
 theorem probEvent_const_and {γ : Type} (run : ProbComp γ) (constant : Prop)
     (event : γ → Prop) :
-    Pr[fun value => constant ∧ event value | run] =
-      if constant then Pr[event | run] else 0 := by
+    Pr{let value ← run}[constant ∧ event value] =
+      if constant then Pr{let x ← run}[event x] else 0 := by
   classical
   by_cases hconstant : constant
   · rw [if_pos hconstant]

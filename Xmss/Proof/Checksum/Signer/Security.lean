@@ -64,7 +64,7 @@ theorem signer_advantage_le_of_loss (requests : Bool) (bits : ℕ) (hbits : bits
       (q : ℝ≥0∞) / ((2 ^ bits : ℕ) : ℝ≥0∞) := by
   by_cases hhuge : 2 ^ bits ≤ q
   · calc
-      _ ≤ 1 := probEvent_le_one
+      _ ≤ 1 := (prEvent_le_one _)
       _ = ((2 ^ bits : ℕ) : ℝ≥0∞) / ((2 ^ bits : ℕ) : ℝ≥0∞) :=
         (ENNReal.div_self (by positivity) (ENNReal.natCast_ne_top _)).symm
       _ ≤ _ := by gcongr

@@ -62,13 +62,13 @@ noncomputable def game
 noncomputable def advantage
     (scheme : EpochBasedSignature (RandomOracleModel.World Input Output) PK SK Msg Sig L)
     (adversary : Adversary (RandomOracleModel.World Input Output) PK Msg Sig L) : ℝ≥0∞ :=
-  Pr[fun result => result.1 = true | game scheme adversary]
+  Pr{let result ← game scheme adversary}[result.1 = true]
 
 /-- The adversary makes at most `q` signing queries, with probability 1. -/
 def HasRequestBound
     (scheme : EpochBasedSignature (RandomOracleModel.World Input Output) PK SK Msg Sig L)
     (adversary : Adversary (RandomOracleModel.World Input Output) PK Msg Sig L) (q : ℕ) : Prop :=
-  Pr[fun result => result.2 ≤ q | game scheme adversary] = 1
+  Pr{let result ← game scheme adversary}[result.2 ≤ q] = 1
 
 /-- At most `δ · q` failure probability for every adversary with at most `q` signing requests. -/
 def HasCorrectnessError

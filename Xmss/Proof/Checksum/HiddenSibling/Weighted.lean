@@ -174,13 +174,13 @@ theorem expected_direct_add_sign_le {α σ : Type}
           (actionWeight signCost input : ℝ≥0∞) := by
         rcases input with (uniformInput | hashInput) | request <;>
           simp [actionWeight, IsSignQuery]
-      have hrest : ∑' result, Pr[= result | (impl input).run state] *
+      have hrest : ∑' result, Pr{let x ← (impl input).run state}[x = result] *
             expectedSimulatedQueryCount impl Direct.IsDirectHashQuery (next result.1) result.2 +
-          signCost * ∑' result, Pr[= result | (impl input).run state] *
+          signCost * ∑' result, Pr{let x ← (impl input).run state}[x = result] *
             expectedSimulatedQueryCount impl IsSignQuery (next result.1) result.2 ≤
           ((budget - actionWeight signCost input : ℕ) : ℝ≥0∞) := by
         rw [← ENNReal.tsum_mul_left, ← ENNReal.tsum_add]
-        refine le_of_eq_of_le (b := ∑' result, Pr[= result | (impl input).run state] *
+        refine le_of_eq_of_le (b := ∑' result, Pr{let x ← (impl input).run state}[x = result] *
           (expectedSimulatedQueryCount impl Direct.IsDirectHashQuery (next result.1) result.2 +
             signCost * expectedSimulatedQueryCount impl IsSignQuery (next result.1) result.2))
           (tsum_congr fun result => by ring) ?_
@@ -190,10 +190,10 @@ theorem expected_direct_add_sign_le {α σ : Type}
       calc
         _ = ((if Direct.IsDirectHashQuery input then 1 else 0 : ℝ≥0∞) +
               signCost * (if IsSignQuery input then 1 else 0 : ℝ≥0∞)) +
-            (∑' result, Pr[= result | (impl input).run state] *
+            (∑' result, Pr{let x ← (impl input).run state}[x = result] *
                 expectedSimulatedQueryCount impl Direct.IsDirectHashQuery (next result.1)
                   result.2 +
-              signCost * ∑' result, Pr[= result | (impl input).run state] *
+              signCost * ∑' result, Pr{let x ← (impl input).run state}[x = result] *
                 expectedSimulatedQueryCount impl IsSignQuery (next result.1) result.2) := by
           ring
         _ ≤ (actionWeight signCost input : ℝ≥0∞) +
@@ -237,7 +237,7 @@ theorem expectedSign_eq_of_uniformFaithful {α σ τ : Type}
       rw [isWeightedBound_query_bind_iff] at h
       rcases input with (uniformInput | hashInput) | request
       · rw [expectedSimulatedQueryCount_query_bind, expectedSimulatedQueryCount_query_bind,
-          hleft, hright, tsum_probOutput_map_mul, tsum_probOutput_map_mul]
+          hleft, hright, OracleComp.tsum_prEvent_map_mul, OracleComp.tsum_prEvent_map_mul]
         simp only [IsSignQuery, if_false, zero_add]
         refine tsum_congr fun sample => congrArg _ ?_
         exact ih sample _ (h.2 sample) (by simpa [actionWeight] using hbudget) _ _

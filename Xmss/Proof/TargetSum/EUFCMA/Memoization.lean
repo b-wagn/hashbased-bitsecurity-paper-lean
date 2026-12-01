@@ -80,22 +80,22 @@ theorem transcriptReduction_win (publicKey : PublicKey) (adversary : Adversary)
 
 theorem prob_sourceGame_le_memo (sign : SignRequest → OracleComp HashSpec (Option Generic.Signature))
     (publicKey : PublicKey) (adversary : Adversary) (cache : QueryCache HashSpec) :
-    Pr[= true | Seeded.evaluateSource sign (sourceGame publicKey adversary) cache] ≤
-      Pr[= true | Seeded.evaluateSource sign (sourceGame publicKey (Seeded.memoAdversary adversary)) cache] := by
+    Pr{let x ← Seeded.evaluateSource sign (sourceGame publicKey adversary) cache}[x = true] ≤
+      Pr{let x ← Seeded.evaluateSource sign (sourceGame publicKey (Seeded.memoAdversary adversary)) cache}[x = true] := by
   unfold Seeded.evaluateSource
   rw [probOutput_congr rfl (Seeded.evalDist_runSigning_memoize sign (sourceGame publicKey adversary) cache)]
-  change Pr[= true | Seeded.evaluateSource sign (DeterministicSigning.memoize (sourceGame publicKey adversary) ∅) cache] ≤
-    Pr[= true | Seeded.evaluateSource sign (sourceGame publicKey (Seeded.memoAdversary adversary)) cache]
+  change Pr{let x ← Seeded.evaluateSource sign (DeterministicSigning.memoize (sourceGame publicKey adversary) ∅) cache}[x = true] ≤
+    Pr{let x ← Seeded.evaluateSource sign (sourceGame publicKey (Seeded.memoAdversary adversary)) cache}[x = true]
   rw [← fst_transcriptReduction, ← snd_transcriptReduction, Seeded.evaluateSource_map, Seeded.evaluateSource_map]
-  simp only [← probEvent_eq_eq_probOutput, probEvent_map]
-  apply probEvent_mono
+  simp only [← probEvent_eq_eq_probOutput, prEvent_map]
+  apply prEvent_mono
   intro result hresult hwin
   exact transcriptReduction_win publicKey adversary result (Seeded.evaluateSource_support sign _ cache hresult) hwin
 
 theorem prob_tableGameAfterSecrets_le_memo (adversary : Adversary) (parameter : PublicParameter)
     (outputs : Seeded.ChainSecrets) (randomizers : Seeded.RandomizerOutputs) (cache : QueryCache HashSpec) :
-    Pr[= true | (simulateQ romImpl (tableGameAfterSecrets adversary parameter outputs randomizers)).run' cache] ≤
-      Pr[= true | (simulateQ romImpl (tableGameAfterSecrets (Seeded.memoAdversary adversary) parameter outputs randomizers)).run' cache] := by
+    Pr{let x ← (simulateQ romImpl (tableGameAfterSecrets adversary parameter outputs randomizers)).run' cache}[x = true] ≤
+      Pr{let x ← (simulateQ romImpl (tableGameAfterSecrets (Seeded.memoAdversary adversary) parameter outputs randomizers)).run' cache}[x = true] := by
   unfold tableGameAfterSecrets
   rw [Seeded.run'_lift_hash_bind, Seeded.run'_lift_hash_bind]
   apply probOutput_bind_mono
@@ -104,7 +104,7 @@ theorem prob_tableGameAfterSecrets_le_memo (adversary : Adversary) (parameter : 
   exact prob_sourceGame_le_memo _ _ _ _
 
 theorem prob_independentTableGame_le_memo (adversary : Adversary) :
-    Pr[= true | independentTableGame adversary] ≤ Pr[= true | independentTableGame (Seeded.memoAdversary adversary)] := by
+    Pr{let x ← independentTableGame adversary}[x = true] ≤ Pr{let x ← independentTableGame (Seeded.memoAdversary adversary)}[x = true] := by
   unfold independentTableGame
   apply probOutput_bind_mono
   intro material _

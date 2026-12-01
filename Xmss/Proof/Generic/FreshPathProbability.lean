@@ -30,7 +30,7 @@ theorem hashPath_run_succ (inputs : ℕ → Digest → HashInput) (start steps :
 
 omit [Code] in
 theorem uniform_ne_probability (target : Digest) :
-    Pr[fun output : Digest => output ≠ target | $ᵗ Digest] =
+    Pr{let output ← $ᵗ Digest}[output ≠ target] =
       1 - ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹ := by
   apply ENNReal.eq_sub_of_add_eq (by finiteness)
   simpa only [uniform_eq_probability, probFailure_uniformSample, tsub_zero, add_comm] using
@@ -49,8 +49,7 @@ theorem hashPath_miss_probability (inputs : ℕ → Digest → HashInput) (hones
       ∃ output, cache (inputs i (honest i)) = some output ∧ output = honest (i + 1))
     (hfresh : ∀ i, start ≤ i → i < start + steps →
       ∀ other, other ≠ honest i → cache (inputs i other) = none) :
-    Pr[fun result : Digest × QueryCache HashSpec => result.1 ≠ honest (start + steps) |
-      (simulateQ randomOracle (hashPath inputs start steps value)).run cache] =
+    Pr{let result ← (simulateQ randomOracle (hashPath inputs start steps value)).run cache}[result.1 ≠ honest (start + steps)] =
       if value = honest start then 0 else (1 - ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹) ^ steps := by
   classical
   induction steps generalizing start value cache with
@@ -74,10 +73,9 @@ theorem hashPath_miss_probability (inputs : ℕ → Digest → HashInput) (hones
       · rw [if_neg hvalue, randomOracle_run_none_eq_uniformHashOutput _ _
           (hfresh start le_rfl (by omega) value hvalue), uniformHashOutput, bind_map_left]
         have htail (output : Digest) :
-            Pr[fun result : Digest × QueryCache HashSpec => result.1 ≠ honest (start + (steps + 1)) |
-              (simulateQ randomOracle
+            Pr{let result ← ((simulateQ randomOracle
                 (hashPath inputs (start + 1) steps (output))).run
-                  (cache.cacheQuery (inputs start value) output)] =
+                  (cache.cacheQuery (inputs start value) output))}[result.1 ≠ honest (start + (steps + 1))] =
               if output = honest (start + 1) then 0
               else (1 - ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹) ^ steps := by
           have h := ih (start + 1) (output)
@@ -93,12 +91,12 @@ theorem hashPath_miss_probability (inputs : ℕ → Digest → HashInput) (hones
             rw [QueryCache.cacheQuery_of_ne]
             · exact hfresh i (by omega) (by omega) other hother
             · exact hseparate i (by omega) (by omega) start le_rfl (by omega) (by omega) _ _
-        rw [probEvent_bind_eq_tsum]
+        rw [OracleComp.prEvent_bind_eq_tsum]
         simp_rw [htail]
         calc
-          _ = Pr[fun output : Digest => output ≠ honest (start + 1) | $ᵗ Digest] *
+          _ = Pr{let output ← $ᵗ Digest}[output ≠ honest (start + 1)] *
               (1 - ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹) ^ steps := by
-            rw [probEvent_eq_tsum_ite, ← ENNReal.tsum_mul_right]
+            rw [OracleComp.prEvent_eq_tsum_ite, ← ENNReal.tsum_mul_right]
             apply tsum_congr
             intro output
             by_cases h : output = honest (start + 1)
@@ -116,15 +114,14 @@ theorem hashPath_hit_probability (inputs : ℕ → Digest → HashInput) (honest
       ∃ output, cache (inputs i (honest i)) = some output ∧ output = honest (i + 1))
     (hfresh : ∀ i, start ≤ i → i < start + steps →
       ∀ other, other ≠ honest i → cache (inputs i other) = none) :
-    Pr[fun result : Digest × QueryCache HashSpec => result.1 = honest (start + steps) |
-      (simulateQ randomOracle (hashPath inputs start steps value)).run cache] =
+    Pr{let result ← (simulateQ randomOracle (hashPath inputs start steps value)).run cache}[result.1 = honest (start + steps)] =
       if value = honest start then 1 else 1 - (1 - ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹) ^ steps := by
   have hmiss := hashPath_miss_probability inputs honest start steps value cache hseparate hhonest hfresh
   have hsum := probEvent_compl
     ((simulateQ randomOracle (hashPath inputs start steps value)).run cache)
     (fun result => result.1 = honest (start + steps))
   rw [probFailure_of_liftM_PMF, tsub_zero] at hsum
-  have heq := ENNReal.eq_sub_of_add_eq probEvent_ne_top hsum
+  have heq := ENNReal.eq_sub_of_add_eq (prEvent_ne_top _) hsum
   rw [hmiss] at heq
   split_ifs at heq ⊢ <;> simpa only [tsub_zero] using heq
 
@@ -148,25 +145,24 @@ theorem randomHashPath_distinct_hit_probability
       ∃ output, cache (inputs i (honest i)) = some output ∧ output = honest (i + 1))
     (hfresh : ∀ i, start ≤ i → i < start + steps →
       ∀ other, other ≠ honest i → cache (inputs i other) = none) :
-    Pr[fun result => result.1 ≠ honest start ∧ result.2.1 = honest (start + steps) |
-      randomHashPath inputs start steps cache] =
+    Pr{let result ← randomHashPath inputs start steps cache}[result.1 ≠ honest start ∧ result.2.1 = honest (start + steps)] =
       (1 - ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹) *
         (1 - (1 - ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹) ^ steps) := by
   classical
-  have huniform : Pr[fun value : Digest => value ≠ honest start | $ᵗ Digest] =
+  have huniform : Pr{let value ← $ᵗ Digest}[value ≠ honest start] =
       1 - ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹ := by
-    have htarget : Pr[fun value : Digest => value = honest start | $ᵗ Digest] =
+    have htarget : Pr{let value ← $ᵗ Digest}[value = honest start] =
         ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹ := by simp
     apply ENNReal.eq_sub_of_add_eq (by finiteness)
     simpa only [htarget, probFailure_uniformSample, tsub_zero, add_comm] using
       probEvent_compl ($ᵗ Digest) (fun value => value = honest start)
   unfold randomHashPath
-  rw [probEvent_bind_eq_tsum]
-  simp only [bind_pure_comp, probEvent_map, Function.comp_def]
+  rw [OracleComp.prEvent_bind_eq_tsum]
+  simp only [bind_pure_comp, prEvent_map, Function.comp_def]
   calc
-    _ = Pr[fun value : Digest => value ≠ honest start | $ᵗ Digest] *
+    _ = Pr{let value ← $ᵗ Digest}[value ≠ honest start] *
         (1 - (1 - ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹) ^ steps) := by
-      rw [probEvent_eq_tsum_ite, ← ENNReal.tsum_mul_right]
+      rw [OracleComp.prEvent_eq_tsum_ite, ← ENNReal.tsum_mul_right]
       apply tsum_congr
       intro value
       by_cases hvalue : value = honest start

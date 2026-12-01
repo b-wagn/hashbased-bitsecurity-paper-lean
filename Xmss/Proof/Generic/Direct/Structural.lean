@@ -27,12 +27,12 @@ namespace Direct
 omit [Code] in
 theorem tsum_probOutput_mul_le {β : Type} (computation : ProbComp β) (f : β → ℝ≥0∞) (bound : ℝ≥0∞)
     (h : ∀ x, f x ≤ bound) :
-    ∑' x, Pr[= x | computation] * f x ≤ bound :=
+    ∑' x, Pr{let y ← computation}[y = x] * f x ≤ bound :=
   calc
-    _ ≤ ∑' x, Pr[= x | computation] * bound :=
+    _ ≤ ∑' x, Pr{let y ← computation}[y = x] * bound :=
       ENNReal.tsum_le_tsum fun x => by gcongr; exact h x
-    _ = (∑' x, Pr[= x | computation]) * bound := ENNReal.tsum_mul_right
-    _ ≤ 1 * bound := by gcongr; exact tsum_probOutput_le_one
+    _ = (∑' x, Pr{let y ← computation}[y = x]) * bound := ENNReal.tsum_mul_right
+    _ ≤ 1 * bound := by gcongr; exact (OracleComp.tsum_prEvent_le_one _)
     _ = bound := one_mul _
 
 /-! ## The signer makes no structural query -/
@@ -147,7 +147,7 @@ theorem expectedSimulatedQueryCount_mappedAdversary_le
           intro result
           exact ih result.1 n (by simpa using hbound.2 result.1) result.2
         · have hpos : 0 < n := hbound.1.resolve_left (by simp)
-          have hrest : ∑' result, Pr[= result | (romImpl (.inr hashInput)).run cache] *
+          have hrest : ∑' result, Pr{let x ← (romImpl (.inr hashInput)).run cache}[x = result] *
               expectedSimulatedQueryCount romImpl P
                 (simulateQ (cappedSourceUnloggedMappedAdversaryImpl publicKey secretKey)
                   (next result.1)) result.2 ≤ ((n - 1 : ℕ) : ℝ≥0∞) := by

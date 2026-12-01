@@ -57,7 +57,7 @@ theorem derivationSeedHit_unique {input : HashInput} {left right : MasterSeed}
 
 omit [Code] in
 theorem probEvent_derivationSeedHit_le (input : HashInput) :
-    Pr[DerivationSeedHit input | sampleMasterSeed] ≤ 1 / ((2 ^ 256 : Nat) : ℝ≥0∞) := by
+    Pr{let x ← sampleMasterSeed}[(DerivationSeedHit input) x] ≤ 1 / ((2 ^ 256 : Nat) : ℝ≥0∞) := by
   classical
   by_cases hexists : ∃ seed, DerivationSeedHit input seed
   · obtain ⟨seed, hseed⟩ := hexists

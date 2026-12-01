@@ -269,7 +269,7 @@ end GeneralFiberCoupling
 section GeneralRelTriple
 
 variable {ι₁ ι₂ : Type} {spec₁ : OracleSpec ι₁} {spec₂ : OracleSpec ι₂}
-  [IsUniformSpec spec₁] [IsUniformSpec spec₂]
+  [OracleSpec.UniformAnswerMeasure spec₁] [OracleSpec.UniformAnswerMeasure spec₂]
   {α β γ : Type} [DecidableEq γ]
 
 noncomputable def generalSuccessPMF
@@ -349,8 +349,8 @@ noncomputable def generalMarginalCoupling
     (hmap : 𝒟[f <$> oa] = 𝒟[g <$> ob]) : SPMF (α × β) :=
   let left := 𝒟[oa]
   let right := 𝒟[ob]
-  let hleft : left.toPMF none = 0 := probFailure_eq_zero (mx := oa)
-  let hright : right.toPMF none = 0 := probFailure_eq_zero (mx := ob)
+  let hleft : left.toPMF none = 0 := OracleComp.prFail_eq_zero (mx := oa)
+  let hright : right.toPMF none = 0 := OracleComp.prFail_eq_zero (mx := ob)
   let hPMFMap : (generalSuccessPMF left hleft).map f =
       (generalSuccessPMF right hright).map g :=
     generalSuccessPMF_map_eq_of_spmf_map_eq left right f g hleft hright (by
@@ -366,8 +366,8 @@ theorem generalMarginalCoupling_isCoupling
     SPMF.IsCoupling (generalMarginalCoupling oa ob f g hmap) 𝒟[oa] 𝒟[ob] := by
   let left := 𝒟[oa]
   let right := 𝒟[ob]
-  let hleft : left.toPMF none = 0 := probFailure_eq_zero (mx := oa)
-  let hright : right.toPMF none = 0 := probFailure_eq_zero (mx := ob)
+  let hleft : left.toPMF none = 0 := OracleComp.prFail_eq_zero (mx := oa)
+  let hright : right.toPMF none = 0 := OracleComp.prFail_eq_zero (mx := ob)
   let hPMFMap : (generalSuccessPMF left hleft).map f =
       (generalSuccessPMF right hright).map g :=
     generalSuccessPMF_map_eq_of_spmf_map_eq left right f g hleft hright (by
@@ -401,8 +401,8 @@ theorem generalMarginalCoupling_support_eq
     f pair.1 = g pair.2 := by
   let left := 𝒟[oa]
   let right := 𝒟[ob]
-  let hleft : left.toPMF none = 0 := probFailure_eq_zero (mx := oa)
-  let hright : right.toPMF none = 0 := probFailure_eq_zero (mx := ob)
+  let hleft : left.toPMF none = 0 := OracleComp.prFail_eq_zero (mx := oa)
+  let hright : right.toPMF none = 0 := OracleComp.prFail_eq_zero (mx := ob)
   let hPMFMap : (generalSuccessPMF left hleft).map f =
       (generalSuccessPMF right hright).map g :=
     generalSuccessPMF_map_eq_of_spmf_map_eq left right f g hleft hright (by
@@ -473,7 +473,7 @@ theorem relTriple_of_evalDist_map_eq_with_support_general
     generalMarginalCoupling_support_marginals oa ob f g hmap pair hpair⟩
 
 theorem relTriple_trans_exists
-    {ι₃ : Type} {spec₃ : OracleSpec ι₃} [IsUniformSpec spec₃]
+    {ι₃ : Type} {spec₃ : OracleSpec ι₃} [OracleSpec.UniformAnswerMeasure spec₃]
     {δ : Type} {oc : OracleComp spec₃ δ}
     {oa : OracleComp spec₁ α} {ob : OracleComp spec₂ β}
     {R : α → β → Prop} {S : β → δ → Prop}
@@ -491,7 +491,7 @@ theorem relTriple_trans_exists
       (evalDist oa).toPMF at hmap
     have h := congrArg (fun p : PMF (Option α) => p none) hmap
     rw [PMF.map_apply] at h
-    simpa using h.trans (probFailure_eq_zero (mx := oa))
+    simpa using h.trans (OracleComp.prFail_eq_zero (mx := oa))
   have hcbcFail : cbc.1.toPMF none = 0 := by
     have hmap := cbc.2.map_fst
     rw [SPMF.fmap_eq_map] at hmap
@@ -499,7 +499,7 @@ theorem relTriple_trans_exists
       (evalDist ob).toPMF at hmap
     have h := congrArg (fun p : PMF (Option β) => p none) hmap
     rw [PMF.map_apply] at h
-    simpa using h.trans (probFailure_eq_zero (mx := ob))
+    simpa using h.trans (OracleComp.prFail_eq_zero (mx := ob))
   let p := generalSuccessPMF cab.1 hcabFail
   let q := generalSuccessPMF cbc.1 hcbcFail
   have hmiddle : p.map Prod.snd = q.map Prod.fst := by

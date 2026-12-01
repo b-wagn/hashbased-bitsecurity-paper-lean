@@ -75,13 +75,11 @@ set_option linter.constructorNameAsVariable false in
 theorem Signing.precomputedSignBoundedAttempts_encodingInput_referenceCache_hit_le_cachedCount
     (attempts : Nat) (secretKey : SecretKey) (leafIndex : LeafIndex) (message : Message)
     (referenceCache workingCache : QueryCache HashSpec) :
-    Pr[fun result : Option Signature × QueryCache HashSpec =>
-      ∃ signature, result.1 = some signature ∧ ∃ output,
-        referenceCache (CacheView.encodingInput secretKey.parameter leafIndex
-          (message, signature.randomness)) = some output |
-      (simulateQ romImpl
+    Pr{let result ← ((simulateQ romImpl
         (Signing.precomputedSignBoundedAttempts attempts secretKey leafIndex message)).run
-          workingCache] ≤
+          workingCache)}[∃ signature, result.1 = some signature ∧ ∃ output,
+        referenceCache (CacheView.encodingInput secretKey.parameter leafIndex
+          (message, signature.randomness)) = some output] ≤
       (attempts : ℝ≥0∞) *
         cachedEncodingEntryCount referenceCache secretKey.parameter leafIndex *
         ((2 ^ digestBits : Nat) : ℝ≥0∞)⁻¹ := by
@@ -90,7 +88,7 @@ theorem Signing.precomputedSignBoundedAttempts_encodingInput_referenceCache_hit_
       simp [Signing.precomputedSignBoundedAttempts]
   | succ attempts ih =>
       rw [Signing.precomputedSignBoundedAttempts_run_succ_eq]
-      refine (probEvent_bind_le_probEvent_add
+      refine (prEvent_bind_le_prEvent_add
         (p := fun randomness : Randomness => ∃ output,
           referenceCache (CacheView.encodingInput secretKey.parameter leafIndex
             (message, randomness)) = some output)
@@ -98,7 +96,7 @@ theorem Signing.precomputedSignBoundedAttempts_encodingInput_referenceCache_hit_
           cachedEncodingEntryCount referenceCache secretKey.parameter leafIndex *
           ((2 ^ digestBits : Nat) : ℝ≥0∞)⁻¹) ?_).trans ?_
       · intro randomness _hrandomness hmiss
-        refine probEvent_bind_le_of_forall_le fun attemptResult hattempt => ?_
+        refine prEvent_bind_le_of_forall_le fun attemptResult hattempt => ?_
         cases hresult : attemptResult.1 with
         | none =>
             simpa [Signing.precomputedSignBoundedAttemptsContinuation, hresult] using
@@ -145,12 +143,10 @@ set_option linter.constructorNameAsVariable false in
 theorem Signing.precomputedCappedSign_encodingInput_initialCache_hit_le_cachedCount
     (secretKey : SecretKey)
     (leafIndex : LeafIndex) (message : Message) (cache : QueryCache HashSpec) :
-    Pr[fun result : Option Signature × QueryCache HashSpec =>
-      ∃ signature, result.1 = some signature ∧ ∃ output,
+    Pr{let result ← ((simulateQ romImpl
+        (Signing.precomputedCappedSign secretKey leafIndex message)).run cache)}[∃ signature, result.1 = some signature ∧ ∃ output,
         cache (CacheView.encodingInput secretKey.parameter leafIndex
-          (message, signature.randomness)) = some output |
-      (simulateQ romImpl
-        (Signing.precomputedCappedSign secretKey leafIndex message)).run cache] ≤
+          (message, signature.randomness)) = some output] ≤
       (Code.signingAttemptLimit : ℝ≥0∞) *
         cachedEncodingEntryCount cache secretKey.parameter leafIndex *
         ((2 ^ digestBits : Nat) : ℝ≥0∞)⁻¹ := by

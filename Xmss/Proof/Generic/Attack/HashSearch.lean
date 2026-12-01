@@ -92,20 +92,19 @@ theorem findHash_failure_fresh (inputs : ℕ → HashInput) (accept : Digest →
     (hseparate : ∀ i, start ≤ i → i < start + steps →
       ∀ j, start ≤ j → j < start + steps → i ≠ j → inputs i ≠ inputs j)
     (hfresh : ∀ i, start ≤ i → i < start + steps → cache (inputs i) = none) :
-    Pr[fun result => result.1 = none | (simulateQ randomOracle (findHash inputs accept start steps)).run cache] =
-      (Pr[fun output : Digest => ¬accept output | $ᵗ Digest]) ^ steps := by
+    Pr{let result ← (simulateQ randomOracle (findHash inputs accept start steps)).run cache}[result.1 = none] =
+      (Pr{let output ← $ᵗ Digest}[¬accept output]) ^ steps := by
   induction steps generalizing start cache with
-  | zero => simp only [findHash, simulateQ_pure, StateT.run_pure, probEvent_pure, pow_zero, if_true]
+  | zero => simp only [findHash, simulateQ_pure, StateT.run_pure, prEvent_pure, pow_zero, if_true]
   | succ steps ih =>
       rw [findHash_run_succ, randomOracle_run_none_eq_uniformHashOutput _ _ (hfresh start le_rfl (by omega))]
       simp only [uniformHashOutput, bind_map_left]
       have htail : ∀ output : Digest,
-          Pr[fun result => result.1 = none |
-            (simulateQ randomOracle (if accept output then pure (some (start, output))
+          Pr{let result ← ((simulateQ randomOracle (if accept output then pure (some (start, output))
               else findHash inputs accept (start + 1) steps)).run
-                (cache.cacheQuery (inputs start) output)] =
+                (cache.cacheQuery (inputs start) output))}[result.1 = none] =
             if accept output then 0 else
-              (Pr[fun answer : Digest => ¬accept answer | $ᵗ Digest]) ^ steps := by
+              (Pr{let answer ← $ᵗ Digest}[¬accept answer]) ^ steps := by
         intro output
         by_cases haccept : accept output
         · simp [haccept]
@@ -117,12 +116,12 @@ theorem findHash_failure_fresh (inputs : ℕ → HashInput) (accept : Digest →
             rw [QueryCache.cacheQuery_of_ne]
             · exact hfresh i (by omega) (by omega)
             · exact hseparate i (by omega) (by omega) start le_rfl (by omega) (by omega)
-      rw [probEvent_bind_eq_tsum]
+      rw [OracleComp.prEvent_bind_eq_tsum]
       simp_rw [htail]
       calc
-        _ = Pr[fun output : Digest => ¬accept output | $ᵗ Digest] *
-            (Pr[fun output : Digest => ¬accept output | $ᵗ Digest]) ^ steps := by
-          rw [probEvent_eq_tsum_ite, ← ENNReal.tsum_mul_right]
+        _ = Pr{let output ← $ᵗ Digest}[¬accept output] *
+            (Pr{let output ← $ᵗ Digest}[¬accept output]) ^ steps := by
+          rw [OracleComp.prEvent_eq_tsum_ite, ← ENNReal.tsum_mul_right]
           apply tsum_congr
           intro output
           by_cases haccept : accept output <;> simp [haccept]
@@ -134,8 +133,7 @@ theorem findHash_failure_zero_of_cached_hit
     (start steps : ℕ) (cache : QueryCache HashSpec)
     (position : ℕ) (hstart : start ≤ position) (hend : position < start + steps)
     (output : Digest) (hcached : cache (inputs position) = some output) (haccept : accept output) :
-    Pr[fun result => result.1 = none |
-      (simulateQ randomOracle (findHash inputs accept start steps)).run cache] = 0 := by
+    Pr{let result ← (simulateQ randomOracle (findHash inputs accept start steps)).run cache}[result.1 = none] = 0 := by
   induction steps generalizing start cache with
   | zero => omega
   | succ steps ih =>
@@ -144,7 +142,7 @@ theorem findHash_failure_zero_of_cached_hit
       · subst position
         rw [QueryImpl.withCaching_run_some _ hcached]
         simp [haccept]
-      · rw [probEvent_bind_eq_tsum]
+      · rw [OracleComp.prEvent_bind_eq_tsum]
         apply ENNReal.tsum_eq_zero.mpr
         rintro ⟨answer, nextCache⟩
         by_cases hmem : (answer, nextCache) ∈ support ((randomOracle (inputs start)).run cache)
@@ -154,7 +152,7 @@ theorem findHash_failure_zero_of_cached_hit
           · simp [hanswer]
           · rw [if_neg hanswer, ih (start + 1) nextCache (by omega) (by omega) (hle hcached)]
             simp
-        · rw [probOutput_eq_zero_of_not_mem_support hmem]
+        · rw [(prEvent_eq_zero_of_not_mem_support _) hmem]
           simp
 
 omit [Code] in

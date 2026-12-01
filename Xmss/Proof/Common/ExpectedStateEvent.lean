@@ -15,32 +15,32 @@ theorem expectedResource_le_initial_add_rate_mul_expectedQueryCount
     (predicate : spec.Domain → Prop) [DecidablePred predicate]
     (resource : state → ℝ≥0∞) (rate : ℝ≥0∞)
     (hstep : ∀ input initialState,
-      (∑' result, Pr[= result | (implementation input).run initialState] * resource result.2) ≤
+      (∑' result, Pr{let x ← (implementation input).run initialState}[x = result] * resource result.2) ≤
         resource initialState + if predicate input then rate else 0)
     (computation : OracleComp spec α) (initialState : state) :
-    (∑' result, Pr[= result | (simulateQ implementation computation).run initialState] *
+    (∑' result, Pr{let x ← (simulateQ implementation computation).run initialState}[x = result] *
       resource result.2) ≤
       resource initialState + rate *
         expectedSimulatedQueryCount implementation predicate computation initialState := by
   induction computation using OracleComp.inductionOn generalizing initialState with
-  | pure value => simp [simulateQ_pure, tsum_probOutput_pure_mul]
+  | pure value => simp [simulateQ_pure, OracleComp.tsum_prEvent_pure_mul]
   | query_bind input next ih =>
-      rw [simulateQ_bind, StateT.run_bind, simulateQ_spec_query, tsum_probOutput_bind_mul,
+      rw [simulateQ_bind, StateT.run_bind, simulateQ_spec_query, OracleComp.tsum_prEvent_bind_mul,
         expectedSimulatedQueryCount_query_bind]
       calc
-        _ ≤ ∑' result, Pr[= result | (implementation input).run initialState] *
+        _ ≤ ∑' result, Pr{let x ← (implementation input).run initialState}[x = result] *
             (resource result.2 + rate *
               expectedSimulatedQueryCount implementation predicate (next result.1) result.2) := by
           apply ENNReal.tsum_le_tsum
           intro result
           exact mul_le_mul' le_rfl (ih result.1 result.2)
-        _ = (∑' result, Pr[= result | (implementation input).run initialState] * resource result.2) +
-            rate * ∑' result, Pr[= result | (implementation input).run initialState] *
+        _ = (∑' result, Pr{let x ← (implementation input).run initialState}[x = result] * resource result.2) +
+            rate * ∑' result, Pr{let x ← (implementation input).run initialState}[x = result] *
               expectedSimulatedQueryCount implementation predicate (next result.1) result.2 := by
-          simp_rw [mul_add, mul_left_comm (Pr[= _ | _]) rate]
+          simp_rw [mul_add, mul_left_comm (Pr{let x ← _}[x = _]) rate]
           rw [ENNReal.tsum_add, ENNReal.tsum_mul_left]
         _ ≤ (resource initialState + if predicate input then rate else 0) +
-            rate * ∑' result, Pr[= result | (implementation input).run initialState] *
+            rate * ∑' result, Pr{let x ← (implementation input).run initialState}[x = result] *
               expectedSimulatedQueryCount implementation predicate (next result.1) result.2 :=
           add_le_add (hstep input initialState) le_rfl
         _ = _ := by split_ifs <;> simp [mul_add, add_assoc]
@@ -51,39 +51,39 @@ theorem probEvent_state_le_initial_add_expectedQueryCount
     (predicate : spec.Domain → Prop) [DecidablePred predicate]
     (event : state → Prop) [DecidablePred event] (rate : ℝ≥0∞)
     (hstep : ∀ input initialState, ¬event initialState →
-      Pr[fun result => event result.2 | (implementation input).run initialState] ≤
+      Pr{let result ← (implementation input).run initialState}[event result.2] ≤
         if predicate input then rate else 0)
     (computation : OracleComp spec α) (initialState : state) :
-    Pr[fun result => event result.2 | (simulateQ implementation computation).run initialState] ≤
+    Pr{let result ← (simulateQ implementation computation).run initialState}[event result.2] ≤
       (if event initialState then 1 else 0) +
         rate * expectedSimulatedQueryCount implementation predicate computation initialState := by
   induction computation using OracleComp.inductionOn generalizing initialState with
-  | pure value => simp [simulateQ_pure, probEvent_pure]
+  | pure value => simp [simulateQ_pure, prEvent_pure]
   | query_bind input next ih =>
       by_cases hinitial : event initialState
       · simp only [if_pos hinitial]
-        exact le_add_right probEvent_le_one
+        exact le_add_right (prEvent_le_one _)
       · simp only [if_neg hinitial, zero_add]
         rw [simulateQ_bind, StateT.run_bind, simulateQ_spec_query,
-          probEvent_bind_eq_tsum, expectedSimulatedQueryCount_query_bind]
+          OracleComp.prEvent_bind_eq_tsum, expectedSimulatedQueryCount_query_bind]
         calc
-          _ ≤ ∑' result, Pr[= result | (implementation input).run initialState] *
+          _ ≤ ∑' result, Pr{let x ← (implementation input).run initialState}[x = result] *
               ((if event result.2 then 1 else 0) + rate *
                 expectedSimulatedQueryCount implementation predicate (next result.1) result.2) := by
             apply ENNReal.tsum_le_tsum
             intro result
             exact mul_le_mul' le_rfl (ih result.1 result.2)
-          _ = Pr[fun result => event result.2 | (implementation input).run initialState] +
-              rate * ∑' result, Pr[= result | (implementation input).run initialState] *
+          _ = Pr{let result ← (implementation input).run initialState}[event result.2] +
+              rate * ∑' result, Pr{let x ← (implementation input).run initialState}[x = result] *
                 expectedSimulatedQueryCount implementation predicate (next result.1) result.2 := by
-            simp_rw [mul_add, mul_left_comm (Pr[= _ | _]) rate]
-            rw [ENNReal.tsum_add, ENNReal.tsum_mul_left, probEvent_eq_tsum_ite]
+            simp_rw [mul_add, mul_left_comm (Pr{let x ← _}[x = _]) rate]
+            rw [ENNReal.tsum_add, ENNReal.tsum_mul_left, OracleComp.prEvent_eq_tsum_ite]
             congr 1
             apply tsum_congr
             intro result
             split_ifs <;> simp
           _ ≤ (if predicate input then rate else 0) +
-              rate * ∑' result, Pr[= result | (implementation input).run initialState] *
+              rate * ∑' result, Pr{let x ← (implementation input).run initialState}[x = result] *
                 expectedSimulatedQueryCount implementation predicate (next result.1) result.2 :=
             add_le_add (hstep input initialState hinitial) le_rfl
           _ = _ := by split_ifs <;> simp [mul_add]

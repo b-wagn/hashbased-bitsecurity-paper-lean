@@ -127,7 +127,7 @@ theorem expectedStructuralQueries_adversaryPhase_eq (adversary : Adversary)
       request.epoch request.message) (adversary.main publicKey) initialCache
 
 noncomputable def expectedDirectStructuralQueries (adversary : Adversary) : ℝ≥0∞ :=
-  ∑' keyResult, Pr[= keyResult | (simulateQ romImpl precomputedScheme.keygen).run ∅] *
+  ∑' keyResult, Pr{let x ← (simulateQ romImpl precomputedScheme.keygen).run ∅}[x = keyResult] *
     expectedSimulatedQueryCount
       (cappedUnloggedMappedAdversaryImpl keyResult.1.1 keyResult.1.2)
       (IsDirectStructuralQuery keyResult.1.2 keyResult.2)
