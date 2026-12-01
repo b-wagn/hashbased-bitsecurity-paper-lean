@@ -21,8 +21,6 @@ verifier is hash-only, which is why the statement is about it and not about the 
 
 open OracleComp OracleSpec
 
-set_option backward.isDefEq.respectTransparency false
-
 namespace SlhDsaSecurity.CacheReplay
 
 /-- A finished cache, read as a total hash function. -/
@@ -81,7 +79,7 @@ theorem step_cached (input : Bytes) (initialCache : QueryCache HashSpec)
       obtain ⟨value, -, hpair⟩ := hstep
       have hcache : initialCache.cacheQuery input value = initialCache :=
         (congrArg Prod.snd hpair).trans hshape
-      have := congrFun hcache input
+      have := congrArg (fun cache : QueryCache HashSpec => cache input) hcache
       rw [QueryCache.cacheQuery_self, hcached] at this
       simp at this
 
@@ -157,10 +155,14 @@ collisions can be read off the cache the game itself left behind. -/
 @[reducible] def replayQuery (cache : QueryCache HashSpec) : HasQuery HashSpec Id :=
   ⟨fun input => ((cache input).getD default : Id HashOutput)⟩
 
+theorem query_replayQuery (cache : QueryCache HashSpec) (input : Bytes) :
+    @HasQuery.query _ HashSpec Id (replayQuery cache) input = (cache input).getD default :=
+  rfl
+
 theorem hash_replayQuery (cache : QueryCache HashSpec) (input : Bytes) (output : HashOutput)
     (hentry : cache input = some output) :
     @Hashing.hash Id (replayQuery cache) input = output := by
-  simp [Hashing.hash, hentry]
+  simp [Hashing.hash, query_replayQuery, hentry]
 
 /-- A tweakable call reads the truncation of the cached answer at its own byte input. -/
 theorem tweakable_replayQuery (cache : QueryCache HashSpec) (publicSeed : Digest)
@@ -168,15 +170,15 @@ theorem tweakable_replayQuery (cache : QueryCache HashSpec) (publicSeed : Digest
     (hentry : cache (Hashing.tweakableInput publicSeed address payload) = some output) :
     @Hashing.tweakable Id _ (replayQuery cache) publicSeed address payload =
       Hashing.truncate output := by
-  simp only [Hashing.tweakable, Hashing.shortHash, Hashing.hash
-    ]
+  simp only [Hashing.tweakable, Hashing.shortHash, Hashing.hash, query_replayQuery, hentry,
+    Option.getD_some]
   simp [Functor.map, hentry]
 
 /-- The same for a bare `shortHash`, which the FORS compression collision is stated with. -/
 theorem shortHash_replayQuery (cache : QueryCache HashSpec) (input : Bytes)
     (output : HashOutput) (hentry : cache input = some output) :
     @Hashing.shortHash Id _ (replayQuery cache) input = Hashing.truncate output := by
-  simp only [Hashing.shortHash, Hashing.hash]
+  simp only [Hashing.shortHash, Hashing.hash, query_replayQuery, hentry, Option.getD_some]
   simp [Functor.map, hentry]
 
 /-! ## Which inputs a replayed run has cached
@@ -373,7 +375,7 @@ theorem replayFold_step_eq_tweakable (cache : QueryCache HashSpec) (publicSeed :
     (address : Address) (payload : Bytes) :
     Hashing.truncate (replay cache (Hashing.tweakableInput publicSeed address payload)) =
       @Hashing.tweakable Id _ (replayQuery cache) publicSeed address payload := by
-  simp [Hashing.tweakable, Hashing.shortHash, Hashing.hash, replay, Functor.map]
+  simp [Hashing.tweakable, Hashing.shortHash, Hashing.hash, query_replayQuery, replay, Functor.map]
 
 /-! ## Matching the two folds' index types
 
@@ -473,7 +475,8 @@ theorem simulateQ_replay_congr {α : Type} (computation : OracleComp HashSpec α
     have hhead : left input = right input :=
       hagree input (QueriesUnder.head (cache := left) input next)
     have hanswer : replay left input = replay right input := by
-      rw [replay, replay, hhead]
+      change ((left input).getD default : Id HashOutput) = (right input).getD default
+      rw [hhead]
     show (simulateQ (replay left) (next (replay left input)) : Id α) =
       (simulateQ (replay right) (next (replay right input)) : Id α)
     rw [← hanswer]

@@ -27,8 +27,7 @@ theorem randomOracle_query_result_cache_eq_cacheQuery
       rw [QueryImpl.withCaching_run_some _ hcached, support_pure,
         Set.mem_singleton_iff] at hmem
       cases hmem
-      apply funext
-      intro candidate
+      ext candidate
       by_cases heq : candidate = input
       · subst candidate
         rw [QueryCache.cacheQuery_self, hcached]
@@ -188,23 +187,28 @@ theorem Keygen.precomputedKeygen_support_secretKey_uses_finalCache
   simp only [materializePrecomputation, precomputedSecretKey]
   rw [hcache]
 
-theorem Keygen.evalDist_materialized_keygen_eq_precomputedKeygen :
-    evalDist (materializeCachedKeyResult <$>
-      (simulateQ romImpl keygen).run ∅) =
-      evalDist ((simulateQ romImpl precomputedKeygen).run ∅) := by
+theorem Keygen.evalDistEq_materialized_keygen_precomputedKeygen :
+    materializeCachedKeyResult <$> (simulateQ romImpl keygen).run ∅ =ᵈ
+      (simulateQ romImpl precomputedKeygen).run ∅ := by
   rw [← erasePrecomputedKeygen_eq_keygen, simulateQ_map, StateT.run_map]
   simp only [Functor.map_map]
   rw [map_eq_bind_pure_comp]
   conv_rhs => rw [← bind_pure
     ((simulateQ romImpl precomputedKeygen).run ∅)]
-  apply evalDist_bind_congr
+  apply OracleComp.EvalDistEq.bind_congr_of_support
   intro keyResult hmem
-  apply congrArg evalDist
-  apply congrArg pure
-  simp only [materializeCachedKeyResult,
+  simp only [Function.comp_apply, materializeCachedKeyResult,
     erasePrecomputedKeyResult, erasePrecomputation]
-  change ((keyResult.1.1,
-    materializePrecomputation keyResult.2 keyResult.1.2), keyResult.2) = keyResult
+  change pure ((keyResult.1.1,
+    materializePrecomputation keyResult.2 keyResult.1.2), keyResult.2) =ᵈ pure keyResult
   rw [← precomputedKeygen_support_secretKey_uses_finalCache keyResult hmem]
+
+/-- The output-measure form of `Keygen.evalDistEq_materialized_keygen_precomputedKeygen`. -/
+theorem Keygen.evalDist_materialized_keygen_eq_precomputedKeygen
+    {_ : MeasurableSpace ((PublicKey × SecretKey) × QueryCache HashSpec)} :
+    evalDist (materializeCachedKeyResult <$>
+      (simulateQ romImpl keygen).run ∅) =
+      evalDist ((simulateQ romImpl precomputedKeygen).run ∅) :=
+  evalDistEq_materialized_keygen_precomputedKeygen.evalDist_eq
 
 end Xmss.Generic

@@ -266,7 +266,6 @@ theorem recorderOf_run_inr_some (leftKeep rightKeep : Bytes → σ → Prop) (in
         ProbComp _)
     | none => _) = _
   rw [hcached]
-  rfl
 
 open scoped Classical in
 theorem recorderOf_run_inr_none (leftKeep rightKeep : Bytes → σ → Prop) (input : Bytes)
@@ -300,7 +299,7 @@ open scoped Classical in
 theorem recorderOf_cache (leftKeep rightKeep : Bytes → QueryCache HashSpec → Prop) :
     recorderOf leftKeep rightKeep = recorder leftKeep rightKeep := by
   classical
-  funext queried state
+  ext queried state : 2
   rcases queried with coin | input
   · rfl
   · show ((recorderOf leftKeep rightKeep) (Sum.inr input)).run state =
@@ -474,7 +473,6 @@ theorem recorderOf_forget_step (leftKeep rightKeep : Bytes → σ → Prop)
     | some cached =>
       rw [recorderOf_run_inr_some leftKeep rightKeep input state cached hcached,
         QueryImpl.withCaching_run_some _ hcached, map_pure]
-      rfl
     | none =>
       rw [recorderOf_run_inr_none leftKeep rightKeep input state hcached,
         QueryImpl.withCaching_run_none _ hcached]

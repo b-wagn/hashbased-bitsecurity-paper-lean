@@ -212,20 +212,22 @@ omit [Code] in
 theorem Hashing.encodingPayload_injective :
     Function.Injective fun input : Message × Randomness => encodingPayload input.1 input.2 := by
   rintro ⟨leftMessage, leftRandomness⟩ ⟨rightMessage, rightRandomness⟩ heq
-  obtain ⟨hmessage, hrandomness⟩ := List.append_inj heq (by simp)
+  obtain ⟨hmessage, hrandomness⟩ :=
+    List.append_inj heq ((length_bytesLE 32 _).trans (length_bytesLE 32 _).symm)
   exact Prod.ext (messageBytes_injective hmessage) (randomnessBytes_injective hrandomness)
 
 theorem Hashing.leafPayload_injective : Function.Injective leafPayload := by
   intro left right heq
   apply List.ofFn_injective
   exact flatMap_injective_of_eq_length digestBytes digestBytes_injective 16
-    (fun value => by simp [digestBytes]) (by simp) heq
+    (fun value => length_bytesLE 16 value) (by simp) heq
 
 omit [Code] in
 theorem Hashing.nodePayload_injective :
     Function.Injective fun input : Digest × Digest => nodePayload input.1 input.2 := by
   rintro ⟨leftFirst, leftSecond⟩ ⟨rightFirst, rightSecond⟩ heq
-  obtain ⟨hfirst, hsecond⟩ := List.append_inj heq (by simp)
+  obtain ⟨hfirst, hsecond⟩ :=
+    List.append_inj heq ((length_bytesLE 16 _).trans (length_bytesLE 16 _).symm)
   exact Prod.ext (digestBytes_injective hfirst) (digestBytes_injective hsecond)
 
 namespace CacheView

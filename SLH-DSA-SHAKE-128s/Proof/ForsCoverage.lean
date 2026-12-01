@@ -1,5 +1,5 @@
 import «SLH-DSA-SHAKE-128s».Proof.MessageDigest
-import VCVio.OracleComp.Constructions.SampleableType
+import VCVio.OracleComp.Constructions.SampleableType.Measure
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
 /-!

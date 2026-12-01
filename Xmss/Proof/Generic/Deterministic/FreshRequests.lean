@@ -1,12 +1,11 @@
 import Xmss.Proof.Generic.RandomizedStatement
+import VCVio.EvalDist.Monad.UniformTable
 
 open OracleComp OracleSpec
 
 namespace Xmss.Generic.DeterministicSigning
 
 variable [Code]
-
-set_option backward.isDefEq.respectTransparency false
 
 variable {ι : Type} {base : OracleSpec ι} {Request Answer : Type}
 
@@ -54,8 +53,8 @@ theorem FreshRequests.bind {α β : Type} {used : Set Request}
 
 def baseLift {α : Type} (computation : OracleComp base α) :
     OracleComp (base + (Request →ₒ Answer)) α :=
-  simulateQ (fun input => (liftM ((base + (Request →ₒ Answer)).query (.inl input)) :
-    OracleComp (base + (Request →ₒ Answer)) (base.Range input))) computation
+  simulateQ ⟨fun input => (liftM ((base + (Request →ₒ Answer)).query (.inl input)) :
+    OracleComp (base + (Request →ₒ Answer)) (base.Range input))⟩ computation
 
 omit [Code] in
 theorem baseLift_eq_liftM {α : Type} (computation : OracleComp base α) :
@@ -94,7 +93,8 @@ noncomputable def tableRun {α : Type}
     (handler : QueryImpl base (StateT State ProbComp))
     (sign : Request → Tape → StateT State ProbComp Answer) (table : Request → Tape)
     (computation : OracleComp (base + (Request →ₒ Answer)) α) : StateT State ProbComp α :=
-  simulateQ (handler + fun request => sign request (table request)) computation
+  simulateQ (handler + (⟨fun request => sign request (table request)⟩ :
+    QueryImpl (Request →ₒ Answer) (StateT State ProbComp))) computation
 
 omit [Code] in
 theorem FreshRequests.tableRun_update {α : Type} {used : Set Request}
@@ -128,9 +128,9 @@ noncomputable def freshRun {α : Type}
     (handler : QueryImpl base (StateT State ProbComp))
     (sign : Request → Tape → StateT State ProbComp Answer)
     (computation : OracleComp (base + (Request →ₒ Answer)) α) : StateT State ProbComp α :=
-  simulateQ (handler + fun request => do
+  simulateQ (handler + (⟨fun request => do
     let tape ← liftM ($ᵗ Tape : ProbComp Tape)
-    sign request tape) computation
+    sign request tape⟩ : QueryImpl (Request →ₒ Answer) (StateT State ProbComp))) computation
 
 omit [DecidableEq Request] [Finite Request] [Finite Tape] [Nonempty Tape]
     [SampleableType (Request → Tape)] in
@@ -163,19 +163,71 @@ theorem freshRun_baseLift_bind {α β : Type}
   simp only [freshRun, simulateQ_bind, simulateQ_baseLift]
 
 omit [Code] in
-theorem evalDist_table_refresh {α : Type} (request : Request)
+theorem evalDistEq_table_refresh {α : Type} (request : Request)
     (next : (Request → Tape) → ProbComp α) :
-    𝒟[do let table ← $ᵗ (Request → Tape); next table] =
-      𝒟[do
+    (do let table ← $ᵗ (Request → Tape); next table) =ᵈ
+      (do
         let tape ← $ᵗ Tape
         let table ← $ᵗ (Request → Tape)
-        next (Function.update table request tape)] := by
-  rw [evalDist_bind, ← evalDist_uniformSample_bind_update request, ← evalDist_bind]
-  simp only [bind_assoc, pure_bind]
+        next (Function.update table request tape)) := by
+  let : MeasurableSpace Tape := ⊤
+  let : MeasurableSpace α := ⊤
+  exact (EvalDistEq.of_evalDist_eq (evalDist_bind_bind_update _ _
+    SampleableType.evalDist_uniformSample SampleableType.evalDist_uniformSample request next)).symm
 
 omit [Code] in
 /-- Independent tapes may be sampled when a request first appears. The state can include query costs. -/
-theorem FreshRequests.evalDist_tableRun {α : Type} {used : Set Request}
+theorem FreshRequests.evalDistEq_tableRun {α : Type} {used : Set Request}
+    {computation : OracleComp (base + (Request →ₒ Answer)) α}
+    (h : FreshRequests used computation)
+    (handler : QueryImpl base (StateT State ProbComp))
+    (sign : Request → Tape → StateT State ProbComp Answer) (state : State) :
+    (do
+      let table ← $ᵗ (Request → Tape)
+      (tableRun handler sign table computation).run state : ProbComp (α × State)) =ᵈ
+      (freshRun handler sign computation).run state := by
+  induction h generalizing state with
+  | pure value =>
+      simpa [tableRun, freshRun] using
+        EvalDistEq.bind_const ($ᵗ (Request → Tape)) (Pure.pure (value, state) : ProbComp (α × State))
+  | base input next _ ih =>
+      simp only [tableRun, freshRun, simulateQ_bind, simulateQ_spec_query, StateT.run_bind]
+      change (do
+        let table ← $ᵗ (Request → Tape)
+        let result ← (handler input).run state
+        (tableRun handler sign table (next result.1)).run result.2 : ProbComp _) =ᵈ
+          (do
+            let result ← (handler input).run state
+            (freshRun handler sign (next result.1)).run result.2 : ProbComp _)
+      exact (EvalDistEq.bind_bind_swap _ _ _).trans
+        (EvalDistEq.bind_right _ fun result => ih result.1 result.2)
+  | request input hnew next htail ih =>
+      refine (evalDistEq_table_refresh input _).trans ?_
+      simp only [tableRun, freshRun, simulateQ_bind, simulateQ_spec_query, StateT.run_bind]
+      change (do
+        let tape ← $ᵗ Tape
+        let table ← $ᵗ (Request → Tape)
+        let result ← (sign input (Function.update table input tape input)).run state
+        (tableRun handler sign (Function.update table input tape) (next result.1)).run result.2 :
+          ProbComp _) =ᵈ
+          (do
+            let result ← ((do
+              let tape ← liftM ($ᵗ Tape : ProbComp Tape)
+              sign input tape) : StateT State ProbComp Answer).run state
+            (freshRun handler sign (next result.1)).run result.2 : ProbComp _)
+      simp only [Function.update_self, StateT.run_bind, StateT.run_liftM, bind_assoc, pure_bind]
+      refine EvalDistEq.bind_right _ fun tape => ?_
+      refine (EvalDistEq.bind_bind_swap _ _ _).trans (EvalDistEq.bind_right _ fun result => ?_)
+      have hsame : ∀ table : Request → Tape,
+          tableRun handler sign (Function.update table input tape) (next result.1) =
+            tableRun handler sign table (next result.1) := fun table =>
+        (htail result.1).tableRun_update handler sign table input tape (Set.mem_insert _ _)
+      simp_rw [hsame]
+      exact ih result.1 result.2
+
+omit [Code] in
+/-- `FreshRequests.evalDistEq_tableRun` on the output measures. -/
+theorem FreshRequests.evalDist_tableRun {α : Type} [MeasurableSpace (α × State)] {used : Set Request}
     {computation : OracleComp (base + (Request →ₒ Answer)) α}
     (h : FreshRequests used computation)
     (handler : QueryImpl base (StateT State ProbComp))
@@ -183,49 +235,7 @@ theorem FreshRequests.evalDist_tableRun {α : Type} {used : Set Request}
     𝒟[do
       let table ← $ᵗ (Request → Tape)
       (tableRun handler sign table computation).run state] =
-      𝒟[(freshRun handler sign computation).run state] := by
-  induction h generalizing state with
-  | pure value =>
-      apply evalDist_ext
-      intro result
-      simp [tableRun, freshRun]
-  | base input next _ ih =>
-      simp only [tableRun, freshRun, simulateQ_bind, simulateQ_spec_query, StateT.run_bind]
-      change 𝒟[do
-        let table ← $ᵗ (Request → Tape)
-        let result ← (handler input).run state
-        (tableRun handler sign table (next result.1)).run result.2] =
-          𝒟[do
-            let result ← (handler input).run state
-            (freshRun handler sign (next result.1)).run result.2]
-      rw [evalDist_bind_bind_swap]
-      apply evalDist_bind_congr'
-      intro result
-      exact ih result.1 result.2
-  | request input hnew next htail ih =>
-      rw [evalDist_table_refresh input]
-      simp only [tableRun, freshRun, simulateQ_bind, simulateQ_spec_query, StateT.run_bind]
-      change 𝒟[do
-        let tape ← $ᵗ Tape
-        let table ← $ᵗ (Request → Tape)
-        let result ← (sign input (Function.update table input tape input)).run state
-        (tableRun handler sign (Function.update table input tape) (next result.1)).run result.2] =
-          𝒟[do
-            let result ← ((do
-              let tape ← liftM ($ᵗ Tape : ProbComp Tape)
-              sign input tape) : StateT State ProbComp Answer).run state
-            (freshRun handler sign (next result.1)).run result.2]
-      simp only [Function.update_self, StateT.run_bind, StateT.run_liftM, bind_assoc, pure_bind]
-      apply evalDist_bind_congr'
-      intro tape
-      rw [evalDist_bind_bind_swap]
-      apply evalDist_bind_congr'
-      intro result
-      have hsame : ∀ table : Request → Tape,
-          tableRun handler sign (Function.update table input tape) (next result.1) =
-            tableRun handler sign table (next result.1) := fun table =>
-        (htail result.1).tableRun_update handler sign table input tape (Set.mem_insert _ _)
-      simp_rw [hsame]
-      exact ih result.1 result.2
+      𝒟[(freshRun handler sign computation).run state] :=
+  (h.evalDistEq_tableRun handler sign state).evalDist_eq
 
 end Xmss.Generic.DeterministicSigning

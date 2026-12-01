@@ -1,4 +1,6 @@
 import Xmss.Proof.Generic.CappedEncodingRejection
+import VCVio.OracleComp.Constructions.SampleableType.Measure
+import VCVio.OracleComp.EvalDist.Sum
 
 open OracleComp ENNReal
 
@@ -56,11 +58,11 @@ theorem uniformDigest_if_eq_probability_le
       let digest ← $ᵗ Digest
       if digest = target then pure true else resume digest)}[x = true] ≤
       (Fintype.card Digest : ℝ≥0∞)⁻¹ + ε := by
-  refine (prEvent_bind_le_prEvent_add
-    (p := fun digest : Digest => digest = target) (ε := ε) ?_).trans ?_
-  · intro digest _hdigest hmiss
+  refine (prEvent_bind_le_prEvent_add (ε := ε) ($ᵗ Digest) _
+    (fun digest : Digest => digest = target) (fun x => x = true) ?_).trans_eq ?_
+  · intro digest hmiss
     simpa [hmiss] using hresume digest hmiss
-  · rw [probEvent_eq_eq_probOutput, probOutput_uniformSample]
+  · rw [SampleableType.prEvent_uniformSample_eq_singleton]
 
 theorem uniformDigest_valid_bonus_sum_eq :
     ∑ digest : Digest,
@@ -68,7 +70,7 @@ theorem uniformDigest_valid_bonus_sum_eq :
           (if Code.ValidDigest digest then
             (Code.validDigests.card : ℝ≥0∞)⁻¹ else 0) =
       (Fintype.card Digest : ℝ≥0∞)⁻¹ := by
-  simp_rw [probOutput_uniformSample]
+  simp_rw [SampleableType.prEvent_uniformSample_eq_singleton]
   simp_rw [mul_ite, mul_zero]
   rw [Finset.sum_ite, Finset.sum_const_zero, add_zero,
     Finset.sum_const, nsmul_eq_mul]
@@ -78,7 +80,7 @@ theorem uniformDigest_valid_bonus_sum_eq :
   calc
     _ = (Fintype.card Digest : ℝ≥0∞)⁻¹ *
         ((Code.validDigests.card : ℝ≥0∞) *
-          (Code.validDigests.card : ℝ≥0∞)⁻¹) := by ac_rfl
+          (Code.validDigests.card : ℝ≥0∞)⁻¹) := mul_left_comm _ _ _
     _ = (Fintype.card Digest : ℝ≥0∞)⁻¹ * 1 := by
       rw [ENNReal.mul_inv_cancel]
       · exact_mod_cast Nat.ne_of_gt Code.validDigests_card_pos
@@ -92,7 +94,7 @@ theorem uniformDigest_mem_bonus_sum_eq (targets : Finset Digest) :
           (if digest ∈ targets then 1 else 0) =
       (targets.card : ℝ≥0∞) *
         (Fintype.card Digest : ℝ≥0∞)⁻¹ := by
-  simp_rw [probOutput_uniformSample]
+  simp_rw [SampleableType.prEvent_uniformSample_eq_singleton]
   simp_rw [mul_ite, mul_one, mul_zero]
   have hfilter : Finset.univ.filter (fun digest : Digest => digest ∈ targets) =
       targets := by
@@ -186,11 +188,12 @@ theorem uniformDigest_sign_bonus_sum_le (targets : Finset Digest) :
           rw [← Finset.sum_add_distrib]
           apply Finset.sum_congr rfl
           intro digest _hdigest
-          by_cases hvalid : Code.ValidDigest digest <;> simp [hvalid]
+          by_cases hvalid : Code.ValidDigest digest <;>
+            simp only [hvalid, ↓reduceIte, mul_zero, add_zero, zero_add]
     _ = removed := by
           rw [← Finset.sum_mul]
           have hmass : ∑ digest : Digest, Pr{let x ← $ᵗ Digest}[x = digest] = 1 :=
-            sum_probOutput_eq_one (mx := ($ᵗ Digest)) (by simp)
+            (tsum_fintype _).symm.trans (OracleComp.tsum_prEvent_eq_one ($ᵗ Digest))
           rw [hmass, one_mul]
 
 noncomputable def applyUniformSignAttemptMonitor
@@ -235,7 +238,7 @@ theorem applyUniformSignAttemptMonitor_true_probability_le
         _ = _ := by
               rw [← Finset.sum_mul]
               have hmass : ∑ digest : Digest, Pr{let x ← $ᵗ Digest}[x = digest] = 1 :=
-                sum_probOutput_eq_one (mx := ($ᵗ Digest)) (by simp)
+                (tsum_fintype _).symm.trans (OracleComp.tsum_prEvent_eq_one ($ᵗ Digest))
               rw [hmass, one_mul]
   | none =>
       let base := (fuel : ℝ≥0∞) * (Fintype.card Digest : ℝ≥0∞)⁻¹
@@ -298,7 +301,7 @@ theorem applyUniformSignAttemptMonitor_true_probability_le
                             rw [mul_add]]
                   rw [← Finset.sum_mul]
                   have hmass : ∑ digest : Digest, Pr{let x ← $ᵗ Digest}[x = digest] = 1 :=
-                    sum_probOutput_eq_one (mx := ($ᵗ Digest)) (by simp)
+                    (tsum_fintype _).symm.trans (OracleComp.tsum_prEvent_eq_one ($ᵗ Digest))
                   rw [hmass, one_mul]
         _ ≤ (base + remaining) + removed := by
               gcongr
@@ -383,7 +386,7 @@ theorem applyUniformQueryMonitor_true_probability_le
               rw [Finset.sum_add_distrib, Finset.sum_add_distrib,
                 ← Finset.sum_mul, ← Finset.sum_mul]
               have hmass : ∑ digest : Digest, Pr{let x ← $ᵗ Digest}[x = digest] = 1 :=
-                sum_probOutput_eq_one (mx := ($ᵗ Digest)) (by simp)
+                (tsum_fintype _).symm.trans (OracleComp.tsum_prEvent_eq_one ($ᵗ Digest))
               rw [hmass, one_mul, uniformDigest_valid_bonus_sum_eq, one_mul]
         _ = (fuel.succ : ℝ≥0∞) *
               (Fintype.card Digest : ℝ≥0∞)⁻¹ +

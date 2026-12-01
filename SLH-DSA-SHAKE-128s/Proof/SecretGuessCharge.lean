@@ -1,4 +1,5 @@
 import «SLH-DSA-SHAKE-128s».Proof.GrowthCharge
+import VCVio.OracleComp.Constructions.SampleableType.Measure
 
 /-!
 # Guessing a secret
@@ -18,9 +19,8 @@ namespace SlhDsaSecurity.SecretGuessCharge
 theorem prob_single_guess (guess : Digest) :
     Pr{let secret ← ($ᵗ Digest : ProbComp Digest)}[guess = secret] =
       1 / ((2 ^ 128 : Nat) : ℝ≥0∞) := by
-  rw [show (fun secret : Digest => guess = secret) = (fun secret => secret = guess) from by
-    funext secret; exact propext ⟨Eq.symm, Eq.symm⟩]
-  rw [probEvent_eq_eq_probOutput]
-  simp [probOutput_uniformSample, Digest, n]
+  rw [prEvent_congr _ _ _ fun _ => eq_comm, SampleableType.prEvent_uniformSample_eq_singleton,
+    Fintype.card_bitVec, one_div]
+  rfl
 
 end SlhDsaSecurity.SecretGuessCharge

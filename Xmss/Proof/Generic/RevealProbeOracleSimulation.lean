@@ -1,6 +1,8 @@
 import Xmss.Proof.Generic.AdaptiveRevealMonitor
 import Xmss.Proof.Generic.IndexedHiddenValue
 import Xmss.Proof.Common.QueryImplTrace
+import VCVio.EvalDist.ProbabilityBounds
+import VCVio.OracleComp.QueryTracking.RandomOracle.EagerTable
 
 open OracleComp OracleSpec ENNReal
 
@@ -309,7 +311,7 @@ theorem eagerFinalize_true_probability_le
             ∃ target ∈ state.pending index, base index = target] ≤
       ∑ index ∈ (Finset.univ : Finset Index),
         Pr{let base ← $ᵗ (Index → Digest)}[∃ target ∈ state.pending index, base index = target] :=
-        probEvent_exists_finset_le_sum Finset.univ ($ᵗ (Index → Digest))
+        prEvent_exists_finset_le Finset.univ ($ᵗ (Index → Digest))
           (fun index base =>
             ∃ target ∈ state.pending index, base index = target)
     _ ≤ ∑ index ∈ (Finset.univ : Finset Index),
@@ -321,7 +323,7 @@ theorem eagerFinalize_true_probability_le
         Pr{let base ← $ᵗ (Index → Digest)}[∃ target ∈ state.pending index, base index = target] ≤
           ∑ target ∈ state.pending index,
             Pr{let base ← $ᵗ (Index → Digest)}[base index = target] :=
-            probEvent_exists_finset_le_sum (state.pending index)
+            prEvent_exists_finset_le (state.pending index)
               ($ᵗ (Index → Digest))
               (fun target base => base index = target)
         _ = ∑ _target ∈ state.pending index,
@@ -346,10 +348,10 @@ theorem uniformDigest_mem_finset_le (targets : Finset Digest) :
   calc
     Pr{let value ← $ᵗ Digest}[value ∈ targets] =
       Pr{let value ← $ᵗ Digest}[∃ target ∈ targets, value = target] := by
-      apply probEvent_congr' (fun value _ => by simp) rfl
+      exact prEvent_congr _ _ _ fun value => by simp
     _ ≤ ∑ target ∈ targets,
         Pr{let value ← $ᵗ Digest}[value = target] :=
-      probEvent_exists_finset_le_sum targets ($ᵗ Digest)
+      prEvent_exists_finset_le targets ($ᵗ Digest)
         (fun target value => value = target)
     _ = ∑ _target ∈ targets,
         ((2 ^ digestBits : Nat) : ℝ≥0∞)⁻¹ := by
@@ -369,21 +371,34 @@ theorem uniformDigest_mem_finset_le (targets : Finset Digest) :
       rw [Finset.sum_const, nsmul_eq_mul]
 
 omit [Code] in
-theorem evalDist_uniformTable_eq_bind_update
+theorem evalDistEq_uniformTable_eq_bind_update
+    (index : Index) (continuation : (Index → Digest) → ProbComp α) :
+    ($ᵗ (Index → Digest)) >>= continuation =ᵈ
+      (do
+        let value ← $ᵗ Digest
+        let base ← $ᵗ (Index → Digest)
+        continuation (Function.update base index value) : ProbComp α) := by
+  have hupdate : (do
+      let value ← $ᵗ Digest
+      let base ← $ᵗ (Index → Digest)
+      pure (Function.update base index value) : ProbComp (Index → Digest)) =ᵈ
+        $ᵗ (Index → Digest) := by
+    let _ : MeasurableSpace Digest := ⊤
+    refine EvalDistEq.of_evalDist_eq ?_
+    simpa using OracleComp.evalDist_uniformSample_bind_update_map
+      SampleableType.evalDist_uniformSample SampleableType.evalDist_uniformSample index id
+  simpa [bind_assoc] using (hupdate.bind_left continuation).symm
+
+omit [Code] in
+/-- `evalDistEq_uniformTable_eq_bind_update` on the output measures. -/
+theorem evalDist_uniformTable_eq_bind_update [MeasurableSpace α]
     (index : Index) (continuation : (Index → Digest) → ProbComp α) :
     𝒟[($ᵗ (Index → Digest)) >>= continuation] =
       𝒟[do
         let value ← $ᵗ Digest
         let base ← $ᵗ (Index → Digest)
-        continuation (Function.update base index value)] := by
-  calc
-    𝒟[($ᵗ (Index → Digest)) >>= continuation] =
-        𝒟[(do
-          let value ← $ᵗ Digest
-          let base ← $ᵗ (Index → Digest)
-          pure (Function.update base index value)) >>= continuation] := by
-      rw [evalDist_bind, evalDist_bind, evalDist_uniformSample_bind_update index]
-    _ = _ := by simp [bind_assoc]
+        continuation (Function.update base index value)] :=
+  (evalDistEq_uniformTable_eq_bind_update index continuation).evalDist_eq
 
 set_option maxRecDepth 100000 in
 def observedProbeCount : ActionTrace Index → Nat

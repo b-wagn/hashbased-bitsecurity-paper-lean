@@ -1,11 +1,11 @@
 import Xmss.Proof.Generic.AdaptiveFreshTarget
 import Xmss.Proof.Generic.EncodingOracleSimulation
+import VCVio.OracleComp.EvalDist.Sum
 
 /-! Exact collision probabilities along a path of separately addressed hash calls. -/
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 1000
 
 namespace Xmss.Generic.RandomOracle
@@ -32,9 +32,8 @@ omit [Code] in
 theorem uniform_ne_probability (target : Digest) :
     Pr{let output ← $ᵗ Digest}[output ≠ target] =
       1 - ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹ := by
-  apply ENNReal.eq_sub_of_add_eq (by finiteness)
-  simpa only [uniform_eq_probability, probFailure_uniformSample, tsub_zero, add_comm] using
-    probEvent_compl ($ᵗ Digest) (fun output => output = target)
+  rw [← uniform_eq_probability target]
+  exact prEvent_not_eq_one_sub _ (· = target)
 
 omit [Code] in
 /-- If the cache contains just the honest input at each path address, a different starting
@@ -117,13 +116,15 @@ theorem hashPath_hit_probability (inputs : ℕ → Digest → HashInput) (honest
     Pr{let result ← (simulateQ randomOracle (hashPath inputs start steps value)).run cache}[result.1 = honest (start + steps)] =
       if value = honest start then 1 else 1 - (1 - ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹) ^ steps := by
   have hmiss := hashPath_miss_probability inputs honest start steps value cache hseparate hhonest hfresh
-  have hsum := probEvent_compl
-    ((simulateQ randomOracle (hashPath inputs start steps value)).run cache)
-    (fun result => result.1 = honest (start + steps))
-  rw [probFailure_of_liftM_PMF, tsub_zero] at hsum
-  have heq := ENNReal.eq_sub_of_add_eq (prEvent_ne_top _) hsum
-  rw [hmiss] at heq
-  split_ifs at heq ⊢ <;> simpa only [tsub_zero] using heq
+  have hnot : Pr{let result ← ((simulateQ randomOracle (hashPath inputs start steps value)).run
+        cache)}[result.1 ≠ honest (start + steps)] =
+      1 - Pr{let result ← ((simulateQ randomOracle (hashPath inputs start steps value)).run
+        cache)}[result.1 = honest (start + steps)] :=
+    prEvent_not_eq_one_sub _ _
+  rw [hmiss] at hnot
+  refine (ENNReal.sub_sub_cancel one_ne_top (prEvent_le_one _)).symm.trans ?_
+  rw [← hnot]
+  split_ifs <;> simp
 
 /-- Sample a changed starting value and retain it to exclude an unchanged signature. -/
 noncomputable def randomHashPath (inputs : ℕ → Digest → HashInput) (start steps : ℕ)
@@ -149,13 +150,6 @@ theorem randomHashPath_distinct_hit_probability
       (1 - ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹) *
         (1 - (1 - ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹) ^ steps) := by
   classical
-  have huniform : Pr{let value ← $ᵗ Digest}[value ≠ honest start] =
-      1 - ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹ := by
-    have htarget : Pr{let value ← $ᵗ Digest}[value = honest start] =
-        ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹ := by simp
-    apply ENNReal.eq_sub_of_add_eq (by finiteness)
-    simpa only [htarget, probFailure_uniformSample, tsub_zero, add_comm] using
-      probEvent_compl ($ᵗ Digest) (fun value => value = honest start)
   unfold randomHashPath
   rw [OracleComp.prEvent_bind_eq_tsum]
   simp only [bind_pure_comp, prEvent_map, Function.comp_def]
@@ -166,11 +160,12 @@ theorem randomHashPath_distinct_hit_probability
       apply tsum_congr
       intro value
       by_cases hvalue : value = honest start
-      · simp [hvalue]
+      · rw [if_neg (not_not_intro hvalue), zero_mul]
+        exact mul_eq_zero_of_right _ (prEvent_eq_zero_of_forall_not _ _ fun _ hx => hx.1 hvalue)
       · simp only [ne_eq, hvalue, not_false_eq_true, true_and, if_true]
         rw [hashPath_hit_probability inputs honest start steps value cache hseparate hhonest hfresh,
           if_neg hvalue]
-    _ = _ := by rw [huniform]
+    _ = _ := by rw [uniform_ne_probability]
 
 /-- info: 'Xmss.Generic.RandomOracle.randomHashPath_distinct_hit_probability' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in

@@ -1,4 +1,5 @@
 import Xmss.Proof.Generic.Seeded.KeyDerivation
+import VCVio.OracleComp.Constructions.SampleableType.Measure
 
 open OracleComp OracleSpec ENNReal
 
@@ -64,8 +65,11 @@ theorem probEvent_derivationSeedHit_le (input : HashInput) :
     have hevent : DerivationSeedHit input = fun other => other = seed := by
       funext other
       exact propext ⟨fun h => derivationSeedHit_unique h hseed, fun h => h ▸ hseed⟩
-    rw [hevent]
-    simp [sampleMasterSeed, MasterSeed]
+    let := SampleableType.ofFintype MasterSeed
+    have hsingleton : Pr{let x ← $ᵗ MasterSeed}[x = seed] = _ :=
+      SampleableType.prEvent_uniformSample_eq_singleton seed
+    rw [hevent, sampleMasterSeed, hsingleton, one_div]
+    exact le_of_eq (congrArg (fun k : ℕ => (k : ℝ≥0∞)⁻¹) (Fintype.card_bitVec 256))
   · have hempty : DerivationSeedHit input = fun _ => False := by
       funext seed
       exact propext ⟨fun h => hexists ⟨seed, h⟩, False.elim⟩

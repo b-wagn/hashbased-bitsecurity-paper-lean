@@ -1,5 +1,6 @@
 import Xmss.Proof.Generic.IdealStatement
 import Xmss.Proof.Generic.StatementLemmas
+import VCVio.OracleComp.Constructions.SampleableType.Measure
 
 open OracleComp OracleSpec
 
@@ -25,7 +26,7 @@ theorem Keygen.probOutput_sampleSecret
     Pr{let x ← sampleSecret}[x = secret] =
       (Fintype.card (LeafIndex → ChainIndex → Digest) : ENNReal)⁻¹ := by
   rw [sampleSecret_eq]
-  exact probOutput_uniformSample (LeafIndex → ChainIndex → Digest) secret
+  exact SampleableType.prEvent_uniformSample_eq_singleton secret
 
 noncomputable def Keygen.keygen : OracleComp OracleWorld (PublicKey × SecretKey) := do
   let parameter ← liftM samplePublicParameter

@@ -37,7 +37,7 @@ theorem split_injective : Function.Injective split := by
     have hnotlow : ¬ bit - 7 < 9 := by omega
     have hlocal : bit - 7 - 9 < 54 := by omega
     have hposition : 16 + (bit - 7 - 9) = bit := by omega
-    simpa only [subtreeHeight, if_neg hnotlow, treeIndex,
+    simpa only [subtreeHeight, ite_eq_right hnotlow, treeIndex,
       totalHeight, Nat.reduceSub, BitVec.getLsbD_extractLsb', hlocal, decide_true,
       Bool.true_and, hposition] using h
   by_cases htreePad : bit < 72
@@ -61,7 +61,7 @@ theorem split_bijective : Function.Bijective split := by
   apply (Fintype.bijective_iff_injective_and_card _).2
   refine ⟨split_injective, ?_⟩
   norm_num [HashOutput, messageDigestBytes, View, Instance, ForsTree, ForsLeaf,
-    Fintype.card_prod, Fintype.card_fun, Fintype.card_fin, card_bitVec,
+    Fintype.card_prod, Fintype.card_fun, Fintype.card_fin, Fintype.card_bitVec,
     totalHeight, forsHeight, forsTrees]
 
 end SlhDsaSecurity.MessageDigest

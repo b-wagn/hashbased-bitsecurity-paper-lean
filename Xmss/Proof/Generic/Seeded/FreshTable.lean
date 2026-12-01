@@ -126,45 +126,38 @@ theorem run_sequenceFin_rows_fresh {rows cols : Nat} (inputs : Fin rows → Fin 
       rfl
 
 omit [Code] in
-theorem evalDist_sequenceFin_congr {A : Type} {n : Nat}
-    (left right : Fin n → ProbComp A) (h : ∀ i, 𝒟[left i] = 𝒟[right i]) :
-    𝒟[sequenceFin left] = 𝒟[sequenceFin right] := by
+theorem evalDistEq_sequenceFin_congr {A : Type} {n : Nat}
+    (left right : Fin n → ProbComp A) (h : ∀ i, left i =ᵈ right i) :
+    sequenceFin left =ᵈ sequenceFin right := by
   induction n with
-  | zero => rfl
+  | zero => exact EvalDistEq.refl _
   | succ n ih =>
-      simp only [sequenceFin, bind_pure_comp, evalDist_bind]
-      rw [h 0]
-      congr 1
-      funext head
-      rw [evalDist_map, evalDist_map, ih _ _ (fun i => h i.succ)]
+      simp only [sequenceFin]
+      exact ((h 0).bind_left _).trans
+        (EvalDistEq.bind_right _ fun _ => (ih _ _ fun i => h i.succ).bind_left _)
 
 omit [Code] in
-theorem evalDist_sequenceFin_uniform [Fintype R] (n : Nat) :
-    𝒟[sequenceFin fun _ : Fin n => ($ᵗ R : ProbComp R)] =
-      𝒟[$ᵗ (Fin n → R)] := by
-  classical
+theorem evalDistEq_sequenceFin_uniform [Fintype R] (n : Nat) :
+    sequenceFin (fun _ : Fin n => ($ᵗ R : ProbComp R)) =ᵈ ($ᵗ (Fin n → R)) := by
   induction n with
   | zero =>
-      apply SPMF.ext
-      intro values
-      have heq : values = Fin.elim0 := funext fun i => i.elim0
-      simp [sequenceFin, heq]
+      have hconst : (fun _ : Fin 0 → R => (Fin.elim0 : Fin 0 → R)) = id :=
+        funext fun _ => funext fun i => i.elim0
+      have h := (EvalDistEq.map_const ($ᵗ (Fin 0 → R) : ProbComp _) (Fin.elim0 : Fin 0 → R)).symm
+      rwa [hconst, id_map] at h
   | succ n ih =>
       calc
-        _ = 𝒟[finHeadTailEquiv R n <$> (do
+        _ =ᵈ (do
             let head ← $ᵗ R
             let tail ← $ᵗ (Fin n → R)
-            pure (head, tail))] := by
-          simp only [sequenceFin, map_bind, finHeadTailEquiv,
-            Equiv.coe_fn_mk, bind_pure_comp]
-          rw [evalDist_bind, evalDist_bind]
-          congr 1
-          funext head
-          rw [evalDist_map, ih, evalDist_map, evalDist_map, Functor.map_map]
-        _ = 𝒟[finHeadTailEquiv R n <$> ($ᵗ (R × (Fin n → R)))] := by
-          rw [evalDist_map, evalDist_map, evalDist_independent_uniform_pair]
-        _ = _ := evalDist_map_bijective_uniform_cross
-          (α := R × (Fin n → R)) (β := Fin (n + 1) → R)
-          (finHeadTailEquiv R n) (finHeadTailEquiv R n).bijective
+            pure (finHeadTailEquiv R n (head, tail)) : ProbComp _) :=
+          EvalDistEq.bind_right _ fun _ => ih.bind_left _
+        _ =ᵈ _ := SampleableType.evalDistEq_uniformSample_pair_of_bijective
+          (f := fun head tail => finHeadTailEquiv R n (head, tail)) (finHeadTailEquiv R n).bijective
+
+omit [Code] in
+theorem evalDist_sequenceFin_uniform [Fintype R] (n : Nat) [MeasurableSpace (Fin n → R)] :
+    𝒟[sequenceFin fun _ : Fin n => ($ᵗ R : ProbComp R)] = 𝒟[$ᵗ (Fin n → R)] :=
+  (evalDistEq_sequenceFin_uniform n).evalDist_eq
 
 end Xmss.Generic.Seeded

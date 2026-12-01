@@ -228,7 +228,7 @@ theorem rootTree_chain_query_cached
   · unfold TreeCovers Merkle.rootNode
     constructor
     · simp
-    · simp [lifetime]
+    · simpa [lifetime] using leafIndex.isLt
   · exact hmem
   · exact le_rfl
 
@@ -462,18 +462,18 @@ def fixedChainSeedView (chain : ChainIndex) (leafIndices : List LeafIndex)
 set_option maxHeartbeats 1600000 in
 set_option maxRecDepth 1000000 in
 /-- Exposing the selected chain's seed tape and patching it back into a uniform flat secret preserves the joint distribution of the tape read from that secret. -/
-theorem evalDist_extractFixedChainSeeds_eq_uniform
+theorem evalDistEq_extractFixedChainSeeds_uniform
     (chain : ChainIndex) :
     ∀ (leafIndices : List LeafIndex), leafIndices.Nodup →
-      𝒟[extractFixedChainSeeds chain leafIndices] =
-      𝒟[fixedChainSeedView chain leafIndices <$> ($ᵗ FlatSecret)] := by
+      extractFixedChainSeeds chain leafIndices =ᵈ
+      fixedChainSeedView chain leafIndices <$> ($ᵗ FlatSecret) := by
   intro leafIndices
   induction leafIndices with
   | nil =>
       intro _hnodup
-      simp only [extractFixedChainSeeds_nil, map_eq_bind_pure_comp,
-        bind_pure_comp]
-      congr 2
+      simp only [extractFixedChainSeeds_nil, fixedChainSeedView, List.map_nil,
+        map_eq_bind_pure_comp, Function.comp_def]
+      exact .rfl
   | cons leafIndex leafIndices ih =>
       intro hnodup
       obtain ⟨hnotMem, htailNodup⟩ := List.nodup_cons.mp hnodup
@@ -490,46 +490,47 @@ theorem evalDist_extractFixedChainSeeds_eq_uniform
         exact hnotMem htarget
       rw [extractFixedChainSeeds_cons]
       calc
-        𝒟[$ᵗ Digest >>= fun value =>
+        ($ᵗ Digest >>= fun value =>
             extractFixedChainSeeds chain leafIndices >>= fun rest =>
               pure (value :: rest.1,
-                Function.update rest.2 (leafIndex, chain) value)] =
-            𝒟[$ᵗ Digest >>= fun value =>
+                Function.update rest.2 (leafIndex, chain) value) :
+              ProbComp (List Digest × FlatSecret)) =ᵈ
+            ($ᵗ Digest >>= fun value =>
               (fixedChainSeedView chain leafIndices <$> ($ᵗ FlatSecret)) >>=
                   fun rest => pure (value :: rest.1,
-                    Function.update rest.2 (leafIndex, chain) value)] := by
-          apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-          intro value
-          conv_lhs => rw [evalDist_bind]
-          conv_rhs => rw [evalDist_bind]
-          rw [ih htailNodup]
-        _ = 𝒟[$ᵗ Digest >>= fun value =>
-              $ᵗ FlatSecret >>= fun table =>
-                pure (value :: leafIndices.map (fun target => table (target, chain)),
-                  Function.update table (leafIndex, chain) value)] := by
-          simp [fixedChainSeedView]
-        _ = 𝒟[$ᵗ Digest >>= fun value =>
+                    Function.update rest.2 (leafIndex, chain) value) :
+              ProbComp (List Digest × FlatSecret)) :=
+          EvalDistEq.bind_right _ fun _ => (ih htailNodup).bind_left _
+        _ = ($ᵗ Digest >>= fun value =>
               $ᵗ FlatSecret >>= fun table =>
                 pure ((fun updated : FlatSecret =>
                   ((leafIndex :: leafIndices).map
                     (fun target => updated (target, chain)), updated))
-                  (Function.update table (leafIndex, chain) value))] := by
-          apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-          intro value
-          apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-          intro table
-          simp [htailUpdate table value]
-        _ = 𝒟[fixedChainSeedView chain (leafIndex :: leafIndices) <$>
-              ($ᵗ FlatSecret)] :=
-          OracleComp.evalDist_uniformSample_bind_update_map
-            (R := Digest) (leafIndex, chain)
+                  (Function.update table (leafIndex, chain) value))) := by
+          simp [fixedChainSeedView, htailUpdate]
+        _ =ᵈ fixedChainSeedView chain (leafIndex :: leafIndices) <$>
+              ($ᵗ FlatSecret) := by
+          let _ : MeasurableSpace Digest := ⊤
+          let _ : MeasurableSpace (List Digest × FlatSecret) := ⊤
+          refine EvalDistEq.of_evalDist_eq ?_
+          rw [map_eq_bind_pure_comp]
+          exact OracleComp.evalDist_uniformSample_bind_update_map
+            (R := Digest) SampleableType.evalDist_uniformSample
+            SampleableType.evalDist_uniformSample (leafIndex, chain)
             (fixedChainSeedView chain (leafIndex :: leafIndices))
 
 omit [Code] in
-theorem evalDist_listOfFn_uniform_eq_drawList (count : Nat) :
+theorem evalDistEq_listOfFn_uniform_drawList (count : Nat) :
+    List.ofFn <$> ($ᵗ (Fin count → Digest)) =ᵈ
+      OracleComp.drawList ($ᵗ Digest) count :=
+  (evalDistEq_drawList_uniform_uniformFunction Digest count).symm
+
+omit [Code] in
+/-- The output-measure form of `evalDistEq_listOfFn_uniform_drawList`. -/
+theorem evalDist_listOfFn_uniform_eq_drawList (count : Nat) [MeasurableSpace (List Digest)] :
     𝒟[List.ofFn <$> ($ᵗ (Fin count → Digest))] =
       𝒟[OracleComp.drawList ($ᵗ Digest) count] :=
-  (evalDist_drawList_uniform_eq_uniformFunction Digest count).symm
+  (evalDistEq_listOfFn_uniform_drawList count).evalDist_eq
 
 structure ProgrammedFixedChainKeygenView where
   publicKey : PublicKey
@@ -567,10 +568,9 @@ noncomputable def explicitFixedChainKeygen
   let secret ← Keygen.sampleSecret
   explicitFixedChainKeygenFromSecret parameter chain secret
 
-theorem evalDist_actualFixedChainKeygen_eq_explicit
+theorem evalDistEq_actualFixedChainKeygen_explicit
     (chain : ChainIndex) :
-    evalDist (actualFixedChainKeygen chain) =
-      evalDist (explicitFixedChainKeygen chain) := by
+    actualFixedChainKeygen chain =ᵈ explicitFixedChainKeygen chain := by
   unfold actualFixedChainKeygen explicitFixedChainKeygen
     explicitFixedChainKeygenFromSecret Keygen.keygen
   simp only [simulateQ_bind, StateT.run_bind, simulateQ_pure,
@@ -587,8 +587,7 @@ theorem evalDist_actualFixedChainKeygen_eq_explicit
         Keygen.samplePublicParameter ∅)
   rw [hparameter]
   simp only [map_eq_bind_pure_comp, Function.comp_apply, bind_assoc, pure_bind]
-  apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-  intro parameter
+  refine EvalDistEq.bind_right _ fun parameter => ?_
   have hsecret :
       (simulateQ romImpl (liftM Keygen.sampleSecret)).run ∅ =
         (fun secret => (secret, ∅)) <$> Keygen.sampleSecret := by
@@ -599,8 +598,7 @@ theorem evalDist_actualFixedChainKeygen_eq_explicit
         Keygen.sampleSecret ∅)
   rw [hsecret]
   simp only [map_eq_bind_pure_comp, Function.comp_apply, bind_assoc, pure_bind]
-  apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-  intro secret
+  refine EvalDistEq.bind_right _ fun secret => ?_
   have htree :
       simulateQ romImpl
           (liftM (Merkle.treeNode parameter secret treeHeight
@@ -619,14 +617,11 @@ theorem evalDist_actualFixedChainKeygen_eq_explicit
   rw [htree]
 
 set_option maxRecDepth 100000 in
-theorem evalDist_unflatten_uniformFlatSecret_eq_sampleSecret :
-    evalDist (unflattenSecret <$> ($ᵗ FlatSecret)) =
-      evalDist Keygen.sampleSecret := by
+theorem evalDistEq_unflatten_uniformFlatSecret_sampleSecret :
+    unflattenSecret <$> ($ᵗ FlatSecret) =ᵈ Keygen.sampleSecret := by
   unfold Keygen.sampleSecret
-  exact evalDist_map_bijective_uniform_cross
-    (α := FlatSecret) (β := LeafIndex → ChainIndex → Digest)
-    (fun table : FlatSecret => unflattenSecret table)
-    flatSecretEquiv.symm.bijective
+  exact SampleableType.map_uniformSample_evalDistEq_of_bijective
+    (f := unflattenSecret) flatSecretEquiv.symm.bijective
 
 noncomputable def flatExplicitFixedChainKeygen
     (chain : ChainIndex) : ProbComp ProgrammedFixedChainKeygenView := do
@@ -635,22 +630,18 @@ noncomputable def flatExplicitFixedChainKeygen
   explicitFixedChainKeygenFromSecret parameter chain
     (unflattenSecret flatSecret)
 
-theorem evalDist_explicitFixedChainKeygen_eq_flat
+theorem evalDistEq_explicitFixedChainKeygen_flat
     (chain : ChainIndex) :
-    evalDist (explicitFixedChainKeygen chain) =
-      evalDist (flatExplicitFixedChainKeygen chain) := by
+    explicitFixedChainKeygen chain =ᵈ flatExplicitFixedChainKeygen chain := by
   unfold explicitFixedChainKeygen flatExplicitFixedChainKeygen
-  apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-  intro parameter
+  refine EvalDistEq.bind_right _ fun parameter => ?_
   calc
-    evalDist (Keygen.sampleSecret >>= fun secret =>
-        explicitFixedChainKeygenFromSecret parameter chain secret) =
-        evalDist ((unflattenSecret <$> ($ᵗ FlatSecret)) >>= fun secret =>
-          explicitFixedChainKeygenFromSecret parameter chain secret) := by
-      conv_lhs => rw [evalDist_bind]
-      conv_rhs => rw [evalDist_bind]
-      rw [evalDist_unflatten_uniformFlatSecret_eq_sampleSecret]
-    _ = evalDist (($ᵗ FlatSecret) >>= fun flatSecret =>
+    (Keygen.sampleSecret >>= fun secret =>
+        explicitFixedChainKeygenFromSecret parameter chain secret) =ᵈ
+        ((unflattenSecret <$> ($ᵗ FlatSecret)) >>= fun secret =>
+          explicitFixedChainKeygenFromSecret parameter chain secret) :=
+      evalDistEq_unflatten_uniformFlatSecret_sampleSecret.symm.bind_left _
+    _ = (($ᵗ FlatSecret) >>= fun flatSecret =>
           explicitFixedChainKeygenFromSecret parameter chain
             (unflattenSecret flatSecret)) := by
       simp [map_eq_bind_pure_comp, bind_assoc]
@@ -662,37 +653,33 @@ noncomputable def extractedExplicitFixedChainKeygen
   explicitFixedChainKeygenFromSecret parameter chain
     (unflattenSecret secretView.2)
 
-theorem evalDist_flatExplicitFixedChainKeygen_eq_extracted
+theorem evalDistEq_flatExplicitFixedChainKeygen_extracted
     (chain : ChainIndex) :
-    evalDist (flatExplicitFixedChainKeygen chain) =
-      evalDist (extractedExplicitFixedChainKeygen chain) := by
+    flatExplicitFixedChainKeygen chain =ᵈ extractedExplicitFixedChainKeygen chain := by
   unfold flatExplicitFixedChainKeygen extractedExplicitFixedChainKeygen
-  apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-  intro parameter
+  refine EvalDistEq.bind_right _ fun parameter => ?_
   symm
   calc
-    evalDist (extractFixedChainSeeds chain allLeafIndices >>= fun secretView =>
+    (extractFixedChainSeeds chain allLeafIndices >>= fun secretView =>
         explicitFixedChainKeygenFromSecret parameter chain
-          (unflattenSecret secretView.2)) =
-        evalDist ((fixedChainSeedView chain allLeafIndices <$>
+          (unflattenSecret secretView.2)) =ᵈ
+        ((fixedChainSeedView chain allLeafIndices <$>
           ($ᵗ FlatSecret)) >>= fun secretView =>
             explicitFixedChainKeygenFromSecret parameter chain
-              (unflattenSecret secretView.2)) := by
-      conv_lhs => rw [evalDist_bind]
-      conv_rhs => rw [evalDist_bind]
-      rw [evalDist_extractFixedChainSeeds_eq_uniform chain allLeafIndices allLeafIndices_nodup]
-    _ = evalDist (($ᵗ FlatSecret) >>= fun flatSecret =>
+              (unflattenSecret secretView.2)) :=
+      (evalDistEq_extractFixedChainSeeds_uniform chain allLeafIndices
+        allLeafIndices_nodup).bind_left _
+    _ = (($ᵗ FlatSecret) >>= fun flatSecret =>
           explicitFixedChainKeygenFromSecret parameter chain
             (unflattenSecret flatSecret)) := by
       simp [map_eq_bind_pure_comp, bind_assoc, fixedChainSeedView]
 
-theorem evalDist_actualFixedChainKeygen_eq_extracted
+theorem evalDistEq_actualFixedChainKeygen_extracted
     (chain : ChainIndex) :
-    evalDist (actualFixedChainKeygen chain) =
-      evalDist (extractedExplicitFixedChainKeygen chain) :=
-  (evalDist_actualFixedChainKeygen_eq_explicit chain).trans
-    ((evalDist_explicitFixedChainKeygen_eq_flat chain).trans
-      (evalDist_flatExplicitFixedChainKeygen_eq_extracted chain))
+    actualFixedChainKeygen chain =ᵈ extractedExplicitFixedChainKeygen chain :=
+  (evalDistEq_actualFixedChainKeygen_explicit chain).trans
+    ((evalDistEq_explicitFixedChainKeygen_flat chain).trans
+      (evalDistEq_flatExplicitFixedChainKeygen_extracted chain))
 
 theorem keygenChainValueTable_seedsMatch
     (cache : QueryCache HashSpec) (secretKey : SecretKey) (chain : ChainIndex) :
@@ -747,11 +734,11 @@ theorem CacheReplay.rootTree_chain_query_cached_from_cache
   · unfold TreeCovers Merkle.rootNode
     constructor
     · simp
-    · simp [lifetime]
+    · simpa [lifetime] using leafIndex.isLt
   · exact hresult
   · exact le_rfl
 
-theorem evalDist_rootTree_run_eq_chainHash_then_rootTree
+theorem evalDistEq_rootTree_run_chainHash_then_rootTree
     (parameter : PublicParameter) (secret : LeafIndex → ChainIndex → Digest)
     (leafIndex : LeafIndex) (chain : ChainIndex) (steps : Nat)
     (previous : Digest)
@@ -762,10 +749,10 @@ theorem evalDist_rootTree_run_eq_chainHash_then_rootTree
         (Wots.chainWalk parameter leafIndex chain 0 steps
           (secret leafIndex chain) :
           OracleComp HashSpec Digest)).run initialCache)) :
-    evalDist ((simulateQ randomOracle
+    (simulateQ randomOracle
       (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-        OracleComp HashSpec Digest)).run prefixCache) =
-      evalDist ((simulateQ randomOracle
+        OracleComp HashSpec Digest)).run prefixCache =ᵈ
+      ((simulateQ randomOracle
         (Hashing.chainHash parameter leafIndex chain
           ⟨steps, hvalid⟩ previous : OracleComp HashSpec Digest)).run
             prefixCache >>= fun hashResult =>
@@ -800,18 +787,18 @@ theorem evalDist_rootTree_run_eq_chainHash_then_rootTree
     rw [← hreplay]
     exact houtput
   calc
-    evalDist ((simulateQ randomOracle
+    (simulateQ randomOracle
         (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-          OracleComp HashSpec Digest)).run prefixCache) =
-        evalDist ((randomOracle (spec := HashSpec) target).run prefixCache >>=
+          OracleComp HashSpec Digest)).run prefixCache =ᵈ
+        ((randomOracle (spec := HashSpec) target).run prefixCache >>=
           fun queryResult =>
             (simulateQ randomOracle
               (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
                 OracleComp HashSpec Digest)).run queryResult.2) :=
-      OracleComp.evalDist_randomOracle_run_eq_query_then_of_cached
+      OracleComp.evalDistEq_randomOracle_run_query_then_of_cached
         (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
           OracleComp HashSpec Digest) prefixCache target hcached
-    _ = evalDist ((simulateQ randomOracle
+    _ = ((simulateQ randomOracle
           (Hashing.chainHash parameter leafIndex chain
             ⟨steps, hvalid⟩ previous :
               OracleComp HashSpec Digest)).run prefixCache >>= fun hashResult =>
@@ -821,15 +808,15 @@ theorem evalDist_rootTree_run_eq_chainHash_then_rootTree
       simp [Hashing.chainHash, Hashing.tweakableHash, Hashing.oracleHash,
         target, CacheView.chainInput]
 
-theorem evalDist_rootTree_run_eq_chainWalk_then_rootTree
+theorem evalDistEq_rootTree_run_chainWalk_then_rootTree
     (parameter : PublicParameter) (secret : LeafIndex → ChainIndex → Digest)
     (leafIndex : LeafIndex) (chain : ChainIndex) (steps : Nat)
     (hsteps : steps ≤ chainLength - 1)
     (initialCache : QueryCache HashSpec) :
-    evalDist ((simulateQ randomOracle
+    (simulateQ randomOracle
       (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-        OracleComp HashSpec Digest)).run initialCache) =
-      evalDist ((simulateQ randomOracle
+        OracleComp HashSpec Digest)).run initialCache =ᵈ
+      ((simulateQ randomOracle
         (Wots.chainWalk parameter leafIndex chain 0 steps
           (secret leafIndex chain) : OracleComp HashSpec Digest)).run initialCache >>=
             fun chainResult =>
@@ -842,10 +829,10 @@ theorem evalDist_rootTree_run_eq_chainWalk_then_rootTree
   | succ steps ih =>
       have hvalid : steps < chainLength - 1 := by omega
       calc
-        evalDist ((simulateQ randomOracle
+        (simulateQ randomOracle
             (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-              OracleComp HashSpec Digest)).run initialCache) =
-            evalDist ((simulateQ randomOracle
+              OracleComp HashSpec Digest)).run initialCache =ᵈ
+            ((simulateQ randomOracle
               (Wots.chainWalk parameter leafIndex chain 0 steps
                 (secret leafIndex chain) : OracleComp HashSpec Digest)).run
                   initialCache >>= fun prefixResult =>
@@ -853,7 +840,7 @@ theorem evalDist_rootTree_run_eq_chainWalk_then_rootTree
                 (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
                   OracleComp HashSpec Digest)).run prefixResult.2) :=
           ih (by omega) initialCache
-        _ = evalDist ((simulateQ randomOracle
+        _ =ᵈ ((simulateQ randomOracle
               (Wots.chainWalk parameter leafIndex chain 0 steps
                 (secret leafIndex chain) : OracleComp HashSpec Digest)).run
                   initialCache >>= fun prefixResult =>
@@ -863,22 +850,41 @@ theorem evalDist_rootTree_run_eq_chainWalk_then_rootTree
                     prefixResult.2 >>= fun hashResult =>
               (simulateQ randomOracle
                 (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-                  OracleComp HashSpec Digest)).run hashResult.2) := by
-          apply evalDist_bind_congr
-          intro prefixResult hprefix
-          exact evalDist_rootTree_run_eq_chainHash_then_rootTree
-            parameter secret leafIndex chain steps prefixResult.1 initialCache
-            prefixResult.2 hvalid hprefix
-        _ = evalDist ((simulateQ randomOracle
+                  OracleComp HashSpec Digest)).run hashResult.2) :=
+          OracleComp.EvalDistEq.bind_congr_of_support _ fun prefixResult hprefix =>
+            evalDistEq_rootTree_run_chainHash_then_rootTree
+              parameter secret leafIndex chain steps prefixResult.1 initialCache
+              prefixResult.2 hvalid hprefix
+        _ = ((simulateQ randomOracle
               (Wots.chainWalk parameter leafIndex chain 0 (steps + 1)
                 (secret leafIndex chain) : OracleComp HashSpec Digest)).run
                   initialCache >>= fun chainResult =>
               (simulateQ randomOracle
                 (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
                   OracleComp HashSpec Digest)).run chainResult.2) := by
-          rw [Wots.chainWalk, simulateQ_bind, StateT.run_bind]
+          rw [Wots.chainWalk.eq_2, simulateQ_bind, StateT.run_bind]
           simp only [zero_add]
           simp only [hvalid, ↓reduceDIte, bind_assoc]
+
+/-- The output-measure form of `evalDistEq_rootTree_run_chainWalk_then_rootTree`. -/
+theorem evalDist_rootTree_run_eq_chainWalk_then_rootTree
+    [MeasurableSpace (Digest × QueryCache HashSpec)]
+    (parameter : PublicParameter) (secret : LeafIndex → ChainIndex → Digest)
+    (leafIndex : LeafIndex) (chain : ChainIndex) (steps : Nat)
+    (hsteps : steps ≤ chainLength - 1)
+    (initialCache : QueryCache HashSpec) :
+    𝒟[(simulateQ randomOracle
+      (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
+        OracleComp HashSpec Digest)).run initialCache] =
+      𝒟[(simulateQ randomOracle
+        (Wots.chainWalk parameter leafIndex chain 0 steps
+          (secret leafIndex chain) : OracleComp HashSpec Digest)).run initialCache >>=
+            fun chainResult =>
+        (simulateQ randomOracle
+          (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
+            OracleComp HashSpec Digest)).run chainResult.2] :=
+  (evalDistEq_rootTree_run_chainWalk_then_rootTree parameter secret leafIndex chain steps
+    hsteps initialCache).evalDist_eq
 
 theorem Wots.chainTrajectory_back_map_eq_chainWalk
     (parameter : PublicParameter) (leafIndex : LeafIndex) (chain : ChainIndex)
@@ -911,61 +917,75 @@ theorem Wots.chainTrajectory_back_map_eq_chainWalk
           rw [ih]
           rfl
 
-theorem evalDist_chainTrajectory_run_cache_eq_chainWalk_run_cache
+theorem evalDistEq_chainTrajectory_run_cache_chainWalk_run_cache
     (parameter : PublicParameter) (leafIndex : LeafIndex) (chain : ChainIndex)
     (position steps : Nat) (value : Digest)
     (initialCache : QueryCache HashSpec) :
-    evalDist ((fun result : Vector Digest (steps + 1) × QueryCache HashSpec =>
+    (fun result : Vector Digest (steps + 1) × QueryCache HashSpec =>
       (result.1.back, result.2)) <$>
         (simulateQ randomOracle
           (Wots.chainTrajectory parameter leafIndex chain position steps value)).run
-            initialCache) =
-      evalDist ((simulateQ randomOracle
+            initialCache =ᵈ
+      (simulateQ randomOracle
         (Wots.chainWalk parameter leafIndex chain position steps value :
-          OracleComp HashSpec Digest)).run initialCache) := by
-  rw [← StateT.run_map]
-  rw [← simulateQ_map]
-  rw [Wots.chainTrajectory_back_map_eq_chainWalk]
+          OracleComp HashSpec Digest)).run initialCache := by
+  rw [← StateT.run_map, ← simulateQ_map, Wots.chainTrajectory_back_map_eq_chainWalk]
 
-theorem evalDist_rootTree_run_eq_chainTrajectory_then_rootTree
+/-- The output-measure form of `evalDistEq_chainTrajectory_run_cache_chainWalk_run_cache`. -/
+theorem evalDist_chainTrajectory_run_cache_eq_chainWalk_run_cache
+    [MeasurableSpace (Digest × QueryCache HashSpec)]
+    (parameter : PublicParameter) (leafIndex : LeafIndex) (chain : ChainIndex)
+    (position steps : Nat) (value : Digest)
+    (initialCache : QueryCache HashSpec) :
+    𝒟[(fun result : Vector Digest (steps + 1) × QueryCache HashSpec =>
+      (result.1.back, result.2)) <$>
+        (simulateQ randomOracle
+          (Wots.chainTrajectory parameter leafIndex chain position steps value)).run
+            initialCache] =
+      𝒟[(simulateQ randomOracle
+        (Wots.chainWalk parameter leafIndex chain position steps value :
+          OracleComp HashSpec Digest)).run initialCache] :=
+  (evalDistEq_chainTrajectory_run_cache_chainWalk_run_cache parameter leafIndex chain
+    position steps value initialCache).evalDist_eq
+
+theorem evalDistEq_rootTree_run_chainTrajectory_then_rootTree
     (parameter : PublicParameter) (secret : LeafIndex → ChainIndex → Digest)
     (leafIndex : LeafIndex) (chain : ChainIndex) (steps : Nat)
     (hsteps : steps ≤ chainLength - 1)
     (initialCache : QueryCache HashSpec) :
-    evalDist ((simulateQ randomOracle
+    (simulateQ randomOracle
       (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-        OracleComp HashSpec Digest)).run initialCache) =
-      evalDist ((simulateQ randomOracle
+        OracleComp HashSpec Digest)).run initialCache =ᵈ
+      ((simulateQ randomOracle
         (Wots.chainTrajectory parameter leafIndex chain 0 steps
           (secret leafIndex chain))).run initialCache >>= fun trajectoryResult =>
         (simulateQ randomOracle
           (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
             OracleComp HashSpec Digest)).run trajectoryResult.2) := by
   calc
-    evalDist ((simulateQ randomOracle
+    (simulateQ randomOracle
         (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-          OracleComp HashSpec Digest)).run initialCache) =
-        evalDist ((simulateQ randomOracle
+          OracleComp HashSpec Digest)).run initialCache =ᵈ
+        ((simulateQ randomOracle
           (Wots.chainWalk parameter leafIndex chain 0 steps
             (secret leafIndex chain) : OracleComp HashSpec Digest)).run initialCache >>=
               fun chainResult =>
           (simulateQ randomOracle
             (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
               OracleComp HashSpec Digest)).run chainResult.2) :=
-      evalDist_rootTree_run_eq_chainWalk_then_rootTree parameter secret leafIndex
+      evalDistEq_rootTree_run_chainWalk_then_rootTree parameter secret leafIndex
         chain steps hsteps initialCache
-    _ = evalDist (((fun result : Vector Digest (steps + 1) × QueryCache HashSpec =>
+    _ =ᵈ (((fun result : Vector Digest (steps + 1) × QueryCache HashSpec =>
           (result.1.back, result.2)) <$>
             (simulateQ randomOracle
               (Wots.chainTrajectory parameter leafIndex chain 0 steps
                 (secret leafIndex chain))).run initialCache) >>= fun chainResult =>
           (simulateQ randomOracle
             (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-              OracleComp HashSpec Digest)).run chainResult.2) := by
-      conv_lhs => rw [evalDist_bind]
-      conv_rhs => rw [evalDist_bind]
-      rw [evalDist_chainTrajectory_run_cache_eq_chainWalk_run_cache]
-    _ = evalDist ((simulateQ randomOracle
+              OracleComp HashSpec Digest)).run chainResult.2) :=
+      (evalDistEq_chainTrajectory_run_cache_chainWalk_run_cache parameter leafIndex chain
+        0 steps (secret leafIndex chain) initialCache).symm.bind_left _
+    _ = ((simulateQ randomOracle
           (Wots.chainTrajectory parameter leafIndex chain 0 steps
             (secret leafIndex chain))).run initialCache >>= fun trajectoryResult =>
           (simulateQ randomOracle
@@ -1140,14 +1160,14 @@ theorem Wots.fixedSeedChainTrajectoriesFromCache_table_eq_in_largerCache
   · rename_i htableLength
     exact (htableLength hinfo.2.1.symm).elim
 
-theorem evalDist_rootTree_run_eq_fixedSeedTrajectories_then_rootTree
+theorem evalDistEq_rootTree_run_fixedSeedTrajectories_then_rootTree
     (parameter : PublicParameter) (secret : LeafIndex → ChainIndex → Digest)
     (chain : ChainIndex) (steps : Nat) (hsteps : steps ≤ chainLength - 1)
     (leafIndices : List LeafIndex) (initialCache : QueryCache HashSpec) :
-    evalDist ((simulateQ randomOracle
+    (simulateQ randomOracle
       (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-        OracleComp HashSpec Digest)).run initialCache) =
-      evalDist (Wots.fixedSeedChainTrajectoriesFromCache
+        OracleComp HashSpec Digest)).run initialCache =ᵈ
+      (Wots.fixedSeedChainTrajectoriesFromCache
         parameter secret chain steps initialCache leafIndices >>= fun trajectoryResult =>
         (simulateQ randomOracle
           (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
@@ -1157,29 +1177,27 @@ theorem evalDist_rootTree_run_eq_fixedSeedTrajectories_then_rootTree
       simp
   | cons leafIndex leafIndices ih =>
       calc
-        evalDist ((simulateQ randomOracle
+        (simulateQ randomOracle
             (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-              OracleComp HashSpec Digest)).run initialCache) =
-            evalDist ((simulateQ randomOracle
+              OracleComp HashSpec Digest)).run initialCache =ᵈ
+            ((simulateQ randomOracle
               (Wots.chainTrajectory parameter leafIndex chain 0 steps
                 (secret leafIndex chain))).run initialCache >>= fun first =>
               (simulateQ randomOracle
                 (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
                   OracleComp HashSpec Digest)).run first.2) :=
-          evalDist_rootTree_run_eq_chainTrajectory_then_rootTree
+          evalDistEq_rootTree_run_chainTrajectory_then_rootTree
             parameter secret leafIndex chain steps hsteps initialCache
-        _ = evalDist ((simulateQ randomOracle
+        _ =ᵈ ((simulateQ randomOracle
               (Wots.chainTrajectory parameter leafIndex chain 0 steps
                 (secret leafIndex chain))).run initialCache >>= fun first =>
               Wots.fixedSeedChainTrajectoriesFromCache
                 parameter secret chain steps first.2 leafIndices >>= fun rest =>
               (simulateQ randomOracle
                 (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-                  OracleComp HashSpec Digest)).run rest.2) := by
-          apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-          intro first
-          exact ih first.2
-        _ = evalDist (Wots.fixedSeedChainTrajectoriesFromCache parameter
+                  OracleComp HashSpec Digest)).run rest.2) :=
+          EvalDistEq.bind_right _ fun first => ih first.2
+        _ = (Wots.fixedSeedChainTrajectoriesFromCache parameter
               secret chain steps initialCache (leafIndex :: leafIndices) >>=
                 fun trajectoryResult =>
               (simulateQ randomOracle
@@ -1187,6 +1205,23 @@ theorem evalDist_rootTree_run_eq_fixedSeedTrajectories_then_rootTree
                   OracleComp HashSpec Digest)).run trajectoryResult.2) := by
           rw [Wots.fixedSeedChainTrajectoriesFromCache_cons]
           simp only [bind_assoc, pure_bind]
+
+/-- The output-measure form of `evalDistEq_rootTree_run_fixedSeedTrajectories_then_rootTree`. -/
+theorem evalDist_rootTree_run_eq_fixedSeedTrajectories_then_rootTree
+    [MeasurableSpace (Digest × QueryCache HashSpec)]
+    (parameter : PublicParameter) (secret : LeafIndex → ChainIndex → Digest)
+    (chain : ChainIndex) (steps : Nat) (hsteps : steps ≤ chainLength - 1)
+    (leafIndices : List LeafIndex) (initialCache : QueryCache HashSpec) :
+    𝒟[(simulateQ randomOracle
+      (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
+        OracleComp HashSpec Digest)).run initialCache] =
+      𝒟[Wots.fixedSeedChainTrajectoriesFromCache
+        parameter secret chain steps initialCache leafIndices >>= fun trajectoryResult =>
+        (simulateQ randomOracle
+          (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
+            OracleComp HashSpec Digest)).run trajectoryResult.2] :=
+  (evalDistEq_rootTree_run_fixedSeedTrajectories_then_rootTree parameter secret chain steps
+    hsteps leafIndices initialCache).evalDist_eq
 
 noncomputable def chronologicallyWarmedExtractedFixedChainKeygen
     (chain : ChainIndex) : ProbComp ProgrammedFixedChainKeygenView := do
@@ -1206,17 +1241,15 @@ noncomputable def chronologicallyWarmedExtractedFixedChainKeygen
     table := keygenChainValueTable rootResult.2 (SecretKey.withoutPrecomputation parameter secret) chain
   }
 
-theorem evalDist_extractedFixedChainKeygen_eq_chronologicallyWarmed
+theorem evalDistEq_extractedFixedChainKeygen_chronologicallyWarmed
     (chain : ChainIndex) :
-    evalDist (extractedExplicitFixedChainKeygen chain) =
-      evalDist (chronologicallyWarmedExtractedFixedChainKeygen chain) := by
+    extractedExplicitFixedChainKeygen chain =ᵈ
+      chronologicallyWarmedExtractedFixedChainKeygen chain := by
   unfold extractedExplicitFixedChainKeygen
     chronologicallyWarmedExtractedFixedChainKeygen
     explicitFixedChainKeygenFromSecret
-  apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-  intro parameter
-  apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-  intro secretView
+  refine EvalDistEq.bind_right _ fun parameter => ?_
+  refine EvalDistEq.bind_right _ fun secretView => ?_
   let secret := unflattenSecret secretView.2
   let makeView : Digest × QueryCache HashSpec →
       ProbComp ProgrammedFixedChainKeygenView := fun rootResult =>
@@ -1226,24 +1259,28 @@ theorem evalDist_extractedFixedChainKeygen_eq_chronologicallyWarmed
       cache := rootResult.2
       table := keygenChainValueTable rootResult.2 (SecretKey.withoutPrecomputation parameter secret) chain
     } : ProgrammedFixedChainKeygenView)
-  change evalDist ((simulateQ randomOracle
+  change ((simulateQ randomOracle
       (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-        OracleComp HashSpec Digest)).run ∅ >>= makeView) =
-    evalDist ((Wots.fixedSeedChainTrajectoriesFromCache parameter secret
+        OracleComp HashSpec Digest)).run ∅ >>= makeView) =ᵈ
+    ((Wots.fixedSeedChainTrajectoriesFromCache parameter secret
       chain (chainLength - 1) ∅ allLeafIndices >>= fun trajectoryResult =>
         (simulateQ randomOracle
           (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
             OracleComp HashSpec Digest)).run trajectoryResult.2) >>= makeView)
-  conv_lhs => rw [evalDist_bind]
-  conv_rhs => rw [evalDist_bind]
-  rw [evalDist_rootTree_run_eq_fixedSeedTrajectories_then_rootTree
-    parameter secret chain (chainLength - 1) le_rfl allLeafIndices ∅]
+  exact (evalDistEq_rootTree_run_fixedSeedTrajectories_then_rootTree
+    parameter secret chain (chainLength - 1) le_rfl allLeafIndices ∅).bind_left _
 
-theorem evalDist_actualFixedChainKeygen_eq_chronologicallyWarmed
+theorem evalDistEq_actualFixedChainKeygen_chronologicallyWarmed
     (chain : ChainIndex) :
-    evalDist (actualFixedChainKeygen chain) =
-      evalDist (chronologicallyWarmedExtractedFixedChainKeygen chain) :=
-  (evalDist_actualFixedChainKeygen_eq_extracted chain).trans
-    (evalDist_extractedFixedChainKeygen_eq_chronologicallyWarmed chain)
+    actualFixedChainKeygen chain =ᵈ chronologicallyWarmedExtractedFixedChainKeygen chain :=
+  (evalDistEq_actualFixedChainKeygen_extracted chain).trans
+    (evalDistEq_extractedFixedChainKeygen_chronologicallyWarmed chain)
+
+/-- The output-measure form of `evalDistEq_actualFixedChainKeygen_chronologicallyWarmed`. -/
+theorem evalDist_actualFixedChainKeygen_eq_chronologicallyWarmed
+    [MeasurableSpace ProgrammedFixedChainKeygenView] (chain : ChainIndex) :
+    𝒟[actualFixedChainKeygen chain] =
+      𝒟[chronologicallyWarmedExtractedFixedChainKeygen chain] :=
+  (evalDistEq_actualFixedChainKeygen_chronologicallyWarmed chain).evalDist_eq
 
 end Xmss.Generic

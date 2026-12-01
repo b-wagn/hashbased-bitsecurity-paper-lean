@@ -65,35 +65,32 @@ noncomputable def applyEncodingRequest
       | some (nextState, hit) =>
           if hit then pure true else resume output (some nextState)
 
-theorem evalDist_sample_applyEncodingRequest
-    (sample : ProbComp β) (hmass : prFail sample = 0)
+theorem evalDistEq_sample_applyEncodingRequest
+    (sample : ProbComp β)
     (request : EncodingRequest)
     (resume : β → Digest → Option EncodingMonitor.State → ProbComp Bool)
     (state : Option EncodingMonitor.State) :
-    evalDist (sample >>= fun seed =>
-      applyEncodingRequest request (resume seed) state) =
-      evalDist (applyEncodingRequest request
+    (sample >>= fun seed =>
+      applyEncodingRequest request (resume seed) state) =ᵈ
+      applyEncodingRequest request
         (fun output nextState => sample >>= fun seed =>
-          resume seed output nextState) state) := by
+          resume seed output nextState) state := by
   cases state with
   | none =>
       unfold applyEncodingRequest
-      exact OracleComp.DeferredSampling.evalDist_bind_comm _ _ _
+      exact OracleComp.EvalDistEq.bind_bind_swap _ _ _
   | some state =>
       unfold applyEncodingRequest
-      rw [OracleComp.DeferredSampling.evalDist_bind_comm]
-      apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-      intro output
+      refine (OracleComp.EvalDistEq.bind_bind_swap _ _ _).trans
+        (EvalDistEq.bind_right _ fun output => ?_)
       cases happly : CappedEncodingMonitor.State.applyObserved state
         (request.observed output) with
-      | none => rfl
+      | none => exact .rfl
       | some result =>
           rcases result with ⟨nextState, hit⟩
           cases hit with
-          | false => rfl
-          | true =>
-              exact OracleComp.DeferredSampling.evalDist_bind_const_neverFails
-                sample hmass (pure true)
+          | false => exact .rfl
+          | true => exact OracleComp.EvalDistEq.bind_const sample (pure true)
 
 noncomputable def runEagerQuery
     (table : Index → Digest)
@@ -163,7 +160,7 @@ theorem applyEncodingRequest_true_probability_le
       cases state with
       | none =>
           unfold applyEncodingRequest EncodingRequest.cost encodingPendingRisk
-          refine (prEvent_bind_le_of_forall_le fun output _ =>
+          refine (prEvent_bind_le_of_forall_le _ _ _ fun output =>
             hresume output none).trans ?_
           simp only [encodingPendingRisk, add_zero]
           rw [Nat.cast_add, Nat.cast_one, add_mul, one_mul]
@@ -199,7 +196,7 @@ theorem applyEncodingRequest_true_probability_le
       cases state with
       | none =>
           unfold applyEncodingRequest EncodingRequest.cost encodingPendingRisk
-          exact prEvent_bind_le_of_forall_le fun output _ =>
+          exact prEvent_bind_le_of_forall_le _ _ _ fun output =>
             hresume output none
       | some state =>
           cases hsigned : state.signed leafIndex with
@@ -228,11 +225,11 @@ theorem applyEncodingRequest_true_probability_le
                       hresume output (some nextState)
           | some target =>
               unfold applyEncodingRequest EncodingRequest.observed
-              refine (prEvent_bind_le_of_forall_le
+              refine (prEvent_bind_le_of_forall_le _ _ _
                 (ε := (fuel : ENNReal) *
                     ((2 ^ digestBits : Nat) : ENNReal)⁻¹ +
                   encodingPendingRisk (some state))
-                fun output _ => ?_).trans ?_
+                fun output => ?_).trans ?_
               · by_cases hvalid : Code.ValidDigest (output)
                 · rw [show CappedEncodingMonitor.State.applyObserved state
                       (.sign leafIndex output) = none by
@@ -268,16 +265,15 @@ theorem applyRevealRequest_true_probability_le
       ((fuel + state.pendingCount : Nat) : ENNReal) *
           ((2 ^ digestBits : Nat) : ENNReal)⁻¹ + offset := by
   let installedCount := (state.install index 0).pendingCount
-  refine (prEvent_bind_le_prEvent_add
-    (mx := ($ᵗ Digest))
-    (my := fun value =>
+  refine (prEvent_bind_le_prEvent_add ($ᵗ Digest)
+    (fun value =>
       if value ∈ state.pending index then pure true
       else resume value (state.install index value))
-    (q := fun hit : Bool => hit = true)
-    (p := fun value : Digest => value ∈ state.pending index)
+    (fun value : Digest => value ∈ state.pending index)
+    (fun hit : Bool => hit = true)
     (ε := ((fuel + installedCount : Nat) : ENNReal) *
         ((2 ^ digestBits : Nat) : ENNReal)⁻¹ + offset) ?_).trans ?_
-  · intro value _hvalue hmiss
+  · intro value hmiss
     simp only [hmiss, ↓reduceIte]
     have hcount :
         (state.install index value).pendingCount = installedCount := rfl
@@ -305,6 +301,58 @@ theorem applyRevealRequest_true_probability_le
               ((2 ^ digestBits : Nat) : ENNReal)⁻¹ + offset := le_rfl
 
 omit [Code] in
+theorem evalDistEq_eagerTableSample_applyRevealRequest
+    (chainState : AdaptiveRevealMonitor.State Index)
+    (index : Index) (hrevealed : chainState.revealed index = none)
+    (resume : (Index → Digest) → Digest →
+      AdaptiveRevealMonitor.State Index → ProbComp Bool) :
+    (RevealProbeOracleSimulation.eagerTableSample >>= fun base =>
+      let table := RevealProbeOracleSimulation.extendTable chainState base
+      let value := table index
+      if value ∈ chainState.pending index then pure true
+      else resume table value (chainState.install index value)) =ᵈ
+      applyRevealRequest chainState index fun value nextState =>
+        RevealProbeOracleSimulation.eagerTableSample >>= fun base =>
+          resume (RevealProbeOracleSimulation.extendTable nextState base)
+            value nextState := by
+  let continuation := fun (base : Index → Digest) =>
+    let table := RevealProbeOracleSimulation.extendTable chainState base
+    let value := table index
+    if value ∈ chainState.pending index then pure true
+    else resume table value (chainState.install index value)
+  calc
+    _ =ᵈ (do
+          let value ← $ᵗ Digest
+          let base ← RevealProbeOracleSimulation.eagerTableSample
+          if value ∈ chainState.pending index then pure true
+          else
+            resume
+              (RevealProbeOracleSimulation.extendTable
+                (chainState.install index value) base)
+              value (chainState.install index value) : ProbComp Bool) := by
+        unfold RevealProbeOracleSimulation.eagerTableSample
+        refine (RevealProbeOracleSimulation.evalDistEq_uniformTable_eq_bind_update
+          index continuation).trans
+          (EvalDistEq.bind_right _ fun value => EvalDistEq.bind_right _ fun base => ?_)
+        simp only [continuation]
+        rw [RevealProbeOracleSimulation.extendTable_update_eq_install
+          chainState index value base hrevealed]
+        have hinstalled :
+            RevealProbeOracleSimulation.extendTable
+              (chainState.install index value) base index = value := by
+          simp [RevealProbeOracleSimulation.extendTable,
+            AdaptiveRevealMonitor.State.install]
+        rw [hinstalled]
+    _ =ᵈ _ := by
+      unfold applyRevealRequest
+      refine EvalDistEq.bind_right _ fun value => ?_
+      by_cases hhit : value ∈ chainState.pending index
+      · simp only [hhit, ↓reduceIte]
+        exact OracleComp.EvalDistEq.bind_const _ (pure true)
+      · simp only [hhit, ↓reduceIte]
+        exact .rfl
+
+omit [Code] in
 theorem evalDist_eagerTableSample_applyRevealRequest
     (chainState : AdaptiveRevealMonitor.State Index)
     (index : Index) (hrevealed : chainState.revealed index = none)
@@ -318,48 +366,8 @@ theorem evalDist_eagerTableSample_applyRevealRequest
       evalDist (applyRevealRequest chainState index fun value nextState =>
         RevealProbeOracleSimulation.eagerTableSample >>= fun base =>
           resume (RevealProbeOracleSimulation.extendTable nextState base)
-            value nextState) := by
-  let continuation := fun (base : Index → Digest) =>
-    let table := RevealProbeOracleSimulation.extendTable chainState base
-    let value := table index
-    if value ∈ chainState.pending index then pure true
-    else resume table value (chainState.install index value)
-  calc
-    _ = evalDist (do
-          let value ← $ᵗ Digest
-          let base ← RevealProbeOracleSimulation.eagerTableSample
-          if value ∈ chainState.pending index then pure true
-          else
-            resume
-              (RevealProbeOracleSimulation.extendTable
-                (chainState.install index value) base)
-              value (chainState.install index value)) := by
-        unfold RevealProbeOracleSimulation.eagerTableSample
-        rw [RevealProbeOracleSimulation.evalDist_uniformTable_eq_bind_update
-          index continuation]
-        apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-        intro value
-        apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-        intro base
-        simp only [continuation]
-        rw [RevealProbeOracleSimulation.extendTable_update_eq_install
-          chainState index value base hrevealed]
-        have hinstalled :
-            RevealProbeOracleSimulation.extendTable
-              (chainState.install index value) base index = value := by
-          simp [RevealProbeOracleSimulation.extendTable,
-            AdaptiveRevealMonitor.State.install]
-        rw [hinstalled]
-    _ = _ := by
-      unfold applyRevealRequest
-      apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-      intro value
-      by_cases hhit : value ∈ chainState.pending index
-      · simp only [hhit, ↓reduceIte]
-        exact OracleComp.DeferredSampling.evalDist_bind_const_neverFails
-          RevealProbeOracleSimulation.eagerTableSample
-          (by simp [RevealProbeOracleSimulation.eagerTableSample]) (pure true)
-      · simp [hhit]
+            value nextState) :=
+  (evalDistEq_eagerTableSample_applyRevealRequest chainState index hrevealed resume).evalDist_eq
 
 noncomputable def runObserved
     (table : Index → Digest) :
@@ -500,15 +508,15 @@ theorem runStructural_query_bind
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 1000000 in
-theorem evalDist_runObserved_eagerTrace_eq_runStructural
+theorem evalDistEq_runObserved_eagerTrace_runStructural
     (table : Index → Digest)
     (encodingState : Option EncodingMonitor.State)
     (chainState : AdaptiveRevealMonitor.State Index)
     (fuel : Nat) (computation : OracleComp (World Index) α)
     (hbound : computation.IsQueryBoundP IsHazardQuery fuel) :
-    evalDist ((fun result => runObserved table encodingState chainState result.2) <$>
-      (simulateQ (eagerTraceImpl table) computation).run) =
-    evalDist (runStructural table encodingState chainState fuel computation) := by
+    (fun result => runObserved table encodingState chainState result.2) <$>
+      (simulateQ (eagerTraceImpl table) computation).run =ᵈ
+    runStructural table encodingState chainState fuel computation := by
   induction computation using OracleComp.inductionOn generalizing
       encodingState chainState fuel with
   | pure result =>
@@ -519,8 +527,7 @@ theorem evalDist_runObserved_eagerTrace_eq_runStructural
       | uniform n =>
           rw [eagerTrace_query_bind_run, runStructural_query_bind]
           simp only [eagerImpl, traceFragment, map_bind, runEagerQuery]
-          apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-          intro output
+          refine EvalDistEq.bind_right _ fun output => ?_
           simpa [runObserved] using
             ih output encodingState chainState fuel
               (by simpa [IsHazardQuery] using hbound.2 output)
@@ -533,14 +540,12 @@ theorem evalDist_runObserved_eagerTrace_eq_runStructural
                 applyEncodingRequest, EncodingRequest.observed]
               cases encodingState with
               | none =>
-                  apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-                  intro output
+                  refine EvalDistEq.bind_right _ fun output => ?_
                   simpa [runObserved] using
                     ih output none chainState remaining
                       (by simpa [IsHazardQuery] using hbound.2 output)
               | some state =>
-                  apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-                  intro output
+                  refine EvalDistEq.bind_right _ fun output => ?_
                   cases happly : CappedEncodingMonitor.State.applyObserved state
                     (.query leafIndex output) with
                   | none =>
@@ -556,22 +561,19 @@ theorem evalDist_runObserved_eagerTrace_eq_runStructural
                               (by simpa [IsHazardQuery] using hbound.2 output)
                       | true =>
                           simp [runObserved, happly]
-                          apply OracleComp.ProgramLogic.Relational.spmf_map_const_of_no_failure
-                          exact probFailure_of_liftM_PMF _
+                          exact OracleComp.EvalDistEq.map_const _ _
       | encodingSignAttempt leafIndex =>
           rw [eagerTrace_query_bind_run, runStructural_query_bind]
           simp only [eagerImpl, traceFragment, map_bind, runEagerQuery,
             applyEncodingRequest, EncodingRequest.observed]
           cases encodingState with
           | none =>
-              apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-              intro output
+              refine EvalDistEq.bind_right _ fun output => ?_
               simpa [runObserved] using
                 ih output none chainState fuel
                   (by simpa [IsHazardQuery] using hbound.2 output)
           | some state =>
-              apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-              intro output
+              refine EvalDistEq.bind_right _ fun output => ?_
               cases happly : CappedEncodingMonitor.State.applyObserved state
                 (.sign leafIndex output) with
               | none =>
@@ -587,8 +589,7 @@ theorem evalDist_runObserved_eagerTrace_eq_runStructural
                           (by simpa [IsHazardQuery] using hbound.2 output)
                   | true =>
                       simp [runObserved, happly]
-                      apply OracleComp.ProgramLogic.Relational.spmf_map_const_of_no_failure
-                      exact probFailure_of_liftM_PMF _
+                      exact OracleComp.EvalDistEq.map_const _ _
       | probe index target =>
           cases fuel with
           | zero => simp [IsHazardQuery] at hbound
@@ -616,12 +617,23 @@ theorem evalDist_runObserved_eagerTrace_eq_runStructural
           | none =>
               by_cases hhit : table index ∈ chainState.pending index
               · simp [runObserved, hrevealed, hhit]
-                apply OracleComp.ProgramLogic.Relational.spmf_map_const_of_no_failure
-                exact probFailure_of_liftM_PMF _
+                exact OracleComp.EvalDistEq.map_const _ _
               · simpa [runObserved, hrevealed, hhit] using
                   ih (table index) encodingState
                     (chainState.install index (table index)) fuel
                     (by simpa [IsHazardQuery] using hbound.2 (table index))
+
+theorem evalDist_runObserved_eagerTrace_eq_runStructural
+    (table : Index → Digest)
+    (encodingState : Option EncodingMonitor.State)
+    (chainState : AdaptiveRevealMonitor.State Index)
+    (fuel : Nat) (computation : OracleComp (World Index) α)
+    (hbound : computation.IsQueryBoundP IsHazardQuery fuel) :
+    evalDist ((fun result => runObserved table encodingState chainState result.2) <$>
+      (simulateQ (eagerTraceImpl table) computation).run) =
+    evalDist (runStructural table encodingState chainState fuel computation) :=
+  (evalDistEq_runObserved_eagerTrace_runStructural table encodingState chainState fuel
+    computation hbound).evalDist_eq
 
 noncomputable def structuralExperiment
     (encodingState : Option EncodingMonitor.State)
@@ -681,63 +693,57 @@ theorem structuralExperiment_true_probability_le
   induction computation using OracleComp.inductionOn generalizing
       encodingState chainState fuel with
   | pure result =>
-      change Pr{let hit ← ((fun base : Index → Digest =>
-          RevealProbeOracleSimulation.tableHits chainState
-            (RevealProbeOracleSimulation.extendTable chainState base)) <$>
-          RevealProbeOracleSimulation.eagerTableSample)}[hit = true] ≤ _
+      change Pr{let hit ← (RevealProbeOracleSimulation.eagerTableSample >>= fun base =>
+          pure (RevealProbeOracleSimulation.tableHits chainState
+            (RevealProbeOracleSimulation.extendTable chainState base)))}[hit = true] ≤ _
+      rw [bind_pure_comp]
       exact eagerFinalize_true_probability_le encodingState chainState hvalid fuel
   | query_bind input next ih =>
       cases input with
       | uniform n =>
           have hdist :
-              evalDist (structuralExperiment encodingState chainState fuel
+              structuralExperiment encodingState chainState fuel
                 ((liftM (OracleSpec.query (spec := World Index) (.uniform n)) :
-                  OracleComp (World Index) _) >>= next)) =
-                evalDist ((liftM (unifSpec.query n) : ProbComp _) >>= fun output =>
+                  OracleComp (World Index) _) >>= next) =ᵈ
+                ((liftM (unifSpec.query n) : ProbComp _) >>= fun output =>
                   structuralExperiment encodingState chainState fuel
                     (next output)) := by
             rw [structuralExperiment_query_bind]
             simp only [runEagerQuery]
-            exact OracleComp.DeferredSampling.evalDist_bind_comm _ _ _
-          refine (probEvent_congr'
-            (oa' := (liftM (unifSpec.query n) : ProbComp _) >>= fun output =>
-              structuralExperiment encodingState chainState fuel (next output))
-            (fun _ _ => Iff.rfl) hdist).le.trans ?_
-          exact prEvent_bind_le_of_forall_le fun output _ =>
+            exact OracleComp.EvalDistEq.bind_bind_swap _ _ _
+          refine (hdist.prEvent_eq (fun hit => hit = true)).le.trans ?_
+          exact prEvent_bind_le_of_forall_le _ _ _ fun output =>
             ih output encodingState chainState hvalid fuel
       | encodingQuery leafIndex =>
           cases fuel with
           | zero =>
               rw [structuralExperiment_query_bind]
               simp only [runEagerQuery]
+              rw [bind_pure_comp]
               exact eagerFinalize_true_probability_le encodingState chainState
                 hvalid 0
           | succ remaining =>
               let resume := fun output nextState =>
                 structuralExperiment nextState chainState remaining (next output)
               have hdist :
-                  evalDist (structuralExperiment encodingState chainState
+                  structuralExperiment encodingState chainState
                     (remaining + 1)
                     ((liftM (OracleSpec.query (spec := World Index)
                       (.encodingQuery leafIndex)) :
-                      OracleComp (World Index) _) >>= next)) =
-                    evalDist
-                      (applyEncodingRequest (.query leafIndex) resume encodingState) := by
+                      OracleComp (World Index) _) >>= next) =ᵈ
+                    applyEncodingRequest (.query leafIndex) resume encodingState := by
                 rw [structuralExperiment_query_bind]
                 simp only [runEagerQuery]
                 simpa [resume, structuralExperiment] using
-                  evalDist_sample_applyEncodingRequest
+                  evalDistEq_sample_applyEncodingRequest
                     RevealProbeOracleSimulation.eagerTableSample
-                    (by simp [RevealProbeOracleSimulation.eagerTableSample])
                     (.query leafIndex)
                     (fun base output nextState =>
                       runStructural
                         (RevealProbeOracleSimulation.extendTable chainState base)
                         nextState chainState remaining (next output))
                     encodingState
-              refine (probEvent_congr'
-                (oa' := applyEncodingRequest (.query leafIndex) resume encodingState)
-                (fun _ _ => Iff.rfl) hdist).le.trans ?_
+              refine (hdist.prEvent_eq (fun hit => hit = true)).le.trans ?_
               simpa [resume, potential, EncodingRequest.cost,
                 HiddenValue.card_digest, Nat.add_assoc, Nat.add_comm,
                 Nat.add_left_comm] using
@@ -750,27 +756,23 @@ theorem structuralExperiment_true_probability_le
           let resume := fun output nextState =>
             structuralExperiment nextState chainState fuel (next output)
           have hdist :
-              evalDist (structuralExperiment encodingState chainState fuel
+              structuralExperiment encodingState chainState fuel
                 ((liftM (OracleSpec.query (spec := World Index)
                   (.encodingSignAttempt leafIndex)) :
-                  OracleComp (World Index) _) >>= next)) =
-                evalDist
-                  (applyEncodingRequest (.sign leafIndex) resume encodingState) := by
+                  OracleComp (World Index) _) >>= next) =ᵈ
+                applyEncodingRequest (.sign leafIndex) resume encodingState := by
             rw [structuralExperiment_query_bind]
             simp only [runEagerQuery]
             simpa [resume, structuralExperiment] using
-              evalDist_sample_applyEncodingRequest
+              evalDistEq_sample_applyEncodingRequest
                 RevealProbeOracleSimulation.eagerTableSample
-                (by simp [RevealProbeOracleSimulation.eagerTableSample])
                 (.sign leafIndex)
                 (fun base output nextState =>
                   runStructural
                     (RevealProbeOracleSimulation.extendTable chainState base)
                     nextState chainState fuel (next output))
                 encodingState
-          refine (probEvent_congr'
-            (oa' := applyEncodingRequest (.sign leafIndex) resume encodingState)
-            (fun _ _ => Iff.rfl) hdist).le.trans ?_
+          refine (hdist.prEvent_eq (fun hit => hit = true)).le.trans ?_
           simpa [resume, potential, EncodingRequest.cost,
             HiddenValue.card_digest] using
             applyEncodingRequest_true_probability_le (.sign leafIndex) resume
@@ -783,6 +785,7 @@ theorem structuralExperiment_true_probability_le
           | zero =>
               rw [structuralExperiment_query_bind]
               simp only [runEagerQuery]
+              rw [bind_pure_comp]
               exact eagerFinalize_true_probability_le encodingState chainState
                 hvalid 0
           | succ remaining =>
@@ -834,21 +837,19 @@ theorem structuralExperiment_true_probability_le
               let resume := fun value nextState =>
                 structuralExperiment encodingState nextState fuel (next value)
               have hdist :
-                  evalDist (structuralExperiment encodingState chainState fuel
+                  structuralExperiment encodingState chainState fuel
                     ((liftM (OracleSpec.query (spec := World Index)
                       (.reveal index)) :
-                      OracleComp (World Index) _) >>= next)) =
-                    evalDist (applyRevealRequest chainState index resume) := by
+                      OracleComp (World Index) _) >>= next) =ᵈ
+                    applyRevealRequest chainState index resume := by
                 rw [structuralExperiment_query_bind]
                 simp only [runEagerQuery, hrevealed]
                 simpa [resume, structuralExperiment] using
-                  evalDist_eagerTableSample_applyRevealRequest chainState index
+                  evalDistEq_eagerTableSample_applyRevealRequest chainState index
                     hrevealed fun table value nextState =>
                       runStructural table encodingState nextState fuel
                         (next value)
-              refine (probEvent_congr'
-                (oa' := applyRevealRequest chainState index resume)
-                (fun _ _ => Iff.rfl) hdist).le.trans ?_
+              refine (hdist.prEvent_eq (fun hit => hit = true)).le.trans ?_
               simpa [resume, potential] using
                 applyRevealRequest_true_probability_le chainState index resume
                   fuel (encodingPendingRisk encodingState) fun value => by
@@ -867,11 +868,7 @@ theorem combinedHit_probability_eq_structuralExperiment
   apply tsum_congr
   intro table
   congr 1
-  rw [show (do
-      let result ← (simulateQ (eagerTraceImpl table) computation).run
-      pure (table, result)) =
-    Prod.mk table <$> (simulateQ (eagerTraceImpl table) computation).run by rfl]
-  rw [prEvent_map]
+  rw [bind_pure_comp, prEvent_map]
   change Pr{let result ← (simulateQ (eagerTraceImpl table) computation).run}[CombinedHit table result.2] =
     Pr{let hit ← (runStructural table (some EncodingMonitor.State.empty)
         AdaptiveRevealMonitor.State.empty fuel computation)}[hit = true]
@@ -880,15 +877,12 @@ theorem combinedHit_probability_eq_structuralExperiment
           AdaptiveRevealMonitor.State.empty ∘ Prod.snd) <$>
             (simulateQ (eagerTraceImpl table) computation).run)}[hit = true] := by
       rw [prEvent_map]
-      apply probEvent_congr' (oa' :=
-        (simulateQ (eagerTraceImpl table) computation).run)
-      · intro result _
-        exact (runObserved_empty_eq_combinedHit table result.2).symm
-      · rfl
-    _ = _ := probEvent_congr' (fun _ _ => Iff.rfl)
-      (evalDist_runObserved_eagerTrace_eq_runStructural table
+      exact prEvent_congr _ _ _ fun result =>
+        (runObserved_empty_eq_combinedHit table result.2).symm
+    _ = _ := (evalDistEq_runObserved_eagerTrace_runStructural table
         (some EncodingMonitor.State.empty)
-        AdaptiveRevealMonitor.State.empty fuel computation hbound)
+        AdaptiveRevealMonitor.State.empty fuel computation hbound).prEvent_eq
+          (fun hit => hit = true)
 
 theorem structuralExperiment_empty_true_probability_le
     (fuel : Nat) (computation : OracleComp (World Index) α) :

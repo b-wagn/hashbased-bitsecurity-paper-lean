@@ -1,12 +1,11 @@
 import Xmss.Proof.Generic.Seeded.GameExpansion
+import VCVio.OracleComp.EvalDist.Sum
 
 open OracleComp OracleSpec
 
 namespace Xmss.Generic.Seeded
 
 variable [Code]
-
-set_option backward.isDefEq.respectTransparency false
 
 noncomputable def stopBefore {α : Type} (bad : OracleWorld.Domain → Prop)
     [DecidablePred bad] (computation : OracleComp OracleWorld α) :
@@ -52,8 +51,8 @@ theorem probEvent_stopBefore_le {α : Type} (bad : OracleWorld.Domain → Prop)
       rw [stopBefore_query_bind]
       split
       · simp
-      · simp only [run'_query_bind, OracleComp.prEvent_bind_eq_tsum]
-        exact ENNReal.tsum_le_tsum fun result => mul_le_mul' le_rfl (ih result.1 result.2)
+      · simp only [run'_query_bind]
+        exact prEvent_bind_mono_of_forall_le _ _ _ _ _ fun result => ih result.1 result.2
 
 omit [Code] in
 theorem probEvent_le_stopBefore_add_failure {α : Type} (bad : OracleWorld.Domain → Prop)
@@ -69,9 +68,8 @@ theorem probEvent_le_stopBefore_add_failure {α : Type} (bad : OracleWorld.Domai
       rw [stopBefore_query_bind]
       split
       · simp
-      · simp only [run'_query_bind, OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_bind_eq_tsum,
-          ← ENNReal.tsum_add]
-        exact ENNReal.tsum_le_tsum fun result =>
+      · simp only [run'_query_bind, OracleComp.prEvent_bind_eq_tsum, ← tsum_add]
+        exact tsum_le_tsum fun result =>
           (mul_le_mul' le_rfl (ih result.1 result.2)).trans_eq (mul_add ..)
 
 end Xmss.Generic.Seeded

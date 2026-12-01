@@ -144,7 +144,7 @@ lemma poisson_centered_sum_moments (bins : Nat) :
   have hi : iIndepFun X (poissonLoads bins) := by
     exact iIndepFun_pi (fun _ => Measurable.aemeasurable .of_discrete)
   have hX (i : Fin bins) : Measurable (X i) :=
-    Measurable.comp (show Measurable centeredLoad from .of_discrete) (measurable_pi_apply i)
+    (show Measurable centeredLoad from .of_discrete).comp (measurable_pi_apply i)
   have hInt (i : Fin bins) (k : Nat) (_ : k ≤ 6) :
       Integrable (fun loads => X i loads ^ k) (poissonLoads bins) := by
     exact integrable_comp_eval (μ := fun _ : Fin bins => poissonMeasure 3) (i := i)
@@ -171,23 +171,28 @@ lemma poisson_sixth_sum_bound :
         15 * (2 ^ 63) ^ 3 * (2 ^ 92) ^ 3 := by
   rw [(poisson_centered_sum_moments (2 ^ 63) 6 (by decide)).2]
   have hm := centeredMoment_bounds
-  have h2 : 0 ≤ (centeredMoment 2 : ℝ) ∧ (centeredMoment 2 : ℝ) ≤ 2 ^ 92 := by
-    exact_mod_cast And.intro hm.2.2.1 hm.2.2.2.1.le
-  have h3 : 0 ≤ (centeredMoment 3 : ℝ) ∧ (centeredMoment 3 : ℝ) ≤ 2 ^ 154 := by
-    exact_mod_cast And.intro hm.2.2.2.2.1 hm.2.2.2.2.2.1.le
-  have h4 : 0 ≤ (centeredMoment 4 : ℝ) ∧ (centeredMoment 4 : ℝ) ≤ 2 ^ 219 := by
-    exact_mod_cast And.intro hm.2.2.2.2.2.2.1 hm.2.2.2.2.2.2.2.1.le
-  have h6 : (centeredMoment 6 : ℝ) ≤ 2 ^ 359 := by
-    exact_mod_cast hm.2.2.2.2.2.2.2.2.2.le
+  -- One conjunction: `gcongr` tries each goal against every hypothesis by `assumption`, and
+  -- comparing these real literals with a separate real bound unfolds them past `maxRecDepth`.
+  have hR : (0 ≤ (centeredMoment 2 : ℝ) ∧ (centeredMoment 2 : ℝ) ≤ 2 ^ 92) ∧
+      (0 ≤ (centeredMoment 3 : ℝ) ∧ (centeredMoment 3 : ℝ) ≤ 2 ^ 154) ∧
+      (0 ≤ (centeredMoment 4 : ℝ) ∧ (centeredMoment 4 : ℝ) ≤ 2 ^ 219) ∧
+      (centeredMoment 6 : ℝ) ≤ 2 ^ 359 := by
+    refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ?_⟩
+    · exact_mod_cast hm.2.2.1
+    · exact_mod_cast hm.2.2.2.1.le
+    · exact_mod_cast hm.2.2.2.2.1
+    · exact_mod_cast hm.2.2.2.2.2.1.le
+    · exact_mod_cast hm.2.2.2.2.2.2.1
+    · exact_mod_cast hm.2.2.2.2.2.2.2.1.le
+    · exact_mod_cast hm.2.2.2.2.2.2.2.2.2.le
   simp only [sumMoment, Nat.cast_pow, Nat.cast_ofNat]
-  have hb : (0 : ℝ) ≤ 2 ^ 63 - 2 := by norm_num
-  have h23 : 0 ≤ (centeredMoment 2 : ℝ) ^ 3 := pow_nonneg h2.1 3
   calc
     _ ≤ (2 ^ 63 : ℝ) * 2 ^ 359 +
         15 * (2 ^ 63) * (2 ^ 63) * 2 ^ 219 * 2 ^ 92 +
         10 * (2 ^ 63) * (2 ^ 63) * (2 ^ 154) ^ 2 +
         15 * (2 ^ 63) * (2 ^ 63) * (2 ^ 63) * (2 ^ 92) ^ 3 := by
-      gcongr <;> linarith only [h2.1, h2.2, h3.1, h3.2, h4.1, h4.2, h6, hb, h23]
+      gcongr <;> linarith only [hR.1.1, hR.1.2, hR.2.1.1, hR.2.1.2, hR.2.2.1.1, hR.2.2.1.2,
+        hR.2.2.2, pow_nonneg hR.1.1 3, (by norm_num : (0 : ℝ) ≤ 2 ^ 63 - 2)]
     _ = _ := by norm_num
 
 noncomputable def loadPotential {bins : Nat} (loads : Fin bins → Nat) : ℝ :=

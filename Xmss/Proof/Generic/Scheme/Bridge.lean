@@ -132,7 +132,7 @@ theorem treeNode_eq (parameter : PublicParameter) (secret : LeafIndex → ChainI
           if hlevel : levels < treeHeight then
             Hashing.nodeHash parameter ⟨levels, hlevel⟩ node left right
           else
-            pure 0) = (do
+            pure 0 : m Digest) = (do
           let left ← Xmss.Merkle.treeNode parameter secret levels
             (Xmss.Merkle.childNode node false)
           let right ← Xmss.Merkle.treeNode parameter secret levels

@@ -125,7 +125,7 @@ theorem fors_exact (signature : ForsSignature) (indices : Fors.Indices)
 
 /-- Exact syntactic call counts remain exact for every runtime, including a cached shared oracle. -/
 theorem exact_cost {m : Type → Type} [Monad m] [LawfulMonad m]
-    [MonadLiftT m SetM] [LawfulMonadLiftT m SetM]
+    [MonadAttach m] [ExactMonadAttach m]
     (impl : QueryImpl HashSpec m) {computation : OracleComp HashSpec α} {count : Nat}
     (hexact : ExactQueryCount computation count) :
     AddWriterT.QueryCostExactly (simulateQ impl.withUnitCost computation) count := by
@@ -144,7 +144,7 @@ theorem exact_cost {m : Type → Type} [Monad m] [LawfulMonad m]
 /-- Every reachable trace has the given bounds, under every possible oracle implementation. -/
 @[irreducible] def Bounds (computation : OracleComp HashSpec α) (lower upper : Nat) : Prop :=
   ∀ (m : Type → Type) [Monad m] [LawfulMonad m]
-    [MonadLiftT m SetM] [LawfulMonadLiftT m SetM] (impl : QueryImpl HashSpec m),
+    [MonadAttach m] [ExactMonadAttach m] (impl : QueryImpl HashSpec m),
     AddWriterT.QueryBoundedBelowBy (simulateQ impl.withUnitCost computation) lower ∧
       AddWriterT.QueryBoundedAboveBy (simulateQ impl.withUnitCost computation) upper
 
@@ -239,7 +239,7 @@ def counted (computation : OracleComp HashSpec α) : OracleComp HashSpec (α × 
 /-- The bounds survive any stateful implementation and any initial state, including a random-oracle
 cache. Instrumentation precedes the implementation, so repeated inputs still count once per call. -/
 theorem Bounds.simulated {m : Type → Type} [Monad m] [LawfulMonad m]
-    [MonadLiftT m SetM] [LawfulMonadLiftT m SetM]
+    [MonadAttach m] [ExactMonadAttach m]
     {σ : Type} {computation : OracleComp HashSpec α} {lower upper : Nat}
     (h : Bounds computation lower upper) (impl : QueryImpl HashSpec (StateT σ m)) (initial : σ)
     (result : α × Multiplicative Nat)
