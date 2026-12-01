@@ -32,7 +32,7 @@ theorem openAt_le_warm (setup : Setup) (served : List HashOutput) (input : Bytes
   obtain ⟨parent, rfl⟩ := Programming.cacheFrom_empty_canonical _ _ _ _ input hne
   rw [openAt, OpenCache.openCache, Programming.cacheFrom_lookup] at hopen
   split_ifs at hopen with hmem
-  · rw [Setup.warm, Programming.cacheFrom_lookup, if_pos (Programming.mem_order parent)]
+  · rw [Setup.warm, Programming.cacheFrom_lookup, ite_eq_left (Programming.mem_order parent)]
     exact hopen
   · simp at hopen
 
@@ -51,7 +51,7 @@ theorem sens_of_closed (setup : Setup) (served : List HashOutput) (input : Bytes
     (by rw [Setup.warm] at hwarm; rw [hwarm]; simp)
   have hnotOpen : parent ∉ OpenCache.openNodes (available setup served) := by
     intro hmem
-    rw [openAt, OpenCache.openCache, Programming.cacheFrom_lookup, if_pos hmem] at hclosed
+    rw [openAt, OpenCache.openCache, Programming.cacheFrom_lookup, ite_eq_left hmem] at hclosed
     exact absurd hclosed (by simp)
   rw [OpenCache.mem_openNodes] at hnotOpen
   push Not at hnotOpen
@@ -88,7 +88,7 @@ theorem route_eq (setup : Setup) (state : St) (input : Bytes)
       | some answer =>
         exact (hnotSens (sens_of_closed setup state.served input answer hwarm hopen)).elim
   unfold route
-  rw [if_pos rfl, if_neg Bool.false_ne_true, hsame]
+  rw [ite_eq_left rfl, ite_eq_right Bool.false_ne_true, hsame]
   cases openAt setup state.served input with
   | some value => rfl
   | none => simp [hnotPrf]
@@ -118,8 +118,8 @@ theorem route_digest_eq (setup : Setup) (hgood : setup.Good) (state : St)
     route true setup state (Hashing.messageInput randomizer setup.pk framed) =
       route false setup state (Hashing.messageInput randomizer setup.pk framed) := by
   classical
-  simp only [route, if_true, warm_messageInput setup hgood, Bool.false_eq_true, false_and,
-    if_false, true_and, hnotPrf, openAt_messageInput setup hgood]
+  simp only [route, ite_true, warm_messageInput setup hgood, Bool.false_eq_true, false_and,
+    ite_false, true_and, hnotPrf, openAt_messageInput setup hgood]
 
 /-! ## The step law off the flag -/
 

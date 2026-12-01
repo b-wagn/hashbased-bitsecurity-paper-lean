@@ -60,8 +60,8 @@ theorem activityCount_append_fragment (parameter : PublicParameter) (trace : Gen
       IsSigningRequest, or_false, Generic.signingLogFragment,
       List.length_nil, Nat.add_zero]
     by_cases hencoding : (Generic.encodingInputLeafIndex? parameter hashInput).isSome = true
-    · simp only [if_pos hencoding]; omega
-    · simp only [if_neg hencoding]; omega
+    · simp only [ite_eq_left hencoding]; omega
+    · simp only [ite_eq_right hencoding]; omega
   · simp [IsActivity, Generic.Direct.IsDirectEncodingQuery, IsSigningRequest, Generic.signingLogFragment, Nat.add_assoc]
 
 theorem traceActive_append_fragment (parameter : PublicParameter) (trace : Generic.AttackerActionTrace)

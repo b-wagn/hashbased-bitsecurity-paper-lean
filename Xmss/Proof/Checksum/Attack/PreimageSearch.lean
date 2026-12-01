@@ -88,13 +88,13 @@ theorem findDigestPreimage_failure (input : Digest → HashInput) (hinj : Functi
   classical
   unfold findDigestPreimage
   by_cases hprefix : block = preimagePrefix genuine
-  · rw [if_pos hprefix]
+  · rw [ite_eq_left hprefix]
     obtain ⟨output, hcached, htarget⟩ := hhit
     apply Attack.findHash_failure_zero_of_cached_hit _ _ _ _ _ (preimagePosition genuine)
       (Nat.zero_le _) (preimagePosition_lt genuine) output _ htarget
     rw [hprefix, preimageCandidate_reconstruct]
     exact hcached
-  · rw [if_neg hprefix, Attack.findHash_failure_fresh]
+  · rw [ite_eq_right hprefix, Attack.findHash_failure_fresh]
     · rw [RandomOracle.uniform_ne_probability]
     · intro i _ hi j _ hj hne heq
       exact preimageCandidate_separate block i j (by omega) (by omega) hne (hinj heq)

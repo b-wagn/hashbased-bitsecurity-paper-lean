@@ -509,7 +509,7 @@ theorem treeValue_preserves_fresh_later
       · intro candidate heq
         subst candidate
         unfold TreeValueIndex.domain at hinput
-        rw [dif_pos htargetZero] at hinput
+        rw [dite_eq_left htargetZero] at hinput
         exact hinput
       · have hbound := Merkle.treeNode_queryBound_leafAddress
           parameter secret targetLeafIndex current.1.val current.node
@@ -530,7 +530,7 @@ theorem treeValue_preserves_fresh_later
       · intro candidate heq
         subst candidate
         unfold TreeValueIndex.domain at hinput
-        rw [dif_neg htargetZero] at hinput
+        rw [dite_eq_right htargetZero] at hinput
         exact hinput
       · have hbound := Merkle.treeNode_queryBound_merkleAddress
           parameter secret targetLevel target.node current.1.val current.node

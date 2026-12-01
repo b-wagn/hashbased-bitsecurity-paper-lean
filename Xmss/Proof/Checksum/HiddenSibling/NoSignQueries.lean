@@ -81,7 +81,7 @@ theorem forgeAdvantage_le_of_noSignQueries (adversary : Adversary) (D : ℕ)
               keyResult.1.2)).run keyResult.2)}[HiddenSiblingGuessed keyResult.2 keyResult.1.2 prefixResult.1.1] +
           Pr{let execution ← rest keyResult}[RandomOracle.AdaptiveFreshDigestCollisionWith keyResult.2 execution.2
                 (topTarget keyResult.1.2 keyResult.2)]) := by
-      refine ENNReal.tsum_le_tsum fun keyResult => ?_
+      refine tsum_le_tsum fun keyResult => ?_
       by_cases hkeygen : keyResult ∈ support ((simulateQ romImpl precomputedScheme.keygen).run ∅)
       swap
       · rw [(prEvent_eq_zero_of_not_mem_support _) hkeygen, zero_mul, zero_mul]
@@ -119,7 +119,7 @@ theorem forgeAdvantage_le_of_noSignQueries (adversary : Adversary) (D : ℕ)
         ∑' keyResult, Pr{let x ← (simulateQ romImpl precomputedScheme.keygen).run ∅}[x = keyResult] *
           Pr{let execution ← rest keyResult}[RandomOracle.AdaptiveFreshDigestCollisionWith keyResult.2 execution.2
                 (topTarget keyResult.1.2 keyResult.2)] := by
-      rw [← ENNReal.tsum_add]
+      rw [← tsum_add]
       exact tsum_congr fun keyResult => mul_add _ _ _
     _ ≤ ((D + 1 : ℕ) : ℝ≥0∞) * digestInverse + ((D + 1 : ℕ) : ℝ≥0∞) * digestInverse :=
       add_le_add (hiddenSibling_scheme_le adversary D hD hno) (topFresh_le adversary D hD hno)

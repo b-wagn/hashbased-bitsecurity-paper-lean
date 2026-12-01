@@ -41,12 +41,12 @@ theorem stopInactive_support_budget {α State : Type}
       rw [isQueryBoundP_query_bind_iff] at hbound
       rw [stopInactive_query_bind] at hresult
       by_cases hcut : budget = 1 ∧ active state = false ∧ IsCharged input ∧ activity input = false
-      · rw [if_pos hcut] at hresult
+      · rw [ite_eq_left hcut] at hresult
         simp only [simulateQ_pure, StateT.run_pure, support_pure, Set.mem_singleton_iff] at hresult
         subst result
         dsimp only
         exact ⟨by omega, by omega, id⟩
-      · rw [if_neg hcut, Direct.run_simulateQ_query_bind, mem_support_bind_iff] at hresult
+      · rw [ite_eq_right hcut, Direct.run_simulateQ_query_bind, mem_support_bind_iff] at hresult
         obtain ⟨head, hhead, htail⟩ := hresult
         rw [← hactivity input state head hhead] at htail
         have hrest := ih head.1 _ head.2 (hbound.2 head.1) result htail
@@ -61,9 +61,9 @@ theorem stopInactive_support_budget {α State : Type}
         refine ⟨?_, ?_, ?_⟩
         · by_cases hcharged : IsCharged input
           · have hpositive := hbound.1.resolve_left (not_not.mpr hcharged)
-            simp only [if_pos hcharged] at hrest hcount
+            simp only [ite_eq_left hcharged] at hrest hcount
             omega
-          · simp only [if_neg hcharged, Nat.add_zero] at hrest hcount
+          · simp only [ite_eq_right hcharged, Nat.add_zero] at hrest hcount
             omega
         · intro hpositive hinactiveFinal
           by_cases hcharged : IsCharged input
@@ -71,11 +71,11 @@ theorem stopInactive_support_budget {α State : Type}
               have hinactive' := hinactive hinactiveFinal
               have hne : budget ≠ 1 := fun h => hcut ⟨h, hinactive'.1, hcharged, hinactive'.2⟩
               omega
-            have hstrict := hrest.2.1 (by simp only [if_pos hcharged]; omega) hinactiveFinal
-            simp only [if_pos hcharged] at hstrict hcount
+            have hstrict := hrest.2.1 (by simp only [ite_eq_left hcharged]; omega) hinactiveFinal
+            simp only [ite_eq_left hcharged] at hstrict hcount
             omega
-          · have hstrict := hrest.2.1 (by simpa only [if_neg hcharged] using hpositive) hinactiveFinal
-            simp only [if_neg hcharged, Nat.add_zero] at hstrict hcount
+          · have hstrict := hrest.2.1 (by simpa only [ite_eq_right hcharged] using hpositive) hinactiveFinal
+            simp only [ite_eq_right hcharged, Nat.add_zero] at hstrict hcount
             omega
         · intro hactive
           apply hrest.2.2
@@ -96,7 +96,7 @@ theorem stopInactive_counter_le_terminal {α State : Type}
     counter result.2 ≤ counter state + (budget - 1) + if active result.2 then 1 else 0 := by
   have h := stopInactive_support_budget impl activity active counter hactivity hcounter
     fallback computation budget state hbound result hresult
-  cases hactive : active result.2 <;> simp only [Bool.false_eq_true, if_false, if_true]
+  cases hactive : active result.2 <;> simp only [Bool.false_eq_true, ite_false, ite_true]
   · have := h.2.1 hpositive hactive
     omega
   · omega

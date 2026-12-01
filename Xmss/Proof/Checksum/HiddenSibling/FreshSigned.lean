@@ -59,7 +59,7 @@ theorem fresh_signed_verification_probability_le (adversary : Generic.Adversary)
       Pr{let x ← (fun digest : Digest => (before, digest)) <$> ($ᵗ Digest)}[FreshHonestGuess x] +
         pathCost * (if FreshSourcePrefix before then 1 else 0) := by
     by_cases hfresh : FreshSourcePrefix before
-    · simp only [if_pos hfresh, mul_one]
+    · simp only [ite_eq_left hfresh, mul_one]
       obtain ⟨hkey, hprefix⟩ := sourcePrefixProgram_support adversary before hbefore
       let keyResult := Keygen.materializeCachedKeyResult before.1.keyResult
       have hkeygen : keyResult ∈ support ((simulateQ romImpl precomputedScheme.keygen).run ∅) :=
@@ -93,21 +93,22 @@ theorem fresh_signed_verification_probability_le (adversary : Generic.Adversary)
       change (_ = _) ↔ FreshSourcePrefix before ∧ _ = _
       simp only [hfresh, true_and, eq_comm]
       rfl
-    · rw [if_neg hfresh]
+    · rw [ite_eq_right hfresh]
       exact zero_le
   calc
     _ ≤ ∑' before, Pr{let x ← sourcePrefixProgram adversary}[x = before] *
         (Pr{let x ← (fun digest : Digest => (before, digest)) <$> ($ᵗ Digest)}[FreshHonestGuess x] +
           pathCost * (if FreshSourcePrefix before then 1 else 0)) := by
-      apply ENNReal.tsum_le_tsum
+      apply tsum_le_tsum
       intro before
+      beta_reduce
       by_cases hbefore : before ∈ support (sourcePrefixProgram adversary)
       · exact mul_le_mul' le_rfl (hpointwise before hbefore)
       · rw [(prEvent_eq_zero_of_not_mem_support _) hbefore, zero_mul, zero_mul]
     _ = Pr{let x ← sourceSampledPrefixProgram adversary}[FreshHonestGuess x] +
         pathCost * Pr{let x ← sourcePrefixProgram adversary}[FreshSourcePrefix x] := by
       simp_rw [mul_add]
-      rw [ENNReal.tsum_add]
+      rw [tsum_add]
       congr 1
       · rw [sourceSampledPrefixProgram, OracleComp.prEvent_bind_eq_tsum]
         apply tsum_congr

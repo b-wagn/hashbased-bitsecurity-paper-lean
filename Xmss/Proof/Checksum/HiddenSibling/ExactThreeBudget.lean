@@ -16,7 +16,7 @@ theorem hashFree_signedProbability_le_signRate (adversary : Adversary)
         signRate adversary keyResult.1.1 := by
   classical
   rw [probEvent_game_phases]
-  refine ENNReal.tsum_le_tsum fun keyResult => mul_le_mul' le_rfl ?_
+  refine tsum_le_tsum fun keyResult => mul_le_mul' le_rfl ?_
   have hlog : (∑' before, Pr{let x ← realRun keyResult.1.2 ((hashFree adversary).main keyResult.1.1) keyResult.2}[x = before] *
         Pr{let execution ← ((simulateQ romImpl (Deciding.verificationPhase keyResult.1.1 keyResult.1.2
             before.1)).run before.2)}[execution.1.signingLog ≠ []]) =
@@ -68,8 +68,9 @@ theorem threeBudget_with_seed_le (adversary : Adversary)
           (Pr{let before ← ((simulateQ romImpl (Deciding.adversaryPhase adversary keyResult.1.1 keyResult.1.2)).run
               keyResult.2)}[HiddenSiblingGuessed keyResult.2 keyResult.1.2 before.1.1 ∧ before.1.2 = []] +
             digestInverse * (count keyResult + unsignedPrefixProbability adversary keyResult)) := by
-        apply ENNReal.tsum_le_tsum
+        apply tsum_le_tsum
         intro keyResult
+        beta_reduce
         by_cases hkeygen : keyResult ∈ support keygenRun
         · exact mul_le_mul' le_rfl (unsigned_top_keyResult_le adversary keyResult hkeygen)
         · change Pr{let x ← keygenRun}[x = keyResult] * _ ≤ Pr{let x ← keygenRun}[x = keyResult] * _
@@ -79,7 +80,7 @@ theorem threeBudget_with_seed_le (adversary : Adversary)
                 keyResult.2)}[HiddenSiblingGuessed keyResult.2 keyResult.1.2 before.1.1 ∧ before.1.2 = []]) +
           digestInverse * ∑' keyResult, Pr{let x ← keygenRun}[x = keyResult] *
             (count keyResult + unsignedPrefixProbability adversary keyResult) := by
-        rw [← ENNReal.tsum_mul_left, ← ENNReal.tsum_add]
+        rw [← ENNReal.tsum_mul_left, ← tsum_add]
         exact tsum_congr fun keyResult => by ring
       _ ≤ digestInverse * (∑' keyResult, Pr{let x ← keygenRun}[x = keyResult] *
             (unsignedRate adversary keyResult.1.1 + idealSize adversary keyResult.1.1)) +
@@ -90,7 +91,7 @@ theorem threeBudget_with_seed_le (adversary : Adversary)
         rw [tsum_scheme_keygen_publicKey (fun pk => unsignedRate adversary pk + idealSize adversary pk)]
         exact hiddenSibling_unsigned_guard_le adversary
       _ = _ := by
-        rw [← mul_add, ← ENNReal.tsum_add]
+        rw [← mul_add, ← tsum_add]
         congr 1
         exact tsum_congr fun keyResult => by simp only [unsigned]; ring
   have hseed : TargetSum.Direct.expectedDirectSeedQueries adversary /
@@ -101,7 +102,7 @@ theorem threeBudget_with_seed_le (adversary : Adversary)
     · apply ENNReal.inv_le_inv.mpr
       exact_mod_cast (show (2 : ℕ) ^ digestBits ≤ 2 ^ 256 from by
         exact Nat.pow_le_pow_right (by norm_num) (by norm_num [digestBits]))
-    · apply ENNReal.tsum_le_tsum
+    · apply tsum_le_tsum
       intro keyResult
       exact mul_le_mul' le_rfl (expectedSimulatedQueryCount_mono _ _ _
         TargetSum.Direct.directSeed_isDirectHashQuery _ _)
@@ -149,7 +150,7 @@ theorem threeBudget_with_seed_le (adversary : Adversary)
       add_le_add (hsplit.trans (add_le_add hsigned hunsigned)) hseed
     _ = digestInverse * ∑' keyResult, Pr{let x ← keygenRun}[x = keyResult] *
         (48 * rate keyResult + unsigned keyResult + count keyResult) := by
-      simp only [mul_add, ENNReal.tsum_add]
+      simp only [mul_add, tsum_add]
       simp_rw [mul_left_comm _ (48 : ℝ≥0∞), ENNReal.tsum_mul_left]
       ring
     _ ≤ digestInverse * 48 := mul_le_mul' le_rfl

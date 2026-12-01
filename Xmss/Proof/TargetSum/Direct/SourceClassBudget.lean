@@ -47,15 +47,16 @@ theorem countedSource_expectedClassBudget {α : Type} (secretKey : Generic.Secre
     _ = ∑' result, Pr{let x ← (simulateQ (countedSourceImpl secretKey) computation).run state}[x = result] *
         (result.2.charge : ℝ≥0∞) := by
       rw [countedSource_expectedDirect_eq secretKey computation state hzero, ← ENNReal.tsum_mul_left,
-        ← ENNReal.tsum_add]
+        ← tsum_add]
       apply tsum_congr
       intro result
       simp only [CountedSourceState.charge, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat]
       ring
     _ ≤ ∑' result, Pr{let x ← (simulateQ (countedSourceImpl secretKey) computation).run state}[x = result] *
         (limit : ℝ≥0∞) := by
-      apply ENNReal.tsum_le_tsum
+      apply tsum_le_tsum
       intro result
+      beta_reduce
       by_cases hresult : result ∈ support ((simulateQ (countedSourceImpl secretKey) computation).run state)
       · exact mul_le_mul' le_rfl (by exact_mod_cast hbudget result hresult)
       · rw [(prEvent_eq_zero_of_not_mem_support _) hresult, zero_mul, zero_mul]

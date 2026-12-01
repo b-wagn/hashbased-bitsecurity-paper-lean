@@ -106,7 +106,7 @@ theorem neighbor_gameCounted_everything :
       let verified ← countHashQueries (Generic.xmss.verify keyResult.1.1 neighborRequest.epoch neighborMessage forged.1)
       return (verified.1, keyResult.2 + (1 + signed.2 + forged.2) + verified.2)) := by
   unfold SUFCMA.gameCounted
-  simp only [CountingMode.everything, costIf, if_true, Modes.charge_hashCost_eq_countHashQueries]
+  simp only [CountingMode.everything, costIf, ite_true, Modes.charge_hashCost_eq_countHashQueries]
   have hmain := fun (publicKey : PublicKey) (secretKey : Generic.Seeded.SecretKey) =>
     neighborMain_counted Generic.xmss secretKey publicKey
   simp only [neighborSufCmaAdversary, hmain, bind_assoc, pure_bind, neighbor_transcript_fresh, not_false_eq_true,

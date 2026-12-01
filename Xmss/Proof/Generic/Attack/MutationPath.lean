@@ -63,7 +63,7 @@ theorem mutationPathInput_chain (parameter : PublicParameter) (leafIndex : LeafI
     mutationPathInput parameter leafIndex chain digit signature endpoints position value =
       CacheView.chainInput parameter leafIndex chain
         ⟨digit.val + position, by unfold mutationChainSteps at hposition; omega⟩ value := by
-  simp only [mutationPathInput, dif_pos hposition]
+  simp only [mutationPathInput, dite_eq_left hposition]
 
 theorem mutationPathInput_leaf (parameter : PublicParameter) (leafIndex : LeafIndex)
     (chain : ChainIndex) (digit : Digit) (signature : Signature)
@@ -107,7 +107,7 @@ theorem mutationPath_chain (parameter : PublicParameter) (leafIndex : LeafIndex)
       apply bind_congr
       intro previous
       rw [show 0 + steps = steps from Nat.zero_add _, mutationPathInput_chain _ _ _ _ _ _ _ hchain,
-        dif_pos hposition]
+        dite_eq_left hposition]
       simp only [chainHash, tweakableHash, oracleHash, HasQuery.instOfMonadLift_query,
         CacheView.chainInput, digestBytes, bind_pure]
 
@@ -138,7 +138,7 @@ theorem mutationPath_authentication (parameter : PublicParameter) (leafIndex : L
       intro current
       rw [mutationPathInput_node _ _ _ _ _ _ _ hlevel]
       unfold authenticationNodeHash
-      rw [dif_pos hlevel]
+      rw [dite_eq_left hlevel]
       cases hbit : leafIndex.val.testBit levels with
       | false =>
           have hinput : CacheView.nodeInput parameter leafIndex ⟨levels, hlevel⟩ current
@@ -212,10 +212,10 @@ private theorem nodeInput_current_injective (parameter : PublicParameter) (leafI
   unfold CacheView.authenticationNodePayload at hpayload
   cases hbit : leafIndex.val.testBit level.val with
   | false =>
-      simp only [hbit, Bool.false_eq_true, if_false] at hpayload
+      simp only [hbit, Bool.false_eq_true, ite_false] at hpayload
       exact congrArg Prod.fst (@nodePayload_injective (left, sibling) (right, sibling) hpayload)
   | true =>
-      simp only [hbit, if_true] at hpayload
+      simp only [hbit, ite_true] at hpayload
       exact congrArg Prod.snd (@nodePayload_injective (sibling, left) (sibling, right) hpayload)
 
 theorem mutationPathInput_injective (parameter : PublicParameter) (leafIndex : LeafIndex)

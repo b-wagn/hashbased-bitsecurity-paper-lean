@@ -39,7 +39,7 @@ theorem canonical_step (nodes : Nat → Nat → α)
   have h := Correctness.parent_reconstruction nodes combine hnodes height (index / 2 ^ height)
   by_cases hparity : index / 2 ^ height % 2 = 0 <;>
     simpa only [canonicalPair, ordered, Correctness.div_pow_succ, hparity,
-      if_true, if_false, Prod.fst, Prod.snd] using h
+      ite_true, ite_false, Prod.fst, Prod.snd] using h
 
 def Collision (nodes : Nat → Nat → α) (combine : Nat → Nat → α → α → α)
     (index : Nat) (leaf : α) (siblings : Nat → α) (height : Nat) : Prop :=

@@ -65,10 +65,10 @@ theorem wordCount_succ (radix length total : ℕ) :
   apply Finset.sum_congr rfl
   intro digit _
   by_cases hle : digit.val ≤ total
-  · rw [if_pos hle]
+  · rw [ite_eq_left hle]
     apply Fintype.card_congr
     exact Equiv.subtypeEquivRight (fun tail => by omega)
-  · rw [if_neg hle]
+  · rw [ite_eq_right hle]
     letI : IsEmpty {tail : Fin length → Fin radix // digit.val + ∑ i, (tail i).val = total} :=
       ⟨fun word => by have h := word.2; omega⟩
     exact Fintype.card_eq_zero

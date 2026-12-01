@@ -196,7 +196,7 @@ theorem full_cache_lookup (publicSeed secretSeed : Digest) (outputs : Outputs)
     (parent : StructuralNode) :
     cacheFrom publicSeed (cellsOfOutputs secretSeed outputs) outputs order ∅
       (canonicalInput publicSeed (cellsOfOutputs secretSeed outputs) parent) = some (outputs parent) := by
-  rw [cacheFrom_lookup, if_pos (mem_order parent)]
+  rw [cacheFrom_lookup, ite_eq_left (mem_order parent)]
 
 /-- Every completion of the programmed byte cache evaluates the actual component
 algorithms to the sampled cells. Cache agreement is a deterministic consistency

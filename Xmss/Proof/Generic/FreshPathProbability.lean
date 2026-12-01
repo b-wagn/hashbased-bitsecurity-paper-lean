@@ -61,15 +61,15 @@ theorem hashPath_miss_probability (inputs : ℕ → Digest → HashInput) (hones
         intro i hi hi' j hj hj' hij
         exact hseparate i (by omega) (by omega) j (by omega) (by omega) hij
       by_cases hvalue : value = honest start
-      · rw [if_pos hvalue]
+      · rw [ite_eq_left hvalue]
         obtain ⟨output, hcached, houtput⟩ := hhonest start le_rfl (by omega)
         rw [hvalue, randomOracle, QueryImpl.withCaching_run_some _ hcached, pure_bind, houtput]
         have h := ih (start + 1) (honest (start + 1)) cache hsep
           (fun i hi hi' => hhonest i (by omega) (by omega))
           (fun i hi hi' => hfresh i (by omega) (by omega))
         simpa only [show start + 1 + steps = start + (steps + 1) by omega,
-          if_pos rfl, if_true] using h
-      · rw [if_neg hvalue, randomOracle_run_none_eq_uniformHashOutput _ _
+          ite_eq_left rfl, ite_true] using h
+      · rw [ite_eq_right hvalue, randomOracle_run_none_eq_uniformHashOutput _ _
           (hfresh start le_rfl (by omega) value hvalue), uniformHashOutput, bind_map_left]
         have htail (output : Digest) :
             Pr{let result ← ((simulateQ randomOracle
@@ -99,8 +99,8 @@ theorem hashPath_miss_probability (inputs : ℕ → Digest → HashInput) (hones
             apply tsum_congr
             intro output
             by_cases h : output = honest (start + 1)
-            · rw [if_pos h, if_neg (not_not_intro h), mul_zero, zero_mul]
-            · rw [if_neg h, if_pos h]
+            · rw [ite_eq_left h, ite_eq_right (not_not_intro h), mul_zero, zero_mul]
+            · rw [ite_eq_right h, ite_eq_left h]
           _ = _ := by rw [uniform_ne_probability, pow_succ]; ac_rfl
 
 omit [Code] in
@@ -160,11 +160,11 @@ theorem randomHashPath_distinct_hit_probability
       apply tsum_congr
       intro value
       by_cases hvalue : value = honest start
-      · rw [if_neg (not_not_intro hvalue), zero_mul]
+      · rw [ite_eq_right (not_not_intro hvalue), zero_mul]
         exact mul_eq_zero_of_right _ (prEvent_eq_zero_of_forall_not _ _ fun _ hx => hx.1 hvalue)
-      · simp only [ne_eq, hvalue, not_false_eq_true, true_and, if_true]
+      · simp only [ne_eq, hvalue, not_false_eq_true, true_and, ite_true]
         rw [hashPath_hit_probability inputs honest start steps value cache hseparate hhonest hfresh,
-          if_neg hvalue]
+          ite_eq_right hvalue]
     _ = _ := by rw [uniform_ne_probability]
 
 /-- info: 'Xmss.Generic.RandomOracle.randomHashPath_distinct_hit_probability' depends on axioms: [propext, Classical.choice, Quot.sound] -/

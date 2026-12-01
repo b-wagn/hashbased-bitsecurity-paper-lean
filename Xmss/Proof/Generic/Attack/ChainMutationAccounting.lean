@@ -60,7 +60,7 @@ theorem chainMutation_gameCounted_requests :
         (RandomOracleModel.hashCost HashInput Digest) xmss chainMutationSufCmaAdversary =
       (fun result => (result, 1)) <$> SUFCMA.game xmss chainMutationSufCmaAdversary := by
   unfold SUFCMA.gameCounted SUFCMA.game
-  simp only [Unforgeability.costIf, Bool.false_eq_true, if_false, if_true, Modes.charge_zero,
+  simp only [Unforgeability.costIf, Bool.false_eq_true, ite_false, ite_true, Modes.charge_zero,
     bind_map_left, map_bind, map_pure, zero_add, add_zero]
   apply bind_congr
   intro keys

@@ -175,7 +175,7 @@ theorem publicTrace_hazards_requests_step (table : CappedExecution.GlobalChainVa
     CappedExecution.AttackerActionTrace.toSigningLog_append, List.length_append, CappedExecution.attackerActionFragment_toSigningLog]
   rcases input with (sample | hashInput) | request <;>
     simp only [CappedExecution.directHashActionCost, signingLogFragment, List.length_nil, List.length_cons,
-      charged_hash, charged_sign, not_charged_uniform, if_true, if_false, Nat.add_zero] at h ⊢ <;> omega
+      charged_hash, charged_sign, not_charged_uniform, ite_true, ite_false, Nat.add_zero] at h ⊢ <;> omega
 
 theorem public_stopped_hazards_le_encoding (adversary : Adversary) (q : ℕ) (hpositive : 0 < q)
     (hbound : IsQueryBound adversary q) (table : CappedExecution.GlobalChainValueIndex → Digest)

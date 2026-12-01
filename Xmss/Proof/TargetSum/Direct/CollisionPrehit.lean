@@ -140,7 +140,7 @@ theorem potential_of_bad {cache : QueryCache HashSpec} {trace : SigningCacheTrac
     potential q secretKey cache trace remaining = 1 := by
   classical
   unfold potential
-  rw [if_pos hnodup, if_pos hbad]
+  rw [ite_eq_left hnodup, ite_eq_left hbad]
 
 theorem potential_of_not_bad {cache : QueryCache HashSpec} {trace : SigningCacheTrace}
     {remaining : ℕ} (hnodup : trace.leafIndices.Nodup) (hbad : ¬ StateBad secretKey cache trace) :
@@ -150,7 +150,7 @@ theorem potential_of_not_bad {cache : QueryCache HashSpec} {trace : SigningCache
           ENNReal.ofReal (((remaining : ℝ) + 1) / realN) := by
   classical
   unfold potential
-  rw [if_pos hnodup, if_neg hbad]
+  rw [ite_eq_left hnodup, ite_eq_right hbad]
 
 theorem potential_remaining_mono {cache : QueryCache HashSpec} {trace : SigningCacheTrace}
     {remaining remaining' : ℕ} (h : remaining ≤ remaining') :
@@ -172,7 +172,7 @@ theorem expect_le_of_support {β : Type} (computation : ProbComp β) (f : β →
     ∑' x, Pr{let y ← computation}[y = x] * f x ≤ bound := by
   calc
     _ ≤ ∑' x, Pr{let y ← computation}[y = x] * bound := by
-      refine ENNReal.tsum_le_tsum fun x => ?_
+      refine tsum_le_tsum fun x => ?_
       by_cases hx : x ∈ support computation
       · exact mul_le_mul' le_rfl (h x hx)
       · simp [(prEvent_eq_zero_of_not_mem_support _) hx]
@@ -404,7 +404,7 @@ theorem unsignedSum_update {cache cache' : QueryCache HashSpec} {trace : Signing
   unfold unsignedSum
   rw [← Finset.add_sum_erase _ _ (Finset.mem_univ leafIndex),
     ← Finset.add_sum_erase _ _ (Finset.mem_univ leafIndex)]
-  simp only [hleaf, if_false]
+  simp only [hleaf, ite_false]
   have hrest : ∑ x ∈ Finset.univ.erase leafIndex,
       (if x ∈ trace.leafIndices then 0 else leafPotential q secretKey.parameter cache' x) =
       ∑ x ∈ Finset.univ.erase leafIndex,
@@ -440,7 +440,7 @@ theorem unsignedCount_update {cache cache' : QueryCache HashSpec} {trace : Signi
   unfold unsignedCount
   rw [← Finset.add_sum_erase _ _ (Finset.mem_univ leafIndex),
     ← Finset.add_sum_erase _ _ (Finset.mem_univ leafIndex)]
-  simp only [hleaf, if_false, hcount]
+  simp only [hleaf, ite_false, hcount]
   have hrest : ∑ x ∈ Finset.univ.erase leafIndex,
       (if x ∈ trace.leafIndices then 0 else (entries secretKey.parameter cache' x).ncard) =
       ∑ x ∈ Finset.univ.erase leafIndex,
@@ -592,7 +592,7 @@ theorem fresh_signed_le (_publicKey : PublicKey) {leafIndex : LeafIndex}
             hnot signature hsignature ((hiff output hhit entry hentry hprehit signature
               hsignature).mp hnew)⟩
       have hsum := (unsignedCount_signed (q := q) hleaf (hother output)).2
-      simp only [potential, hnodup, hbad', if_true, if_false, hopen, hsum, X, le_refl]
+      simp only [potential, hnodup, hbad', ite_true, ite_false, hopen, hsum, X, le_refl]
   -- the hit set has at most one digest, and only if some prehit is open
   have hhitCard : (hitSet.ncard : ℝ≥0∞) ≤ (openCount secretKey cache trace : ℝ≥0∞) := by
     have hle1 : hitSet.ncard ≤ 1 := by
@@ -617,7 +617,7 @@ theorem fresh_signed_le (_publicKey : PublicKey) {leafIndex : LeafIndex}
   calc
     _ ≤ ∑' output : Digest, Pr{let x ← $ᵗ Digest}[x = output] *
           (if output ∈ hitSet then 1 else X) :=
-      ENNReal.tsum_le_tsum fun output => mul_le_mul' le_rfl (hafter output)
+      tsum_le_tsum fun output => mul_le_mul' le_rfl (hafter output)
     _ = Pr{let output ← $ᵗ Digest}[output ∈ hitSet] * 1 +
           Pr{let output ← $ᵗ Digest}[¬ output ∈ hitSet] * X :=
       tsum_uniform_ite _ 1 X
@@ -679,7 +679,7 @@ theorem fresh_unsigned_le (hq : q + 1 ≤ 2 ^ 127) {leafIndex : LeafIndex}
     have hbad' : ¬ StateBad secretKey (cache.cacheQuery hashInput output) trace := by
       rw [stateBad_congr_trace (htrace output)]
       exact hbad
-    simp only [potential, hnodup, hbad', if_true, if_false,
+    simp only [potential, hnodup, hbad', ite_true, ite_false,
       openCount_congr_trace (htrace output), unsignedSum_update hleaf (hother output)]
     exact add_le_add ENNReal.ofReal_add_le le_rfl
   have hK : (entries secretKey.parameter cache leafIndex).ncard + 1 ≤ q + 1 := by
@@ -690,12 +690,12 @@ theorem fresh_unsigned_le (hq : q + 1 ≤ 2 ^ 127) {leafIndex : LeafIndex}
           (ENNReal.ofReal (U - φ) +
             ENNReal.ofReal (leafPotential q secretKey.parameter (cache.cacheQuery hashInput output) leafIndex) +
             openW) :=
-      ENNReal.tsum_le_tsum fun output => mul_le_mul' le_rfl (hafter output)
+      tsum_le_tsum fun output => mul_le_mul' le_rfl (hafter output)
     _ = ENNReal.ofReal (U - φ) + (∑' output : Digest, Pr{let x ← $ᵗ Digest}[x = output] *
           ENNReal.ofReal (leafPotential q secretKey.parameter (cache.cacheQuery hashInput output) leafIndex)) +
           openW := by
       simp_rw [mul_add]
-      rw [ENNReal.tsum_add, ENNReal.tsum_add, tsum_uniform_const, tsum_uniform_const]
+      rw [tsum_add, tsum_add, tsum_uniform_const, tsum_uniform_const]
     _ ≤ ENNReal.ofReal (U - φ) + (ENNReal.ofReal φ + collisionRate q) + openW := by
       gcongr
       exact expected_leafPotential_cacheQuery_le hq cache leafIndex fresh hcached hK
@@ -775,7 +775,7 @@ theorem step_hash_encoding (hq : q + 1 ≤ 2 ^ 127) (publicKey : PublicKey) (lea
             (openCount secretKey cache trace : ℝ≥0∞) *
               ENNReal.ofReal (((remaining : ℝ) + 1) / realN) +
             (openCount secretKey cache trace : ℝ≥0∞) * ENNReal.ofReal (1 / realN) := by
-        simp only [potential, hnodup, hbad, if_true, if_false]
+        simp only [potential, hnodup, hbad, ite_true, ite_false]
         rw [ofReal_succ_weight, mul_add, add_assoc]
       rw [hbefore]
       by_cases hleaf : leafIndex ∈ trace.leafIndices
@@ -875,13 +875,13 @@ theorem step_sign (hq : q + 1 ≤ 2 ^ 127) (publicKey : PublicKey) (request : Si
   by_cases hnodup : trace.leafIndices.Nodup
   swap
   · refine le_trans (le_of_eq ?_) bot_le
-    refine ENNReal.tsum_eq_zero.mpr fun result => ?_
+    refine tsum_eq_zero_iff.mpr fun result => ?_
     rw [hzeroOf result (fun h => hnodup (by
       rw [hleafIndices] at h
       exact h.sublist (List.sublist_append_left _ _))), mul_zero]
   by_cases hsigned : leafIndex ∈ trace.leafIndices
   · refine le_trans (le_of_eq ?_) bot_le
-    refine ENNReal.tsum_eq_zero.mpr fun result => ?_
+    refine tsum_eq_zero_iff.mpr fun result => ?_
     rw [hzeroOf result (fun h => by
       rw [hleafIndices, List.nodup_append] at h
       exact h.2.2 _ hsigned _ (List.mem_singleton_self _) rfl), mul_zero]
@@ -938,7 +938,7 @@ theorem step_sign (hq : q + 1 ≤ 2 ^ 127) (publicKey : PublicKey) (request : Si
       rw [hsplit, add_sub_cancel_left]
       unfold unsignedSum
       rw [← Finset.add_sum_erase _ _ (Finset.mem_univ leafIndex)]
-      simp only [hleafIndices, List.mem_append, List.mem_singleton, or_true, if_true, zero_add]
+      simp only [hleafIndices, List.mem_append, List.mem_singleton, or_true, ite_true, zero_add]
       refine Finset.sum_congr rfl fun x hx => ?_
       have hne := Finset.ne_of_mem_erase hx
       simp only [hne, or_false]
@@ -1045,22 +1045,22 @@ theorem step_sign (hq : q + 1 ≤ 2 ^ 127) (publicKey : PublicKey) (request : Si
         have hcost : raceCost S W weight result.1 = weight := by
           rw [hsignature]
           simp [raceCost, hSmem, hWmem]
-        rw [hcost, if_pos ⟨⟨signature, found, hsignature, hfound⟩, hnotPartnered⟩, add_mul,
+        rw [hcost, ite_eq_left ⟨⟨signature, found, hsignature, hfound⟩, hnotPartnered⟩, add_mul,
           one_mul]
         apply le_of_eq
         ring
-      · rw [if_neg hopen, add_zero]
+      · rw [ite_eq_right hopen, add_zero]
         exact le_add_self
   set rest := ENNReal.ofReal (U - φ) + open₀ * weight
   calc
     _ ≤ ∑' result, Pr{let x ← base}[x = result] * (raceCost S W weight result.1 + rest) := by
-      refine ENNReal.tsum_le_tsum fun result => ?_
+      refine tsum_le_tsum fun result => ?_
       by_cases hresult : result ∈ support base
       · exact mul_le_mul' le_rfl (hafter result hresult)
       · rw [(prEvent_eq_zero_of_not_mem_support _) hresult, zero_mul, zero_mul]
     _ = (∑' result, Pr{let x ← base}[x = result] * raceCost S W weight result.1) +
           ∑' result, Pr{let x ← base}[x = result] * rest := by
-      rw [← ENNReal.tsum_add]
+      rw [← tsum_add]
       exact tsum_congr fun result => mul_add _ _ _
     _ ≤ (∑' result, Pr{let x ← base}[x = result] * raceCost S W weight result.1) + rest := by
       rw [ENNReal.tsum_mul_right]

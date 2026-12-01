@@ -20,7 +20,7 @@ theorem cachedEncodingInputSet_cacheQuery_eq_insert
     cachedEncodingInputSet (cache.cacheQuery input output) parameter =
       insert ⟨input, output⟩ (cachedEncodingInputSet cache parameter) := by
   apply Set.Subset.antisymm
-  · simpa only [hencoding, if_true] using
+  · simpa only [hencoding, ite_true] using
       cachedEncodingInputSet_cacheQuery_subset cache parameter input output
   · intro entry hentry
     rcases hentry with rfl | hentry
@@ -69,7 +69,7 @@ theorem cachedEncodingInputCount_eq_of_agree
   have hset : cachedEncodingInputSet left parameter = cachedEncodingInputSet right parameter := by
     ext ⟨input, output⟩
     by_cases hencoding : (encodingInputLeafIndex? parameter input).isSome
-    · simp only [cachedEncodingInputSet, Set.mem_setOf_eq, QueryCache.mem_toSet,
+    · simp only [cachedEncodingInputSet, Set.mem_ofPred_eq, QueryCache.mem_toSet,
         hencoding, and_true, hagrees input hencoding]
     · simp [cachedEncodingInputSet, hencoding]
   simp only [cachedEncodingInputCount, hset]

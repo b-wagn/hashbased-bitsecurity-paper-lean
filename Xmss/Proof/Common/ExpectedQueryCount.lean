@@ -59,7 +59,7 @@ theorem expectedSimulatedQueryCount_le_of_isQueryBoundP
       rw [OracleComp.isQueryBoundP_query_bind_iff] at hbound
       rw [expectedSimulatedQueryCount_query_bind]
       by_cases hinput : predicate input
-      · simp only [hinput, if_true]
+      · simp only [hinput, ite_true]
         have hqpos : 0 < q := hbound.1.resolve_left (not_not.mpr hinput)
         have hq : 1 ≤ q := hqpos
         calc
@@ -81,14 +81,15 @@ theorem expectedSimulatedQueryCount_le_of_isQueryBoundP
           _ = q := by
                   rw [one_mul, ← Nat.cast_one, ← Nat.cast_add,
                     Nat.add_sub_of_le hq]
-      · simp only [hinput, if_false, zero_add]
+      · simp only [hinput, ite_false, zero_add]
         calc
           ∑' result, Pr{let x ← (implementation input).run initialState}[x = result] *
                 expectedSimulatedQueryCount implementation predicate
                   (next result.1) result.2 ≤
               ∑' result, Pr{let x ← (implementation input).run initialState}[x = result] * q := by
-                  apply ENNReal.tsum_le_tsum
+                  apply tsum_le_tsum
                   intro result
+                  beta_reduce
                   gcongr
                   exact ih result.1 result.2 q
                     (by simpa [hinput] using hbound.2 result.1)
@@ -131,8 +132,9 @@ theorem expectedSimulatedQueryCount_mono
         · simp [hleft, hsubset input hleft]
         · simp [hleft]
       apply add_le_add hindicator
-      apply ENNReal.tsum_le_tsum
+      apply tsum_le_tsum
       intro result
+      beta_reduce
       gcongr
       exact ih result.1 result.2
 
@@ -158,7 +160,7 @@ theorem expectedSimulatedQueryCount_bind
       rw [bind_assoc, expectedSimulatedQueryCount_query_bind,
         expectedSimulatedQueryCount_query_bind]
       simp_rw [ih, mul_add]
-      rw [ENNReal.tsum_add]
+      rw [tsum_add]
       rw [simulateQ_bind, StateT.run_bind, simulateQ_query,
         OracleComp.tsum_prEvent_bind_mul]
       simp only [OracleQuery.input_query, OracleQuery.cont_query]
@@ -223,8 +225,9 @@ theorem expectedResource_le_initial_add_expectedSimulatedQueryCount
         calc
           _ ≤ ∑' result, Pr{let x ← head}[x = result] *
                 (resource initialState + indicator) := by
-              apply ENNReal.tsum_le_tsum
+              apply tsum_le_tsum
               intro result
+              beta_reduce
               by_cases hresult : result ∈ support head
               · exact mul_le_mul_right (hstep input initialState result hresult) _
               · rw [(prEvent_eq_zero_of_not_mem_support _) hresult]
@@ -245,15 +248,16 @@ theorem expectedResource_le_initial_add_expectedSimulatedQueryCount
             (resource result.2 +
               expectedSimulatedQueryCount implementation predicate
                 (next result.1) result.2) := by
-            apply ENNReal.tsum_le_tsum
+            apply tsum_le_tsum
             intro result
+            beta_reduce
             exact mul_le_mul_right (ih result.1 result.2) _
         _ = (∑' result, Pr{let x ← head}[x = result] * resource result.2) +
             ∑' result, Pr{let x ← head}[x = result] *
               expectedSimulatedQueryCount implementation predicate
                 (next result.1) result.2 := by
             simp_rw [mul_add]
-            rw [ENNReal.tsum_add]
+            rw [tsum_add]
         _ ≤ (resource initialState + indicator) +
             ∑' result, Pr{let x ← head}[x = result] *
               expectedSimulatedQueryCount implementation predicate
@@ -299,7 +303,7 @@ theorem expectedSimulatedQueryCount_or_of_disjoint
             expectedSimulatedQueryCount implementation right
               (next result.1) result.2)
       simp_rw [ih, mul_add]
-      rw [ENNReal.tsum_add]
+      rw [tsum_add]
       have hindicator :
           (if left input ∨ right input then (1 : ENNReal) else 0) =
             (if left input then 1 else 0) + (if right input then 1 else 0) := by

@@ -20,16 +20,16 @@ theorem hasAcceptedEncoding_randomOracle_probability_le (parameter : PublicParam
       (if HasAcceptedEncoding parameter cache then 1 else 0) +
         (if cache input = none then TargetSum.acceptanceProbability else 0) := by
   by_cases haccepted : HasAcceptedEncoding parameter cache
-  · rw [if_pos haccepted]
+  · rw [ite_eq_left haccepted]
     exact le_add_right (prEvent_le_one _)
-  rw [if_neg haccepted, zero_add]
+  rw [ite_eq_right haccepted, zero_add]
   cases hcache : cache input with
   | none =>
-      rw [if_pos rfl]
+      rw [ite_eq_left rfl]
       apply (hasAcceptedEncoding_romImpl_step_le parameter (.inr input) cache haccepted).trans
       split_ifs <;> first | exact le_rfl | exact zero_le
   | some output =>
-      rw [if_neg (by simp), QueryImpl.withCaching_run_some _ hcache]
+      rw [ite_eq_right (by simp), QueryImpl.withCaching_run_some _ hcache]
       simp [haccepted]
 
 theorem adversaryPhase_withForgedEncodingQuery_eq (adversary : Adversary)
@@ -70,9 +70,10 @@ theorem acceptedPrefix_withForgedEncodingQuery_probability_le (adversary : Adver
       TargetSum.acceptanceProbability * Pr{let result ← (simulateQ romImpl (Deciding.adversaryPhase adversary publicKey secretKey)).run initialCache}[result.2 (Direct.forgeryEncodingInput publicKey result.1.1) = none] := by
   rw [adversaryPhase_withForgedEncodingQuery_eq, simulateQ_bind, StateT.run_bind,
     OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_eq_tsum_ite, OracleComp.prEvent_eq_tsum_ite,
-    ← ENNReal.tsum_mul_left, ← ENNReal.tsum_add]
-  apply ENNReal.tsum_le_tsum
+    ← ENNReal.tsum_mul_left, ← tsum_add]
+  apply tsum_le_tsum
   intro result
+  beta_reduce
   rw [simulateQ_bind, StateT.run_bind, simulateQ_spec_query]
   simp only [simulateQ_pure, StateT.run_pure, bind_pure_comp, prEvent_map]
   have h := mul_le_mul' (le_refl (Pr{let x ← (simulateQ romImpl (Deciding.adversaryPhase adversary publicKey secretKey)).run initialCache}[x = result]))

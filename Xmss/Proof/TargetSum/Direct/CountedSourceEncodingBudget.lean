@@ -61,7 +61,7 @@ theorem attackerActionFragment_encodingInputCount (parameter : PublicParameter)
   cases input with
   | inl input =>
       cases input with
-      | inl n => simp only [List.countP_nil, CappedEncodingMonitor.IsEncodingHashQuery, if_false]
+      | inl n => simp only [List.countP_nil, CappedEncodingMonitor.IsEncodingHashQuery, ite_false]
       | inr input =>
           have hcount := List.countP_cons
             (p := fun candidate => (encodingInputLeafIndex? parameter candidate).isSome)

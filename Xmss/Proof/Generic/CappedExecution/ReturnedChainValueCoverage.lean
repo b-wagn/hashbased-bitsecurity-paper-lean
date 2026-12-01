@@ -29,7 +29,7 @@ theorem returnedChainValueCovered_iff
               request.epoch
               (request.message, signature.randomness) = some encoding ∧
           index.1 = request.epoch ∧ encoding chain ≤ index.2 := by
-  rw [ReturnedChainValueCovered, Set.mem_setOf_eq]
+  rw [ReturnedChainValueCovered, Set.mem_ofPred_eq]
   exact mem_returnedChainValueIndexList_iff cache secretKey log chain index
 
 theorem returnedChainValueCovered_forwardClosed

@@ -44,7 +44,7 @@ theorem freeCost_of_free {publicSeed : Digest} {input : Bytes} (h : Free publicS
     freeCost publicSeed input = 1 := by
   classical
   unfold freeCost
-  rw [if_pos h]
+  rw [ite_eq_left h]
 
 /-- **A tweakable input whose payload is not one cell is free.** -/
 theorem free_tweakableInput (publicSeed : Digest) (address : Address) (payload : Bytes)
@@ -54,7 +54,7 @@ theorem free_tweakableInput (publicSeed : Digest) (address : Address) (payload :
   refine ⟨?_, ⟨address.toBytes ++ payload, by simp [Hashing.tweakableInput, List.append_assoc]⟩⟩
   change GraphStakes.locate publicSeed _ = none
   unfold GraphStakes.locate
-  rw [dif_neg]
+  rw [dite_eq_right]
   rintro ⟨node, cell, hinput⟩
   have hpayload := (Hashing.tweakableInput_injective hinput).2.2
   apply hlength

@@ -85,7 +85,7 @@ theorem replayScore_average (target : Digest) :
       digestCollisionRate := RandomOracle.uniform_eq_probability target
   unfold replayScore
   simp_rw [mul_add]
-  rw [ENNReal.tsum_add, hindicator, hindicator, hvalid, heq]
+  rw [tsum_add, hindicator, hindicator, hvalid, heq]
   rfl
 
 theorem replayScore_le_cached_verification
@@ -117,10 +117,10 @@ theorem replayScore_le_cached_verification
     have hv : Code.ValidDigest (output) := by
       rw [Code.ValidDigest, heq, digestOfEncoding_decode encoding hvalid]
       simp
-    simp only [replayScore, if_pos hv, if_pos heq,
-      add_tsub_cancel_of_le digestCollisionRate_le_one, prEvent_pure, if_true, le_refl]
+    simp only [replayScore, ite_eq_left hv, ite_eq_left heq,
+      add_tsub_cancel_of_le digestCollisionRate_le_one, prEvent_pure, ite_true, le_refl]
   · unfold replayScore
-    rw [if_neg heq, add_zero]
+    rw [ite_eq_right heq, add_zero]
     split
     · rename_i haccepted
       obtain ⟨acceptedEncoding, hdecode⟩ := haccepted
@@ -165,8 +165,9 @@ theorem verify_fresh_replay_probability_ge
   rw [verify_fresh_run _ _ _ _ _ (by change cache (CacheView.encodingInput keyResult.1.1.parameter
     leafIndex (message, randomness)) = none; rwa [hparameter]), OracleComp.prEvent_bind_eq_tsum,
     ← replayScore_average (digestOfEncoding encoding)]
-  apply ENNReal.tsum_le_tsum
+  apply tsum_le_tsum
   intro output
+  beta_reduce
   apply mul_le_mul' le_rfl
   rw [hparameter]
   exact replayScore_le_cached_verification keyResult hkey leafIndex message encoding hvalid randomness

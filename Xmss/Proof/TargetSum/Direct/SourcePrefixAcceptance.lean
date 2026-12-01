@@ -96,15 +96,16 @@ theorem sourceCountedPrefix_accepted_probability_le (adversary : Adversary) :
         rw [CappedExecution.evalDist_materializedTrajectoryGlobalChainKeygen_eq_cappedKeygen.prEvent_eq
           (· = keyResult)]
       _ = _ := by
-        simp only [credit, mul_add, ENNReal.tsum_add]
+        simp only [credit, mul_add, tsum_add]
         rfl
   unfold sourceCountedPrefixProgram
   rw [OracleComp.prEvent_bind_eq_tsum]
   calc
     _ ≤ ∑' key, Pr{let x ← CappedExecution.trajectoryProgrammedGlobalChainKeygen}[x = key] *
         (TargetSum.acceptanceProbability * credit (Keygen.materializeCachedKeyResult key.keyResult)) := by
-      apply ENNReal.tsum_le_tsum
+      apply tsum_le_tsum
       intro key
+      beta_reduce
       by_cases hkey : key ∈ support CappedExecution.trajectoryProgrammedGlobalChainKeygen
       · apply mul_le_mul' le_rfl
         simp only [bind_pure_comp, prEvent_map, Function.comp_def, SourceCountedPrefixAccepted,

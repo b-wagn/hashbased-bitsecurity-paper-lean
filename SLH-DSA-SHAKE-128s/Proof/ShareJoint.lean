@@ -166,7 +166,7 @@ theorem probEvent_realFlat_le (adversary : Adversary) (limit : Nat)
   rw [hJ]
   refine le_trans ?_ hstep
   rw [realCost_start, Nat.zero_add, realFlat_eq, OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_bind_eq_tsum]
-  refine ENNReal.tsum_le_tsum fun z => ?_
+  refine tsum_le_tsum fun z => ?_
   by_cases hz : z ∈ support (advRun adversary keys warm)
   · refine mul_le_mul' le_rfl ?_
     rw [prEvent_map]

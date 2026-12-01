@@ -45,8 +45,9 @@ theorem source_signingActivity_probability_le (publicKey : PublicKey) (secretKey
     List.length_nil, Nat.cast_zero, zero_add] at hcount
   rw [expectedQueries_forget_trace] at hcount
   rw [← hcount, OracleComp.prEvent_eq_tsum_ite]
-  apply ENNReal.tsum_le_tsum
+  apply tsum_le_tsum
   intro result
+  beta_reduce
   split_ifs with hactive
   · apply le_mul_of_one_le_right'
     exact_mod_cast hactive

@@ -22,15 +22,16 @@ theorem probEvent_bind_le_probEvent_add_expected
     Pr{let x ← head >>= continuation}[event x] ≤
       Pr{let x ← head}[headEvent x] + ∑' middle, Pr{let x ← head}[x = middle] * cost middle := by
   classical
-  rw [OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_eq_tsum_ite, ← ENNReal.tsum_add]
-  apply ENNReal.tsum_le_tsum
+  rw [OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_eq_tsum_ite, ← tsum_add]
+  apply tsum_le_tsum
   intro middle
+  beta_reduce
   by_cases hmiddle : middle ∈ support head
   · by_cases hevent : headEvent middle
-    · simp only [hevent, if_true]
+    · simp only [hevent, ite_true]
       exact (mul_le_mul' le_rfl (prEvent_le_one _)).trans
         (by simp only [mul_one]; exact le_add_right le_rfl)
-    · simp only [hevent, if_false, zero_add]
+    · simp only [hevent, ite_false, zero_add]
       exact mul_le_mul' le_rfl (h middle hmiddle hevent)
   · simp [(prEvent_eq_zero_of_not_mem_support _) hmiddle]
 
@@ -40,7 +41,7 @@ theorem expected_const_add_mul_le
     (∑' result, Pr{let x ← computation}[x = result] * (constant + rate * cost result)) ≤
       constant + rate * ∑' result, Pr{let x ← computation}[x = result] * cost result := by
   simp_rw [mul_add, mul_left_comm _ rate]
-  rw [ENNReal.tsum_add, ENNReal.tsum_mul_right, ENNReal.tsum_mul_left]
+  rw [tsum_add, ENNReal.tsum_mul_right, ENNReal.tsum_mul_left]
   exact add_le_add ((mul_le_mul' (OracleComp.tsum_prEvent_le_one _) le_rfl).trans_eq
     (one_mul constant)) le_rfl
 
@@ -59,7 +60,7 @@ theorem probEvent_bind_le_constant_add_expected
     Pr{let x ← head >>= continuation}[event x] ≤
       constant + rate * ∑' middle, Pr{let x ← head}[x = middle] * cost middle := by
   rw [OracleComp.prEvent_bind_eq_tsum]
-  refine (ENNReal.tsum_le_tsum fun middle => ?_).trans
+  refine (tsum_le_tsum fun middle => ?_).trans
     (expected_const_add_mul_le head constant rate cost)
   by_cases hmiddle : middle ∈ support head
   · exact mul_le_mul' le_rfl (h middle hmiddle)
@@ -112,7 +113,7 @@ theorem cappedCacheTracedMappedAdversary_freshLeafPrehit_le_expected_encoding
                   initialCache _ hbase
                 change middle.2.1 = initialCache at hcache
                 rw [hcache]
-                simp only [IsDirectEncodingQuery, if_false, add_zero, le_refl]
+                simp only [IsDirectEncodingQuery, ite_false, add_zero, le_refl]
             | inr hashInput =>
                 exact untracedEncodingEntryCount_hash_query_le publicKey secretKey hashInput
                   initialCache initialTrace (middle.1, middle.2.1) hbase
@@ -124,7 +125,7 @@ theorem cappedCacheTracedMappedAdversary_freshLeafPrehit_le_expected_encoding
           apply mul_le_mul' le_rfl
           exact add_le_add hpot le_rfl
       | inr request =>
-          simp only [IsDirectEncodingQuery, if_false, zero_add]
+          simp only [IsDirectEncodingQuery, ite_false, zero_add]
           by_cases hfresh : request.epoch ∈ initialTrace.leafIndices
           · refine le_of_eq_of_le (prEvent_eq_zero_of_forall_mem_support _ _ ?_) zero_le
             intro result hresult hevent
@@ -303,8 +304,9 @@ theorem winningEncodingPrehit_probability_le_expected_direct_encoding (adversary
     _ ≤ _ := by
       unfold cappedDetailedGameWithSigningTrace expectedDirectEncodingQueries
       rw [OracleComp.prEvent_bind_eq_tsum, ← ENNReal.tsum_mul_left]
-      apply ENNReal.tsum_le_tsum
+      apply tsum_le_tsum
       intro keyResult
+      beta_reduce
       rw [← mul_assoc, mul_comm encodingPrehitRate, mul_assoc]
       by_cases hkeyResult : keyResult ∈ support
           ((simulateQ romImpl precomputedScheme.keygen).run ∅)

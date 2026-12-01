@@ -28,7 +28,7 @@ theorem gameCounted_verifier_eq (adversary : AdversaryBridge.StatementAdversary)
       pure (decide (SigningTranscript.Valid log ∧ ¬SigningTranscript.Contains log forgery) && verified,
         charged + verifierCharged)) := by
   unfold SUFCMA.gameCounted
-  simp only [Unforgeability.costIf, Bool.false_eq_true, if_false, if_true,
+  simp only [Unforgeability.costIf, Bool.false_eq_true, ite_false, ite_true,
     charge_zero, impl_direct_eq, bind_map_left, zero_add, charge_hashCost_eq_countHashQueries]
   apply bind_congr
   rintro ⟨publicKey, secretKey⟩
@@ -123,8 +123,9 @@ theorem forgeAdvantage_le_prune_of_verifier_bound
         (Direct.pruneAdversary (q - Direct.verifierAcceptedMinimum) (AdversaryBridge.embed adversary)) := by
   unfold forgeAdvantage gameCore
   simp only [simulateQ_bind, StateT.run'_bind', OracleComp.prEvent_bind_eq_tsum]
-  apply ENNReal.tsum_le_tsum
+  apply tsum_le_tsum
   intro keys
+  beta_reduce
   by_cases hkeys : keys ∈ support ((simulateQ romImpl Seeded.scheme.keygen).run ∅)
   · apply mul_le_mul' le_rfl
     rcases keys with ⟨⟨publicKey, secretKey⟩, cache⟩
@@ -151,7 +152,7 @@ theorem forgeAdvantage_eq_zero_of_small_verifier_budget
     forgeAdvantage Seeded.scheme (AdversaryBridge.embed adversary) = 0 := by
   unfold forgeAdvantage gameCore
   simp only [simulateQ_bind, StateT.run'_bind', OracleComp.prEvent_bind_eq_tsum]
-  apply ENNReal.tsum_eq_zero.mpr
+  apply tsum_eq_zero_iff.mpr
   intro keys
   by_cases hkeys : keys ∈ support ((simulateQ romImpl Seeded.scheme.keygen).run ∅)
   · apply mul_eq_zero.mpr
@@ -165,7 +166,7 @@ theorem forgeAdvantage_eq_zero_of_small_verifier_budget
       verifierPayoff publicKey result) = 0
     rw [← Direct.run_logged_counted_forget _ (adversary.main publicKey) cache,
       OracleComp.tsum_prEvent_map_mul]
-    apply ENNReal.tsum_eq_zero.mpr
+    apply tsum_eq_zero_iff.mpr
     rintro ⟨⟨⟨forgery, charged⟩, log⟩, cache'⟩
     by_cases hadversary : (((forgery, charged), log), cache') ∈ support ((simulateQ romImpl
       (simulateQ (AdversaryBridge.adversaryImpl secretKey)

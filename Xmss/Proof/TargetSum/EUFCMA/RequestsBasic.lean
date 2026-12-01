@@ -157,23 +157,23 @@ theorem simulate_prune_eq_logged {α : Type}
         obtain ⟨tail, htail⟩ := probComp_support_nonempty ((simulateQ romImpl (simulateQ impl
           (QueryCounting.counted IsCharged (next head.1.1))).run).run head.2)
         have h := hcont head hhead tail htail
-        rw [if_pos hcharged] at h
+        rw [ite_eq_left hcharged] at h
         omega
       rcases input with (sample | hashInput) | request
       · rw [prune_uniform_bind, Direct.run_logged_query_bind, Direct.run_logged_query_bind]
         refine bind_congr_of_forall_mem_support _ fun head hhead => ?_
         rw [ih head.1.1 budget head.2 fun tail htail => by simpa using hcont head hhead tail htail]
-      · rw [prune_hash_bind, if_neg (hpos (by simp)), Direct.run_logged_query_bind, Direct.run_logged_query_bind]
+      · rw [prune_hash_bind, ite_eq_right (hpos (by simp)), Direct.run_logged_query_bind, Direct.run_logged_query_bind]
         refine bind_congr_of_forall_mem_support _ fun head hhead => ?_
         rw [ih head.1.1 (budget - 1) head.2 fun tail htail => by
           have h := hcont head hhead tail htail
-          simp only [charged_hash, if_true] at h
+          simp only [charged_hash, ite_true] at h
           omega]
-      · rw [prune_sign_bind, if_neg (hpos (by simp)), Direct.run_logged_query_bind, Direct.run_logged_query_bind]
+      · rw [prune_sign_bind, ite_eq_right (hpos (by simp)), Direct.run_logged_query_bind, Direct.run_logged_query_bind]
         refine bind_congr_of_forall_mem_support _ fun head hhead => ?_
         rw [ih head.1.1 (budget - 1) head.2 fun tail htail => by
           have h := hcont head hhead tail htail
-          simp only [charged_sign, if_true] at h
+          simp only [charged_sign, ite_true] at h
           omega]
 
 /-- info: 'Xmss.TargetSum.EUFCMA.Requests.simulate_prune_eq_logged' depends on axioms: [propext, Classical.choice, Quot.sound] -/

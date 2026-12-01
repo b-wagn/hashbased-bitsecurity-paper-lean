@@ -174,8 +174,9 @@ theorem encodingRisk_hit_probability_le_expected (table : Index → Digest)
     expected_encodingRiskImpl_eq_eager] at hresource
   apply le_trans _ hresource
   rw [OracleComp.prEvent_eq_tsum_ite]
-  apply ENNReal.tsum_le_tsum
+  apply tsum_le_tsum
   intro result
+  beta_reduce
   cases result.2 <;> simp
 
 omit [Fintype Index] [DecidableEq Index] in
@@ -229,8 +230,9 @@ theorem encodingFirstLane_eager_probability_le_expected
     _ ≤ ∑' table, Pr{let x ← RevealProbeOracleSimulation.eagerTableSample}[x = table] *
         (((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹ *
           expectedSimulatedQueryCount (eagerUnitImpl table) IsEncodingQuery computation ()) := by
-      apply ENNReal.tsum_le_tsum
+      apply tsum_le_tsum
       intro table
+      beta_reduce
       exact mul_le_mul' le_rfl (encodingFirstLane_probability_le_expected table computation)
     _ = _ := by
       simp_rw [mul_left_comm _ (((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹)]

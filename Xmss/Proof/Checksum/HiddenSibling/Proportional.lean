@@ -139,15 +139,15 @@ theorem probEvent_signingLog_ne_nil_le {α : Type} (publicKey : PublicKey)
   | query_bind input next ih =>
       rw [Direct.run_logged_query_bind, expectedSimulatedQueryCount_query_bind]
       rcases input with world | request
-      · simp only [IsSignQuery, if_false, zero_add]
+      · simp only [IsSignQuery, ite_false, zero_add]
         rw [show (forwardOracles + signingOracle precomputedScheme secretKey) (.inl world) =
           forwardOracles world from rfl, romImpl_forwardOracles_run, OracleComp.prEvent_bind_eq_tsum,
           OracleComp.tsum_prEvent_map_mul]
-        refine ENNReal.tsum_le_tsum fun result => mul_le_mul' le_rfl ?_
+        refine tsum_le_tsum fun result => mul_le_mul' le_rfl ?_
         rw [prEvent_map]
         refine (prEvent_mono _ _ _ fun outcome houtcome => ?_).trans (ih result.1 result.2)
         simpa using houtcome
-      · simp only [IsSignQuery, if_true]
+      · simp only [IsSignQuery, ite_true]
         exact (prEvent_le_one _).trans le_self_add
 
 /-! ## Executions without a request -/
@@ -235,7 +235,7 @@ theorem probEvent_realRun_noSign_le {α : Type} (secretKey : Generic.SecretKey)
         rw [show (forwardOracles + signingOracle precomputedScheme secretKey) (.inl world) =
             forwardOracles world from rfl, romImpl_forwardOracles_run, OracleComp.prEvent_bind_eq_tsum,
           OracleComp.tsum_prEvent_map_mul, hforward, OracleComp.prEvent_bind_eq_tsum]
-        refine ENNReal.tsum_le_tsum fun result => mul_le_mul' le_rfl ?_
+        refine tsum_le_tsum fun result => mul_le_mul' le_rfl ?_
         rw [prEvent_map]
         refine (prEvent_mono _ _ _ fun outcome houtcome => ?_).trans (ih result.1 result.2)
         simpa using houtcome
@@ -309,7 +309,7 @@ theorem probEvent_realRun_sign_eq {α : Type} (secretKey : Generic.SecretKey) (s
           rw [isQueryBoundP_query_bind_iff]
           exact ⟨Or.inl (by simp [IsSignQuery]), fun answer => by
             simpa [IsSignQuery] using (h.2 answer).noSign hlow⟩
-        rw [Direct.pruneDirect_hash_bind, if_pos rfl,
+        rw [Direct.pruneDirect_hash_bind, ite_eq_left rfl,
           prEvent_eq_zero_of_forall_mem_support _ _ fun result hresult hevent =>
             hevent.2 (realRun_log_eq_nil secretKey _ hnone cache result hresult),
           prEvent_eq_zero_of_forall_mem_support _ _ fun result hresult hevent =>

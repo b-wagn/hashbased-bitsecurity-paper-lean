@@ -124,7 +124,7 @@ theorem neighborAfterEncoding_probability_ge_experiment (publicKey : PublicKey) 
   | some answer =>
       rcases answer with ⟨position, output⟩
       by_cases hmem : output ∈ neighborDigests encoding
-      · simp only [neighborVerificationContinuation, dif_pos hmem, bind_assoc]
+      · simp only [neighborVerificationContinuation, dite_eq_left hmem, bind_assoc]
         rw [world_run'_bind, worldPrivateSamples_run, bind_map_left]
         have heq : (do
             let block ← $ᵗ PreimagePrefix

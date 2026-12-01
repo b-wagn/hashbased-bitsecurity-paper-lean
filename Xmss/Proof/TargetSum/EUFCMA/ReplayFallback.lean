@@ -73,11 +73,11 @@ theorem replayFallbackExperiment_lower
   apply mul_le_mul' le_rfl
   simp only [bind_pure_comp, prEvent_map, Function.comp_def]
   by_cases haccepted : Code.ValidDigest (output)
-  · simp only [haccepted, if_true, not_true_eq_false, if_false, add_zero]
+  · simp only [haccepted, ite_true, not_true_eq_false, ite_false, add_zero]
     exact replayScore_le_cached_verification keyResult hkey leafIndex candidate encoding hvalid randomness
       cache hle hroot hcandidate output
   · have hmiss : output ≠ digestOfEncoding encoding := fun heq => haccepted (heq ▸ htarget)
-    simp only [replayScore, haccepted, hmiss, if_false, not_false_eq_true, if_true, zero_add]
+    simp only [replayScore, haccepted, hmiss, ite_false, not_false_eq_true, ite_true, zero_add]
     apply verify_fresh_replay_probability_ge keyResult hkey leafIndex fallback encoding hvalid randomness
     · exact hle.trans (QueryCache.le_cacheQuery cache hcandidate)
     · exact rootCache_cache_encoding _ _ _ _ hroot _ _ _ _
@@ -140,7 +140,7 @@ theorem signedReplayFallbackExperiment_lower
             obtain ⟨encoding, hdecoded, hreplay⟩ := Attack.signing_success_replay_at_keygen keyResult hkey
               request original signCache hmem
             have hdecode := CacheView.decodeDigest_of_decodedEncoding hdecoded
-            simp only [ne_eq, Option.some_ne_none, not_false_eq_true, if_true]
+            simp only [ne_eq, Option.some_ne_none, not_false_eq_true, ite_true]
             apply mul_le_mul' le_rfl
             rw [hreplay]
             apply replayFallbackExperiment_lower keyResult hkey request.epoch candidate fallback hne

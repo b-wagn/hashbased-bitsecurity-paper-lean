@@ -111,7 +111,7 @@ theorem prob_independentTableGame_le_memo (adversary : Adversary) :
 theorem freshRequests_sourceGame_memo (publicKey : PublicKey) (adversary : Adversary) :
     DeterministicSigning.FreshRequests ∅ (sourceGame publicKey (Seeded.memoAdversary adversary)) := by
   have h : DeterministicSigning.FreshRequests ∅ (DeterministicSigning.memoize (adversary.main publicKey) ∅) := by
-    simpa only [QueryCache.empty_apply, ne_eq, not_true_eq_false, Set.setOf_false] using
+    simpa only [QueryCache.empty_apply, ne_eq, not_true_eq_false, Set.ofPred_false] using
       DeterministicSigning.freshRequests_memoize (adversary.main publicKey) ∅
   unfold sourceGame Seeded.memoAdversary
   apply h.withRequestLog.bind

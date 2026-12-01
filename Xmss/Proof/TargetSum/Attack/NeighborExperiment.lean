@@ -167,7 +167,7 @@ theorem neighborVerificationContinuation_lower
   obtain ⟨_, _, hneighbor, hcached⟩ := Attack.findHash_success_cached _ _ _ _ _ _ _ _ hsearch
   change output ∈ neighborDigests encoding at hneighbor
   unfold neighborSearchInput at hcached
-  simp only [neighborVerificationContinuation, dif_pos hneighbor]
+  simp only [neighborVerificationContinuation, dite_eq_left hneighbor]
   have hdecode : Code.decodeDigest (CacheView.encodingHash searchCache keyResult.1.2.parameter
       request.epoch (message, BitVec.ofNat digestBits position)) =
         some (transferEncoding encoding (selectedNeighborTransfer encoding (output) hneighbor)) := by
@@ -209,14 +209,15 @@ theorem neighborVerificationExperiment_lower
       rw [OracleComp.prEvent_eq_tsum_ite, ← ENNReal.tsum_mul_right]
       unfold neighborVerificationExperiment
       rw [Deciding.keygen_publicKey_parameter_eq keyResult hkey, OracleComp.prEvent_bind_eq_tsum]
-      apply ENNReal.tsum_le_tsum
+      apply tsum_le_tsum
       rintro ⟨answer, searchCache⟩
+      beta_reduce
       by_cases hmem : (answer, searchCache) ∈ support search
       · cases answer with
         | none => simp
         | some answer =>
             rcases answer with ⟨position, output⟩
-            simp only [ne_eq, Option.some_ne_none, not_false_eq_true, if_true]
+            simp only [ne_eq, Option.some_ne_none, not_false_eq_true, ite_true]
             exact mul_le_mul_right (neighborVerificationContinuation_lower keyResult hkey request original
               signCache hsign encoding hvalid hreplay message position output searchCache hmem) _
       · have hzero := (prEvent_eq_zero_of_not_mem_support _) hmem
@@ -255,8 +256,9 @@ theorem signedNeighborExperiment_lower
       rw [OracleComp.prEvent_eq_tsum_ite, ← ENNReal.tsum_mul_right]
       unfold signedNeighborExperiment
       rw [OracleComp.prEvent_bind_eq_tsum]
-      apply ENNReal.tsum_le_tsum
+      apply tsum_le_tsum
       rintro ⟨answer, signCache⟩
+      beta_reduce
       by_cases hmem : (answer, signCache) ∈ support signing
       · cases answer with
         | none => simp
@@ -264,7 +266,7 @@ theorem signedNeighborExperiment_lower
             obtain ⟨encoding, hdecoded, hreplay⟩ := Attack.signing_success_replay_at_keygen keyResult hkey
               request original signCache hmem
             have hdecode := CacheView.decodeDigest_of_decodedEncoding hdecoded
-            simp only [ne_eq, Option.some_ne_none, not_false_eq_true, if_true, hdecode]
+            simp only [ne_eq, Option.some_ne_none, not_false_eq_true, ite_true, hdecode]
             exact mul_le_mul_right (neighborVerificationExperiment_lower keyResult hkey request original
               signCache hmem encoding (TargetSum.decodeDigest_eq_some_iff.mp hdecode).2 hreplay message hne) _
       · have hzero := (prEvent_eq_zero_of_not_mem_support _) hmem

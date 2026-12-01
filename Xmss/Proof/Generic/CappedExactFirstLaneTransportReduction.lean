@@ -204,7 +204,7 @@ theorem globalFirstLaneEncodingHashQuery_validTrace
       simp [hcache, firstLaneValidEncodingActions] at hresult ⊢
       exact hresult ▸ rfl
   | none =>
-      simp only [if_pos]
+      simp only [ite_eq_left]
       dsimp only at hresult
       simp only [hcache] at hresult
       unfold globalFirstLaneFreshEncodingQuery at hresult
@@ -534,7 +534,7 @@ theorem globalFirstLaneSigningAttempt_summary
       by_cases hcache : state.cache
           (CacheView.encodingInput keyView.secretKey.parameter
             request.epoch (request.message, randomness)) = none
-      · simp only [hcache, if_pos]
+      · simp only [hcache, ite_eq_left]
         change List.Sublist
           (CappedEncodingMonitor.validObservedSignLeafIndices
             [.sign request.epoch encodedHead.1.1]) [request.epoch]

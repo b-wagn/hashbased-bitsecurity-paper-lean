@@ -44,8 +44,9 @@ theorem mixedEncodingPrefixProbability_le (adversary : Adversary) (limit : Nat)
   calc
     _ ≤ ∑' output : Digest, Pr{let x ← $ᵗ Digest}[x = output] *
         (base + rate * (credit + if Code.ValidDigest (output) then 1 else 0)) := by
-      apply ENNReal.tsum_le_tsum
+      apply tsum_le_tsum
       intro output
+      beta_reduce
       apply mul_le_mul' le_rfl
       simp only [bind_pure_comp, prEvent_map, Function.comp_def]
       have h := mixedEncodingPrefixEvent_probability_le_source_credit adversary limit hbudget
@@ -57,10 +58,10 @@ theorem mixedEncodingPrefixProbability_le (adversary : Adversary) (limit : Nat)
     _ = base + rate * (credit + TargetSum.acceptanceProbability) := by
       rw [mul_add]
       simp_rw [mul_add]
-      rw [ENNReal.tsum_add, ENNReal.tsum_mul_right,
+      rw [tsum_add, ENNReal.tsum_mul_right,
         OracleComp.tsum_prEvent_eq_one _, one_mul]
       congr 1
-      rw [ENNReal.tsum_add, ENNReal.tsum_mul_right,
+      rw [tsum_add, ENNReal.tsum_mul_right,
         OracleComp.tsum_prEvent_eq_one _, one_mul]
       congr 1
       rw [← TargetSum.probEvent_validDigest_uniform, OracleComp.prEvent_eq_tsum_ite,

@@ -74,7 +74,7 @@ theorem liftPrivateSamples_zero {α : Type} (computation : ProbComp α)
       unfold liftPrivateSamples at ih ⊢
       rw [simulateQ_bind, simulateQ_spec_query, OracleComp.isQueryBoundP_query_bind_iff]
       refine ⟨Or.inl (hfree input), fun answer => ?_⟩
-      simpa only [if_neg (hfree input), Nat.sub_zero] using ih answer
+      simpa only [ite_eq_right (hfree input), Nat.sub_zero] using ih answer
 
 private theorem mutationChoices_direct_zero :
     (liftPrivateSamples mutationChoice).IsQueryBoundP Direct.IsDirectHashQuery 0 :=
@@ -90,7 +90,7 @@ theorem chainMutation_direct_zero : Direct.IsDirectQueryBound chainMutationAdver
   unfold chainMutationMain
   rw [OracleComp.isQueryBoundP_query_bind_iff]
   refine ⟨Or.inl (Direct.not_isDirectHashQuery_sign _), fun answer => ?_⟩
-  simpa only [Direct.not_isDirectHashQuery_sign, if_false, Nat.sub_zero, bind_pure_comp,
+  simpa only [Direct.not_isDirectHashQuery_sign, ite_false, Nat.sub_zero, bind_pure_comp,
     OracleComp.isQueryBoundP_map_iff] using mutationChoices_direct_zero
 
 /-- Exactly one query is charged when both direct hashes and signing requests count. -/

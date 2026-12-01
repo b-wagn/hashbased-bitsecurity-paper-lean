@@ -39,7 +39,7 @@ private theorem uniform_guard_target {α : Type} (head : ProbComp α)
   intro value
   rw [bind_pure_comp, prEvent_map]
   by_cases hguard : guard value
-  · simp only [Function.comp_def, hguard, true_and, if_true, RandomOracle.uniform_eq_probability]
+  · simp only [Function.comp_def, hguard, true_and, ite_true, RandomOracle.uniform_eq_probability]
     exact mul_comm (Pr{let x ← head}[x = value]) (((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹)
   · simp [hguard]
 

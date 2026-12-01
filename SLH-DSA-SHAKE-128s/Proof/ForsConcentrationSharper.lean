@@ -37,7 +37,7 @@ theorem poisson_load_tail_sharper :
       rw [centeredLoadSum_eq, touchard_fourteen_three, hgapEq]
       simpa only [Nat.cast_pow, Nat.cast_ofNat] using
         sub_le_sub_right hl ((2 ^ 63 : ℝ) * 461101962108)
-    rw [Set.mem_setOf_eq, hthreshold]
+    rw [Set.mem_ofPred_eq, hthreshold]
     exact pow_le_pow_left₀ hgap.le hcenter 6
   have hmarkov := mul_meas_ge_le_integral_of_nonneg
     (μ := poissonLoads (2 ^ 63))
@@ -107,7 +107,7 @@ theorem fresh_coverage_le_sharper (revealed : Disclosures) (loads : Instance →
   have hcount : (∑ index : Instance, ∏ tree : Tree, (revealed index tree).card) ≤ 2 ^ 102 := by
     apply le_trans (Finset.sum_le_sum fun index _ => ?_) hmoment
     calc
-      _ ≤ ∏ _ : Tree, loads index := Finset.prod_le_prod' (fun tree _ => hload index tree)
+      _ ≤ ∏ _ : Tree, loads index := Finset.prod_le_prod (fun tree _ => hload index tree)
       _ = loads index ^ 14 := by
         rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
         rfl

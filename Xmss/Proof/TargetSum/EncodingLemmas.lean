@@ -64,7 +64,7 @@ theorem decodeDigest_zero_eq_none : decodeDigest (0 : Digest) = none := by
     intro chain _
     simp [encode]
   unfold decodeDigest
-  rw [if_neg]
+  rw [ite_eq_right]
   change sum (encode (0 : Digest)) ≠ targetSum
   rw [hsum]
   decide

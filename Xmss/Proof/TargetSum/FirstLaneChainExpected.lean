@@ -96,9 +96,9 @@ theorem expectedDeferredProbeQueries_independent (state : AdaptiveRevealMonitor.
     expectedDeferredProbeQueries state (liftM ((FirstLaneOracleSimulation.World Index).query input) >>= next) =
       ∑' output, Pr{let x ← answers}[x = output] * expectedDeferredProbeQueries state (next output) := by
   rw [expectedDeferredProbeQueries_query_bind]
-  simp only [hprobe, if_false, zero_add, hanswers, expectedDeferredProbeQueries]
+  simp only [hprobe, ite_false, zero_add, hanswers, expectedDeferredProbeQueries]
   simp_rw [← ENNReal.tsum_mul_left]
-  rw [ENNReal.tsum_comm]
+  rw [tsum_comm]
   apply tsum_congr
   intro output
   apply tsum_congr
@@ -192,7 +192,7 @@ theorem probEvent_bind_le_affine (computation : ProbComp α) (next : α → Prob
     Pr{let x ← computation >>= next}[x = true] ≤
       constant + rate * ∑' value, Pr{let x ← computation}[x = value] * weight value := by
   rw [OracleComp.prEvent_bind_eq_tsum, ← expected_affine]
-  exact ENNReal.tsum_le_tsum fun value => mul_le_mul' le_rfl (hnext value)
+  exact tsum_le_tsum fun value => mul_le_mul' le_rfl (hnext value)
 
 omit [Code] in
 theorem applyRevealRequest_true_probability_le_expected
@@ -215,21 +215,21 @@ theorem applyRevealRequest_true_probability_le_expected
       (if value ∈ state.pending index then 1 else 0) +
         (remaining + ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹ * cost value) := by
     by_cases hhit : value ∈ state.pending index
-    · simp only [hhit, if_true, prEvent_pure]
+    · simp only [hhit, ite_true, prEvent_pure]
       exact le_add_right le_rfl
-    · simpa only [hhit, if_false, zero_add, hremaining] using hresume value
+    · simpa only [hhit, ite_false, zero_add, hremaining] using hresume value
   unfold FirstLaneOracleSimulation.applyRevealRequest
   rw [OracleComp.prEvent_bind_eq_tsum]
   calc
     _ ≤ ∑' value, Pr{let x ← $ᵗ Digest}[x = value] *
         ((if value ∈ state.pending index then 1 else 0) +
           (remaining + ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹ * cost value)) :=
-      ENNReal.tsum_le_tsum fun value => mul_le_mul' le_rfl (hpointwise value)
+      tsum_le_tsum fun value => mul_le_mul' le_rfl (hpointwise value)
     _ = Pr{let value ← $ᵗ Digest}[value ∈ state.pending index] +
         (remaining + ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹ *
           ∑' value, Pr{let x ← $ᵗ Digest}[x = value] * cost value) := by
       simp_rw [mul_add]
-      rw [ENNReal.tsum_add]
+      rw [tsum_add]
       congr 1
       · rw [OracleComp.prEvent_eq_tsum_ite]
         apply tsum_congr

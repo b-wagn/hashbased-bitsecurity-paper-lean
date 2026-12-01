@@ -52,11 +52,11 @@ theorem probOutput_stopBefore_none {α : Type} (bad : HashInput → Prop) [Decid
   | query_bind input next ih =>
       rw [stopBefore_query_bind, traceHashes_query_bind]
       by_cases hbad : hashBad bad input
-      · rw [if_pos hbad, run'_query_bind]
+      · rw [ite_eq_left hbad, run'_query_bind]
         simp [bind_pure_comp, simulateQ_map, StateT.run'_eq, StateT.run_map, traceHits_prepend,
           hbad]
         rw [← map_bind (f := fun _ => True), OracleComp.prEvent_true_eq_one]
-      · rw [if_neg hbad, run'_query_bind, run'_query_bind]
+      · rw [ite_eq_right hbad, run'_query_bind, run'_query_bind]
         simp only [OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_bind_eq_tsum]
         apply tsum_congr
         intro result

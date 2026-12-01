@@ -56,7 +56,7 @@ theorem freshMessage_strong_le_standard :
   intro outcome houtcome hwin
   have hgame := support_simulateQ_run'_subset romImpl _ ∅ houtcome
   unfold EUFCMA.recordedGame at hgame
-  simp only [costIf, Bool.false_eq_true, if_false, if_true, Modes.charge_zero] at hgame
+  simp only [costIf, Bool.false_eq_true, ite_false, ite_true, Modes.charge_zero] at hgame
   have hmain := fun (secretKey : Generic.Seeded.SecretKey) =>
     oneRequestMain_counted_zero Generic.xmss secretKey 1 freshMessageForgery Attack.mutationChoice
   simp only [show freshSufCmaAdversary.main =

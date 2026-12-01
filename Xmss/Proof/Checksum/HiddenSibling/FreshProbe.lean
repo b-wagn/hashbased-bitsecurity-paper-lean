@@ -140,7 +140,7 @@ theorem sourceFreshGuess_implies_probeHit (adversary : Generic.Adversary)
   obtain ⟨hfresh, hne, hvalue⟩ := hguess
   refine ⟨index, left.1.2.1.signature.chainValue chain, ?_, ?_, ?_⟩
   · rw [freshProbeChoice_eq_of_relation _ _ hrel, ← hdigest]
-    exact if_pos ⟨hfresh, hne⟩
+    exact ite_eq_left ⟨hfresh, hne⟩
   · have htables : left.1.1.table = right.1.1.2 := hrel.keys.1.toStable.1.1
     rw [← htables]
     exact hvalue

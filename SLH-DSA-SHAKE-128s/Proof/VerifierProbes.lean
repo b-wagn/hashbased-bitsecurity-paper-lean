@@ -142,7 +142,7 @@ theorem fors_pathInput (signature : ForsSignature)
       Correctness.offset_div_pow _ _ _ _ (Nat.le_of_lt step.isLt)]
     simp [Nat.add_mod, heven]
   simp only [PathEntry.pathInput, BinaryPath.pairBytes, BinaryPath.ordered, hparity,
-    Extraction.Fors.siblings, dif_pos step.isLt, Fin.eta]
+    Extraction.Fors.siblings, dite_eq_left step.isLt, Fin.eta]
   split <;> rfl
 
 /-- One FORS tree's root recovery: compress the revealed secret, then climb the authentication

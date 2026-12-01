@@ -66,16 +66,17 @@ theorem countedSource_encodingActivity_probability_le {α : Type}
         (Direct.IsDirectEncodingQuery secretKey.parameter) computation cache +
       ∑' result, Pr{let x ← ((simulateQ (countedSourceImpl secretKey) computation).run
         (CountedSourceState.initial cache))}[x = result] * (result.2.counts.signing : ℝ≥0∞) := by
-  rw [← countedSource_expectedEncoding_eq publicKey secretKey computation cache, ← ENNReal.tsum_add,
+  rw [← countedSource_expectedEncoding_eq publicKey secretKey computation cache, ← tsum_add,
     OracleComp.prEvent_eq_tsum_ite]
-  apply ENNReal.tsum_le_tsum
+  apply tsum_le_tsum
   intro result
+  beta_reduce
   rw [← mul_add, ← Nat.cast_add]
   by_cases hactivity : CountedSourceEncodingActivity secretKey.parameter result.2
-  · rw [if_pos hactivity]
+  · rw [ite_eq_left hactivity]
     apply le_mul_of_one_le_right'
     exact_mod_cast hactivity
-  · simp only [if_neg hactivity]
+  · simp only [ite_eq_right hactivity]
     exact zero_le
 
 end Xmss.TargetSum.CappedExecution
@@ -109,12 +110,13 @@ theorem sourceCountedPrefix_encodingActivity_probability_le (adversary : Adversa
         rw [CappedExecution.evalDist_materializedTrajectoryGlobalChainKeygen_eq_cappedKeygen.prEvent_eq
           (· = keyResult)]
       _ = _ := by
-        simp only [credit, mul_add, ENNReal.tsum_add]
+        simp only [credit, mul_add, tsum_add]
         rfl
   unfold sourceCountedPrefixProgram
   rw [OracleComp.prEvent_bind_eq_tsum, ← hmean]
-  apply ENNReal.tsum_le_tsum
+  apply tsum_le_tsum
   intro key
+  beta_reduce
   apply mul_le_mul' le_rfl
   simp only [bind_pure_comp, prEvent_map, Function.comp_def, SourceCountedPrefixEncodingActivity,
     sourceCountedPrefixExecution, credit, Keygen.materializeCachedKeyResult_publicKey,

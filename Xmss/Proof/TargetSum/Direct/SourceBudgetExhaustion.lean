@@ -23,7 +23,7 @@ theorem romImpl_noAcceptedEncoding_of_nonencoding
     ¬HasAcceptedEncoding parameter result.2 := by
   have hzero : Pr{let result ← (romImpl input).run cache}[HasAcceptedEncoding parameter result.2] = 0 := by
     apply le_antisymm _ zero_le
-    simpa only [if_neg hinput] using hasAcceptedEncoding_romImpl_step_le parameter input cache hcache
+    simpa only [ite_eq_right hinput] using hasAcceptedEncoding_romImpl_step_le parameter input cache hcache
   exact (OracleComp.prEvent_eq_zero_iff _ _).mp hzero result hresult
 
 theorem romImpl_uniform_cache (input : unifSpec.Domain) (cache : QueryCache HashSpec)

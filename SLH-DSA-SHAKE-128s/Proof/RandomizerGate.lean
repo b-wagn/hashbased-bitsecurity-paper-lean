@@ -53,7 +53,7 @@ theorem prfGuess_randomizerInput (prf seed : Digest) (message : Bytes) :
   have hformat : ∃ (candidate other : Digest) (payload : Bytes),
       Hashing.randomizerInput prf seed message =
         Hashing.randomizerInput candidate other payload := ⟨prf, seed, message, rfl⟩
-  rw [prfGuess, dif_pos hformat]
+  rw [prfGuess, dite_eq_left hformat]
   obtain ⟨other, payload, hspec⟩ := hformat.choose_spec
   exact (randomizerInput_prf_inj hspec).symm
 

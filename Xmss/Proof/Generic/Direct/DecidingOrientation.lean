@@ -207,10 +207,10 @@ theorem returned_of_returnedAt (log : QueryLog SigningSpec) (leafIndex : LeafInd
   | some entrySignature =>
       simp only [hsig] at hentry
       by_cases hepoch : entry.1.epoch = leafIndex
-      · rw [if_pos hepoch] at hentry
+      · rw [ite_eq_left hepoch] at hentry
         cases hentry
         exact ⟨⟨entry, hmem, rfl, hsig⟩, hepoch⟩
-      · rw [if_neg hepoch] at hentry
+      · rw [ite_eq_right hepoch] at hentry
         cases hentry
 
 end Xmss.Generic.Deciding

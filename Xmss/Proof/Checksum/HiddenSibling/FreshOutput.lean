@@ -34,12 +34,12 @@ theorem probEvent_bind_le_of_imp {α β : Type} (head : ProbComp α) (tail : α 
     Pr{let x ← head >>= tail}[event x] ≤ Pr{let x ← head}[headEvent x] := by
   classical
   rw [OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_eq_tsum_ite]
-  refine ENNReal.tsum_le_tsum fun a => ?_
+  refine tsum_le_tsum fun a => ?_
   by_cases ha : a ∈ support head
   · by_cases hevent : headEvent a
-    · rw [if_pos hevent]
+    · rw [ite_eq_left hevent]
       exact mul_le_of_le_one_right' (prEvent_le_one _)
-    · rw [if_neg hevent]
+    · rw [ite_eq_right hevent]
       have hzero : Pr{let x ← tail a}[event x] = 0 :=
         prEvent_eq_zero_of_forall_mem_support _ _ fun b hb hb' => hevent (himp a ha b hb hb')
       rw [hzero, mul_zero]
@@ -63,7 +63,7 @@ theorem tsum_probOutput_mul_le_of_mem_support {β : Type} (computation : ProbCom
     ∑' x, Pr{let y ← computation}[y = x] * f x ≤ bound :=
   calc
     _ ≤ ∑' x, Pr{let y ← computation}[y = x] * bound := by
-      refine ENNReal.tsum_le_tsum fun x => ?_
+      refine tsum_le_tsum fun x => ?_
       by_cases hx : x ∈ support computation
       · exact mul_le_mul' le_rfl (h x hx)
       · rw [(prEvent_eq_zero_of_not_mem_support _) hx, zero_mul, zero_mul]

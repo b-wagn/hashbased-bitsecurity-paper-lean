@@ -60,7 +60,7 @@ theorem publicFreshPrefixProbeExecution_eager (fuel : ℕ) (adversary : Adversar
   rw [map_eq_bind_pure_comp]
   refine bind_congr fun result => ?_
   by_cases haccepted : PublicFreshAccepted key result.1
-  · simp only [haccepted, if_true, simulateQ_bind, WriterT.run_bind', Deciding.publicDecidingProbe_eager,
+  · simp only [haccepted, ite_true, simulateQ_bind, WriterT.run_bind', Deciding.publicDecidingProbe_eager,
       pure_bind, simulateQ_pure, WriterT.run_pure', map_pure]
     simp [appendFreshPrefixProbe, haccepted, Deciding.appendPrefixProbe, Deciding.prefixProbeResult, Prod.map]
   · simp [haccepted, appendFreshPrefixProbe, simulateQ_pure, Prod.map]
@@ -115,7 +115,7 @@ theorem expectedCoupledHazards_freshProbe_eq (fuel : ℕ) (adversary : Adversary
       hazardCount_appendFreshPrefixProbe, Nat.cast_add]
     by_cases haccepted : CoupledPrefixFreshAccepted result <;> simp_all [CoupledPrefixFreshAccepted]
   simp_rw [hweight, mul_add]
-  rw [ENNReal.tsum_add]
+  rw [tsum_add]
   congr 1
   rw [OracleComp.prEvent_eq_tsum_ite]
   apply tsum_congr

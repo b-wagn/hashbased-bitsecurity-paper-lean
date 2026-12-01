@@ -69,9 +69,9 @@ theorem decidingSecondLane_afterKeygen_le_expected (adversary : Adversary)
           (48 : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞) := by
     intro prefixResult hprefix
     by_cases hcollision : collision prefixResult
-    · rw [if_pos hcollision]
+    · rw [ite_eq_left hcollision]
       exact le_add_right (prEvent_le_one _)
-    · rw [if_neg hcollision, zero_add]
+    · rw [ite_eq_right hcollision, zero_add]
       calc
         _ ≤ expectedSimulatedQueryCount romImpl
               (RandomOracle.IsRelevantHashQuery fun input =>
@@ -97,8 +97,9 @@ theorem decidingSecondLane_afterKeygen_le_expected (adversary : Adversary)
       ∑' prefixResult, Pr{let x ← adversaryRun}[x = prefixResult] *
         ((if collision prefixResult then 1 else 0) +
           (48 : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞)) := by
-      apply ENNReal.tsum_le_tsum
+      apply tsum_le_tsum
       intro prefixResult
+      beta_reduce
       by_cases hprefix : prefixResult ∈ support adversaryRun
       · gcongr
         exact hpointwise prefixResult hprefix
@@ -107,7 +108,7 @@ theorem decidingSecondLane_afterKeygen_le_expected (adversary : Adversary)
           (if collision prefixResult then 1 else 0)) +
         ∑' prefixResult, Pr{let x ← adversaryRun}[x = prefixResult] *
           ((48 : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞)) := by
-      rw [← ENNReal.tsum_add]
+      rw [← tsum_add]
       apply tsum_congr
       intro prefixResult
       rw [mul_add]
@@ -158,8 +159,9 @@ theorem decidingSecondLane_probability_le_expected (adversary : Adversary)
     _ ≤ ∑' keyResult, Pr{let x ← (simulateQ romImpl precomputedScheme.keygen).run ∅}[x = keyResult] *
         (count keyResult / ((2 ^ digestBits : ℕ) : ℝ≥0∞) +
           (48 : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞)) := by
-      apply ENNReal.tsum_le_tsum
+      apply tsum_le_tsum
       intro keyResult
+      beta_reduce
       by_cases hkeygen : keyResult ∈ support
           ((simulateQ romImpl precomputedScheme.keygen).run ∅)
       · apply mul_le_mul' le_rfl
@@ -182,7 +184,7 @@ theorem decidingSecondLane_probability_le_expected (adversary : Adversary)
         ∑' keyResult, Pr{let x ← (simulateQ romImpl precomputedScheme.keygen).run ∅}[x = keyResult] *
           ((48 : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞)) := by
       simp_rw [mul_add, div_eq_mul_inv, ← mul_assoc]
-      rw [ENNReal.tsum_add, ENNReal.tsum_mul_right]
+      rw [tsum_add, ENNReal.tsum_mul_right]
       rfl
     _ ≤ _ := add_le_add le_rfl (Direct.tsum_probOutput_mul_le _ _ _ fun _ => le_rfl)
 

@@ -161,7 +161,7 @@ theorem referencePhaseCost_logged_memo_le_of_table {α : Type}
       (DeterministicSigning.withRequestLog (DeterministicSigning.memoize computation ∅))).run (cache, 0))) :
     result.2.2 ≤ q := by
   have hfresh : DeterministicSigning.FreshRequests ∅ (DeterministicSigning.memoize computation ∅) := by
-    simpa only [QueryCache.empty_apply, ne_eq, not_true_eq_false, Set.setOf_false] using
+    simpa only [QueryCache.empty_apply, ne_eq, not_true_eq_false, Set.ofPred_false] using
       DeterministicSigning.freshRequests_memoize computation ∅
   apply referencePhaseCost_le_of_table secretKey _ hfresh.withRequestLog (cache, 0) q
     (fun randomizers => tablePhaseCostBound_logged_memoize randomizers secretKey

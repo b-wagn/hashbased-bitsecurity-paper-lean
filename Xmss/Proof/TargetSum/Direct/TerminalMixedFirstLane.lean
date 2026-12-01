@@ -33,7 +33,7 @@ theorem mixedEncodingPrefixEvent_probability_le_terminal_credit
       have hbound := mixedEncodingPrefixEvent_probability_le adversary limit hbudget (some encoding)
       simp only [Option.isSome_some, or_true] at hbound
       simp at hbound
-      simp only [Option.isSome_some, if_true]
+      simp only [Option.isSome_some, ite_true]
       have hlimit : (limit : ℝ≥0∞) = ((limit - 1 : Nat) : ℝ≥0∞) + 1 := by
         exact_mod_cast (Nat.sub_add_cancel hpositive).symm
       apply hbound.trans

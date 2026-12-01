@@ -96,9 +96,10 @@ theorem freshFirstLane_probability_le_mixed_add_encoding (adversary : Adversary)
   rw [freshFirstLane_probability_eq_source, Deciding.sourceProgram_eq_prefix_finish,
     freshMixedPrefixProbability_eq_prefix]
   unfold freshSourceEncodingProbability
-  rw [OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_bind_eq_tsum, ← ENNReal.tsum_add]
-  apply ENNReal.tsum_le_tsum
+  rw [OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_bind_eq_tsum, ← tsum_add]
+  apply tsum_le_tsum
   intro pair
+  beta_reduce
   simp only [bind_pure_comp, prEvent_map, Function.comp_def]
   rw [← mul_add]
   by_cases hpair : pair ∈ support (Deciding.sourcePrefixProgram adversary)

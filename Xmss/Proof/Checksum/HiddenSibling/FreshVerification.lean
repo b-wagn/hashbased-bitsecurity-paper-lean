@@ -46,9 +46,9 @@ theorem fresh_verification_probability_le (adversary : Generic.Adversary)
           ((decidingQueryBound - (encode digest (freshChain signed digest)).val : ℕ) : ℝ≥0∞) /
             ((2 ^ digestBits : ℕ) : ℝ≥0∞) := by
     by_cases hguess : guess digest
-    · rw [if_pos hguess]
+    · rw [ite_eq_left hguess]
       exact le_add_right (prEvent_le_one _)
-    · rw [if_neg hguess, zero_add]
+    · rw [ite_eq_right hguess, zero_add]
       have hprefix := fresh_encoding_prefix_support adversary keyResult.1.1 keyResult.1.2
         keyResult.2 before hbefore hfresh digest
       have hcacheLe : before.2 ≤ before.2.cacheQuery input digest :=

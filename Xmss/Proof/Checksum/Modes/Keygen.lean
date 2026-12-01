@@ -98,7 +98,7 @@ theorem gameCounted_keygen_eq
       (fun result => (result.1, K + result.2)) <$>
         SUFCMA.gameCountedDirect cost scheme adversary := by
   unfold SUFCMA.gameCounted SUFCMA.gameCountedDirect
-  simp only [Unforgeability.costIf, Bool.false_eq_true, if_true, if_false, hkeygen, charge_zero, impl_direct_eq,
+  simp only [Unforgeability.costIf, Bool.false_eq_true, ite_true, ite_false, hkeygen, charge_zero, impl_direct_eq,
     bind_map_left, map_bind, map_pure, add_zero]
   rfl
 

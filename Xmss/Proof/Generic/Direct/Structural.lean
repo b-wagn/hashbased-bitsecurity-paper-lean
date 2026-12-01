@@ -30,7 +30,7 @@ theorem tsum_probOutput_mul_le {β : Type} (computation : ProbComp β) (f : β �
     ∑' x, Pr{let y ← computation}[y = x] * f x ≤ bound :=
   calc
     _ ≤ ∑' x, Pr{let y ← computation}[y = x] * bound :=
-      ENNReal.tsum_le_tsum fun x => by gcongr; exact h x
+      tsum_le_tsum fun x => by gcongr; exact h x
     _ = (∑' x, Pr{let y ← computation}[y = x]) * bound := ENNReal.tsum_mul_right
     _ ≤ 1 * bound := by gcongr; exact (OracleComp.tsum_prEvent_le_one _)
     _ = bound := one_mul _
@@ -142,7 +142,7 @@ theorem expectedSimulatedQueryCount_mappedAdversary_le
               (next answer)) cache ≤ n
         rw [expectedSimulatedQueryCount_query_bind]
         rcases worldInput with uniformInput | hashInput
-        · rw [if_neg (hunif uniformInput), zero_add]
+        · rw [ite_eq_right (hunif uniformInput), zero_add]
           apply tsum_probOutput_mul_le
           intro result
           exact ih result.1 n (by simpa using hbound.2 result.1) result.2

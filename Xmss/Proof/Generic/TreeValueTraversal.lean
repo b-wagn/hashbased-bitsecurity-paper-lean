@@ -67,7 +67,7 @@ theorem treeValueIndicesBelow_succ (height : Nat)
     treeValueIndicesBelow (height + 1) =
       treeValueIndicesBelow height ++
         treeValueIndicesAtHeight ⟨height, hheight⟩ := by
-  rw [treeValueIndicesBelow, dif_pos hheight]
+  rw [treeValueIndicesBelow, dite_eq_left hheight]
 
 omit [Code] in
 theorem mem_treeValueIndicesAtHeight_iff

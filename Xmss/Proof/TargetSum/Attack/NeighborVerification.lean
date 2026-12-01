@@ -117,7 +117,7 @@ theorem advanceSignatureChain_run
     unfold CacheView.chainStep
     have hposition : (encoding transfer.2.1).val < chainLength - 1 :=
       (successorStep encoding ⟨transfer.2.1, transfer.2.2.1⟩).isLt
-    rw [dif_pos hposition]
+    rw [dite_eq_left hposition]
     exact (CacheView.digestAt_eq_of_cache_eq_some hcached).symm
   rw [houtput]
 

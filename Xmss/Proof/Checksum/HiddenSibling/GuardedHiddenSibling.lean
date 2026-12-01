@@ -23,9 +23,9 @@ theorem probEvent_subtrees_guarded_le_size (parameter : PublicParameter) (output
         HitsCache (splitCache parameter sample output) finalCache] ≤
       digestInverse * ((if guard then 1 else 0) + cacheSize finalCache) := by
   by_cases hguard : guard
-  · simpa only [hguard, and_true, if_true] using
+  · simpa only [hguard, and_true, ite_true] using
       probEvent_subtrees_ideal_le_size parameter output forgery finalCache
-  · simp only [hguard, and_false, false_or, if_false, zero_add]
+  · simp only [hguard, and_false, false_or, ite_false, zero_add]
     calc
       _ ≤ ∑' input, if finalCache input ≠ none then digestInverse else 0 := by
         refine (probEvent_exists_le_tsum _ _).trans (tsum_le_tsum fun input => ?_)

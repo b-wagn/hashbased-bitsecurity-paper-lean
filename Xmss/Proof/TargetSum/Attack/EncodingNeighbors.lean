@@ -158,7 +158,7 @@ theorem transferEncoding_valid (encoding : Encoding) (hvalid : Code.Valid encodi
     intro chain
     by_cases hlower : chain = transfer.1.1
     · subst chain
-      simp only [transferEncoding_lower, if_true, if_neg (Ne.symm transfer.2.2.2), Nat.add_zero]
+      simp only [transferEncoding_lower, ite_true, ite_eq_right (Ne.symm transfer.2.2.2), Nat.add_zero]
       have h := transfer.1.2
       omega
     · by_cases hupper : chain = transfer.2.1
@@ -167,7 +167,7 @@ theorem transferEncoding_valid (encoding : Encoding) (hvalid : Code.Valid encodi
       · rw [transferEncoding_other _ _ _ hlower hupper]
         simp [hlower, hupper]
   have hsum := congrArg (fun values : ChainIndex → ℕ => ∑ chain, values chain) (funext hpoint)
-  simp only [Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ, if_true] at hsum
+  simp only [Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ, ite_true] at hsum
   change (∑ chain, (transferEncoding encoding transfer chain).val) = targetSum
   change (∑ chain, (encoding chain).val) = targetSum at hvalid
   omega

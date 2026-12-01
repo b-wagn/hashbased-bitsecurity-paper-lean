@@ -64,14 +64,14 @@ theorem route_spec (setup : Setup) (state : St) (input : Bytes) (z : HashOutput 
   unfold route at hz
   cases hwarm : setup.warm input with
   | some answer =>
-    simp only [if_true, hwarm, support_pure, Set.mem_singleton_iff] at hz
+    simp only [ite_true, hwarm, support_pure, Set.mem_singleton_iff] at hz
     subst hz
     exact ⟨Extends.refl _, ⟨rfl, rfl, rfl⟩, realView_of_warm setup _ input answer hwarm,
       fun _ _ h => Or.inl h⟩
   | none =>
-    simp only [if_true, hwarm, true_and] at hz
+    simp only [ite_true, hwarm, true_and] at hz
     by_cases hprf : IsPrfInput setup input
-    · rw [if_pos hprf] at hz
+    · rw [ite_eq_left hprf] at hz
       unfold prfAt at hz
       cases hcached : state.prfs (prfFrame input) with
       | some answer =>
@@ -80,7 +80,7 @@ theorem route_spec (setup : Setup) (state : St) (input : Bytes) (z : HashOutput 
         refine ⟨Extends.refl _, ⟨rfl, rfl, rfl⟩, ?_, fun _ _ h => Or.inl h⟩
         rw [realView_of_not_warm setup _ input hwarm, merged]
         dsimp only
-        rw [if_pos hprf, hcached]
+        rw [ite_eq_left hprf, hcached]
       | none =>
         simp only [hcached, mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hz
         obtain ⟨value, -, rfl⟩ := hz
@@ -90,9 +90,9 @@ theorem route_spec (setup : Setup) (state : St) (input : Bytes) (z : HashOutput 
           · simpa [Function.update_of_ne hf] using h
         · rw [realView_of_not_warm setup _ input hwarm, merged]
           dsimp only
-          rw [if_pos hprf]
+          rw [ite_eq_left hprf]
           simp
-    · rw [if_neg hprf] at hz
+    · rw [ite_eq_right hprf] at hz
       unfold plain at hz
       cases hcached : state.cache input with
       | some answer =>
@@ -101,7 +101,7 @@ theorem route_spec (setup : Setup) (state : St) (input : Bytes) (z : HashOutput 
         refine ⟨Extends.refl _, ⟨rfl, rfl, rfl⟩, ?_, fun _ _ h => Or.inl h⟩
         rw [realView_of_not_warm setup _ input hwarm, merged]
         dsimp only
-        rw [if_neg hprf, hcached]
+        rw [ite_eq_right hprf, hcached]
       | none =>
         simp only [hcached, mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hz
         obtain ⟨value, -, rfl⟩ := hz
@@ -111,7 +111,7 @@ theorem route_spec (setup : Setup) (state : St) (input : Bytes) (z : HashOutput 
           · simpa [QueryCache.cacheQuery_of_ne _ _ hx] using h
         · rw [realView_of_not_warm setup _ input hwarm, merged]
           dsimp only
-          rw [if_neg hprf]
+          rw [ite_eq_right hprf]
           simp [QueryCache.cacheQuery_self]
         · by_cases hx : other = input
           · exact Or.inr ⟨hx, rfl, hprf⟩
@@ -225,7 +225,7 @@ theorem prfs_of_realView (setup : Setup) (hgood : setup.Good) (state : St) (fram
   classical
   rw [realView_of_not_warm setup state _ (warm_randomizerInput setup hgood framed), merged] at hview
   dsimp only at hview
-  rw [if_pos (isPrfInput_randomizerInput setup framed), prfFrame_randomizerInput] at hview
+  rw [ite_eq_left (isPrfInput_randomizerInput setup framed), prfFrame_randomizerInput] at hview
   exact hview
 
 set_option maxHeartbeats 1000000 in

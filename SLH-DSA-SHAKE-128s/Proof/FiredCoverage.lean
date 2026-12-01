@@ -117,7 +117,7 @@ theorem card_helped_le (revealed : Disclosures) (loads : Instance → Nat)
   rw [Fintype.card_pi]
   calc ∏ tree : Tree, Fintype.card (LeafPairs (revealed index tree))
       ≤ ∏ _tree : Tree, 2 ^ 12 * (loads index + 1) :=
-        Finset.prod_le_prod' fun tree _ =>
+        Finset.prod_le_prod fun tree _ =>
           le_trans (card_leafPairs_le _) (Nat.mul_le_mul_left _ (Nat.succ_le_succ (hload index tree)))
     _ = (2 ^ 12) ^ 14 * (loads index + 1) ^ 14 := by
         have htree : Fintype.card ForsCoverage.Tree = 14 := by
@@ -273,7 +273,7 @@ theorem probEvent_reach_eq (leftLength rightLength index : Nat) :
       reachMass run len leftLength rightLength index (fun _ _ => 1) := by
   classical
   have h := probEvent_reach_and_eq run len leftLength rightLength index (fun _ _ => True)
-  simp only [and_true, if_true] at h
+  simp only [and_true, ite_true] at h
   exact h
 
 /-- **The blocked run's events, as a double expectation over the two blocks.** -/
@@ -558,7 +558,7 @@ theorem tsum_tsum_swap (f : HashOutput → HashOutput → ℝ≥0∞) :
     ∑' second, Pr{let x ← ($ᵗ HashOutput : ProbComp HashOutput)}[x = second] *
       ∑' first, Pr{let x ← ($ᵗ HashOutput : ProbComp HashOutput)}[x = first] * f first second := by
   simp_rw [← ENNReal.tsum_mul_left]
-  rw [ENNReal.tsum_comm]
+  rw [tsum_comm]
   exact tsum_congr fun second => tsum_congr fun first => by ring
 
 section Charges

@@ -38,7 +38,7 @@ theorem encode_first_checksum_lt (message : Digest) :
     (Checksum.encode message ⟨32, by rw [chains_eq]; omega⟩).val < w - 1 := by
   have hle := Checksum.checksum_le (Checksum.messageDigit message)
   unfold Checksum.encode
-  rw [dif_neg (by rw [messageDigits_eq]; exact lt_irrefl 32)]
+  rw [dite_eq_right (by rw [messageDigits_eq]; exact lt_irrefl 32)]
   show Checksum.checksum (Checksum.messageDigit message) /
       w ^ (checksumDigits - 1 - (32 - messageDigits)) % w < w - 1
   simp only [messageDigits_eq, checksumDigits, w, winternitzBits]
@@ -231,7 +231,7 @@ theorem card_unqueried_claims_le (cache : QueryCache HashSpec) (pk : PublicKey)
     simpa using queriesUnder_verify_forsClaim cache pk request wire message parsed hframe hparsed
       tree
   rw [hfors, Nat.zero_add]
-  refine (List.sum_le_card_nsmul _ 33 ?_).trans (by simp [layers])
+  refine (List.sum_le_length_nsmul _ 33 ?_).trans (by simp [layers])
   intro count hcount
   obtain ⟨layer, -, rfl⟩ := List.mem_map.mp hcount
   simp only [Function.comp_apply, List.countP_map]

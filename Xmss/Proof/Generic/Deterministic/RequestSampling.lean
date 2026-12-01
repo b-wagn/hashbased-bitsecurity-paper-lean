@@ -188,7 +188,7 @@ theorem evalDist_tableRequests {α : Type} [MeasurableSpace (α × State)] {used
 theorem freshRequests_sourceGame_memo (publicKey : PublicKey) (adversary : Adversary) :
     FreshRequests ∅ (sourceGame publicKey (memoAdversary adversary)) := by
   have h : FreshRequests ∅ (memoize (adversary.main publicKey) ∅) := by
-    simpa only [QueryCache.empty_apply, ne_eq, not_true_eq_false, Set.setOf_false] using
+    simpa only [QueryCache.empty_apply, ne_eq, not_true_eq_false, Set.ofPred_false] using
       freshRequests_memoize (adversary.main publicKey) ∅
   unfold sourceGame memoAdversary
   apply h.withRequestLog.bind

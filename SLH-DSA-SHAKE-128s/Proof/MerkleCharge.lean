@@ -48,12 +48,12 @@ theorem canonicalPair_fst (nodes : Nat → Nat → Digest) (index height : Nat) 
   have hhalf : index / 2 ^ (height + 1) = (index / 2 ^ height) / 2 :=
     Correctness.div_pow_succ index height
   by_cases heven : index / 2 ^ height % 2 = 0
-  · simp only [BinaryPath.canonicalPair, BinaryPath.ordered, if_pos heven]
+  · simp only [BinaryPath.canonicalPair, BinaryPath.ordered, ite_eq_left heven]
     congr 1
     omega
   · have hxor : Nat.xor (index / 2 ^ height) 1 = index / 2 ^ height - 1 :=
       Nat.xor_one_of_odd (Nat.odd_iff.mpr (by omega))
-    simp only [BinaryPath.canonicalPair, BinaryPath.ordered, if_neg heven, hxor]
+    simp only [BinaryPath.canonicalPair, BinaryPath.ordered, ite_eq_right heven, hxor]
     congr 1
     omega
 
@@ -65,10 +65,10 @@ theorem canonicalPair_snd (nodes : Nat → Nat → Digest) (index height : Nat) 
   by_cases heven : index / 2 ^ height % 2 = 0
   · have hxor : Nat.xor (index / 2 ^ height) 1 = index / 2 ^ height + 1 :=
       Nat.xor_one_of_even (Nat.even_iff.mpr heven)
-    simp only [BinaryPath.canonicalPair, BinaryPath.ordered, if_pos heven, hxor]
+    simp only [BinaryPath.canonicalPair, BinaryPath.ordered, ite_eq_left heven, hxor]
     congr 1
     omega
-  · simp only [BinaryPath.canonicalPair, BinaryPath.ordered, if_neg heven]
+  · simp only [BinaryPath.canonicalPair, BinaryPath.ordered, ite_eq_right heven]
     congr 1
     omega
 

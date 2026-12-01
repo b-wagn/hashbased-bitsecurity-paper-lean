@@ -79,11 +79,11 @@ theorem decidingSecondLane_afterKeygen_le_expected_accepted (adversary : Adversa
           (if collision result then 1 else 0) + (if accepted result then rate else 0) := by
     intro result hresult
     by_cases haccepted : accepted result
-    · rw [if_pos haccepted]
+    · rw [ite_eq_left haccepted]
       by_cases hcollision : collision result
-      · rw [if_pos hcollision]
+      · rw [ite_eq_left hcollision]
         exact le_add_right (prEvent_le_one _)
-      · rw [if_neg hcollision, zero_add]
+      · rw [ite_eq_right hcollision, zero_add]
         calc
           _ ≤ expectedSimulatedQueryCount romImpl
                 (RandomOracle.IsRelevantHashQuery fun input =>
@@ -116,15 +116,16 @@ theorem decidingSecondLane_afterKeygen_le_expected_accepted (adversary : Adversa
   calc
     _ ≤ ∑' result, Pr{let x ← adversaryRun}[x = result] *
         ((if collision result then 1 else 0) + (if accepted result then rate else 0)) := by
-      apply ENNReal.tsum_le_tsum
+      apply tsum_le_tsum
       intro result
+      beta_reduce
       by_cases hresult : result ∈ support adversaryRun
       · exact mul_le_mul' le_rfl (hpointwise result hresult)
       · change Pr{let x ← adversaryRun}[x = result] * _ ≤ _
         rw [(prEvent_eq_zero_of_not_mem_support _) hresult, zero_mul, zero_mul]
     _ = Pr{let x ← adversaryRun}[collision x] + Pr{let x ← adversaryRun}[accepted x] * rate := by
       simp_rw [mul_add]
-      rw [ENNReal.tsum_add, OracleComp.prEvent_eq_tsum_ite, OracleComp.prEvent_eq_tsum_ite,
+      rw [tsum_add, OracleComp.prEvent_eq_tsum_ite, OracleComp.prEvent_eq_tsum_ite,
         ← ENNReal.tsum_mul_right]
       congr 1 <;> apply tsum_congr <;> intro result <;> split_ifs <;> simp
     _ ≤ _ := add_le_add

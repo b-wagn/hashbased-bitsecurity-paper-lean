@@ -38,7 +38,7 @@ theorem expectedStateCounter_eq_initial_add_queries
       simp only [simulateQ_bind, simulateQ_spec_query, StateT.run_bind, OracleComp.tsum_prEvent_bind_mul,
         expectedSimulatedQueryCount_query_bind]
       simp_rw [ih, mul_add]
-      rw [ENNReal.tsum_add, hhead, add_assoc]
+      rw [tsum_add, hhead, add_assoc]
 
 /-- info: 'Xmss.TargetSum.expectedStateCounter_eq_initial_add_queries' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in

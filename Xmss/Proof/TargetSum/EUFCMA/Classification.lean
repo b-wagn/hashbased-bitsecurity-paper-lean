@@ -40,10 +40,10 @@ theorem exactStatement_of_basis
     (ha127 : ¬(EUFCMA.notion Unforgeability.CountingMode.everything).HasClassicalSecurityBits Generic.xmss (127 + 1)) : (∀ mode : Unforgeability.CountingMode, (EUFCMA.notion mode).HasExactClassicalSecurityBits Generic.xmss (if mode.keygen || mode.signer || mode.verifier || mode.requests then 127 else 126)) := by
   intro mode
   by_cases h : (mode.keygen || mode.signer || mode.verifier || mode.requests) = true
-  · rw [if_pos h]
+  · rw [ite_eq_left h]
     exact ⟨secure_127_of_minimal_modes hk hs hv hr mode h,
       not_hasClassicalSecurityBits_of_le (Modes.le_everything mode) Generic.xmss 128 ha127⟩
-  · rw [if_neg h]
+  · rw [ite_eq_right h]
     have hnone : mode.keygen = false ∧ mode.signer = false ∧ mode.verifier = false ∧ mode.requests = false := by
       simpa only [Bool.or_eq_true, not_or, Bool.not_eq_true, and_assoc] using h
     have hmode : mode = CountingMode.direct := by

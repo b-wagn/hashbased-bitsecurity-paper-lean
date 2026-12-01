@@ -46,7 +46,7 @@ theorem expect_run_le {ι : Type} {spec : OracleSpec ι} {S : Type}
     calc ∑' step, Pr{let x ← (impl queried).run state}[x = step] *
           ∑' z, Pr{let x ← (simulateQ impl (next step.1)).run step.2}[x = z] * value z.2
         ≤ ∑' step, Pr{let x ← (impl queried).run state}[x = step] * value step.2 :=
-          ENNReal.tsum_le_tsum fun step => mul_le_mul' le_rfl (ih step.1 step.2)
+          tsum_le_tsum fun step => mul_le_mul' le_rfl (ih step.1 step.2)
       _ ≤ value state := hstep queried state
 
 /-- **And a run followed by a continuation that does not raise it either.** -/
@@ -62,7 +62,7 @@ theorem expect_run_bind_le {ι : Type} {spec : OracleSpec ι} {S γ : Type}
   calc ∑' z, Pr{let x ← (simulateQ impl computation).run state}[x = z] *
         ∑' w, Pr{let x ← cont z}[x = w] * final w
       ≤ ∑' z, Pr{let x ← (simulateQ impl computation).run state}[x = z] * value z.2 :=
-        ENNReal.tsum_le_tsum fun z => mul_le_mul' le_rfl (hcont z)
+        tsum_le_tsum fun z => mul_le_mul' le_rfl (hcont z)
     _ ≤ value state := expect_run_le impl value hstep computation state
 
 /-! ## The watched value -/
@@ -224,31 +224,31 @@ theorem watchValue_step_le (leftKeep rightKeep : Bytes → σ → Prop) (target 
         | nil =>
           rw [splitTapeRecorder_run_left_nil leftKeep rightKeep input noticed rightTape leftRecord
             rightRecord hfresh hleft, FiredCoverage.tsum_probOutput_bind]
-          refine le_trans (ENNReal.tsum_le_tsum fun answer => mul_le_mul' le_rfl
+          refine le_trans (tsum_le_tsum fun answer => mul_le_mul' le_rfl
             (le_of_eq (FiredCoverage.tsum_probOutput_pure _ _))) ?_
           simp only [watchValue, hupdate, hrecorded, not_true_eq_false, false_and, and_false,
-            if_false, mul_zero, tsum_zero]
+            ite_false, mul_zero, tsum_zero]
           exact zero_le
         | cons head rest =>
           rw [splitTapeRecorder_run_left_cons leftKeep rightKeep input noticed head rest
             rightTape leftRecord rightRecord hfresh hleft, FiredCoverage.tsum_probOutput_pure]
           simp only [watchValue, hupdate, hrecorded, not_true_eq_false, false_and, and_false,
-            if_false]
+            ite_false]
           exact zero_le
       · by_cases hright : rightKeep input noticed
         · cases rightTape with
           | nil =>
             rw [splitTapeRecorder_run_right_nil leftKeep rightKeep input noticed leftTape
               leftRecord rightRecord hfresh hleft hright, FiredCoverage.tsum_probOutput_bind]
-            refine le_trans (ENNReal.tsum_le_tsum fun answer => mul_le_mul' le_rfl
+            refine le_trans (tsum_le_tsum fun answer => mul_le_mul' le_rfl
               (le_of_eq (FiredCoverage.tsum_probOutput_pure _ _))) ?_
             simp only [watchValue, hupdate, hrecorded, not_true_eq_false, and_false,
-              if_false, mul_zero, tsum_zero]
+              ite_false, mul_zero, tsum_zero]
             exact zero_le
           | cons head rest =>
             rw [splitTapeRecorder_run_right_cons leftKeep rightKeep input noticed leftTape head
               rest leftRecord rightRecord hfresh hleft hright, FiredCoverage.tsum_probOutput_pure]
-            simp only [watchValue, hupdate, hrecorded, not_true_eq_false, and_false, if_false]
+            simp only [watchValue, hupdate, hrecorded, not_true_eq_false, and_false, ite_false]
             exact zero_le
         · rw [splitTapeRecorder_run_other leftKeep rightKeep input noticed _ _
             (fun h => hleft h.2) (fun h => hright h.2), plainStep, hfresh,
@@ -257,7 +257,7 @@ theorem watchValue_step_le (leftKeep rightKeep : Bytes → σ → Prop) (target 
           rw [FiredCoverage.tsum_probOutput_bind]
           refine le_trans (le_of_eq (tsum_congr fun answer =>
             congrArg _ (FiredCoverage.tsum_probOutput_pure _ _))) ?_
-          refine le_trans (ENNReal.tsum_le_tsum fun answer => mul_le_mul' le_rfl
+          refine le_trans (tsum_le_tsum fun answer => mul_le_mul' le_rfl
             (show watchValue input hits (CacheView.update noticed input answer,
                 (leftTape, rightTape), (leftRecord, rightRecord)) ≤
               (if hits answer then 1 else 0) from ?_)) ?_
@@ -265,9 +265,9 @@ theorem watchValue_step_le (leftKeep rightKeep : Bytes → σ → Prop) (target 
             rw [hupdate]
             dsimp only
             by_cases hh : hits answer
-            · rw [if_pos hh]
+            · rw [ite_eq_left hh]
               split_ifs <;> simp
-            · rw [if_neg hh, if_neg (fun h => hh h.1)]
+            · rw [ite_eq_right hh, ite_eq_right (fun h => hh h.1)]
           · exact le_of_eq (FiredCoverage.tsum_ite_eq_probEvent _ _)
 
 /-! ## The watched value across the fused phase

@@ -80,7 +80,7 @@ theorem merkle_eq_wots_bind_fold (index : Fin (2 ^ subtreeHeight)) (signature : 
   refine congrArg (fun body => (List.finRange subtreeHeight).foldlM
     (m := OracleComp HashSpec) body leaf) (funext fun value => funext fun j => ?_)
   simp only [PathEntry.pathInput, Hashing.tweakable, BinaryPath.pairBytes, BinaryPath.ordered,
-    Extraction.Merkle.siblings, dif_pos j.isLt, Fin.eta]
+    Extraction.Merkle.siblings, dite_eq_left j.isLt, Fin.eta]
   split <;> rfl
 
 /-- The replay implementation agrees with the replay instance, by definition. -/

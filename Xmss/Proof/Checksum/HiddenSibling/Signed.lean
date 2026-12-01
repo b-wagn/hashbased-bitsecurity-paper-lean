@@ -54,7 +54,7 @@ theorem romImpl_cacheSize_le (input : OracleWorld.Domain) (cache : QueryCache Ha
       rfl
     rw [hcache]
     exact le_self_add
-  · simp only [IsWorldHashQuery, if_true]
+  · simp only [IsWorldHashQuery, ite_true]
     change result ∈ support ((randomOracle (spec := HashSpec) hashInput).run cache) at hresult
     cases hnone : cache hashInput with
     | some output =>
@@ -135,12 +135,12 @@ theorem probEvent_exists_le_tsum {α β : Type} (computation : ProbComp α)
     Pr{let a ← computation}[∃ b, event b a] ≤ ∑' b, Pr{let x ← computation}[(event b) x] := by
   classical
   rw [OracleComp.prEvent_eq_tsum_ite,
-    tsum_congr fun b => OracleComp.prEvent_eq_tsum_ite computation (event b), ENNReal.tsum_comm]
+    tsum_congr fun b => OracleComp.prEvent_eq_tsum_ite computation (event b), tsum_comm]
   refine tsum_le_tsum fun a => ?_
   split_ifs with hexists
   · obtain ⟨b, hb⟩ := hexists
     exact (by simp [hb] : Pr{let x ← computation}[x = a] ≤ if event b a then Pr{let x ← computation}[x = a] else 0)
-      |>.trans (ENNReal.le_tsum (f := fun b => if event b a then Pr{let x ← computation}[x = a] else 0) b)
+      |>.trans (le_tsum (f := fun b => if event b a then Pr{let x ← computation}[x = a] else 0) b)
   · exact zero_le
 
 /-- An average over the public key of key generation. -/

@@ -70,10 +70,10 @@ theorem terminalPrunedFirstLanePrefix_trace_budget {α : Type}
   | query_bind input next ih =>
       rw [terminalPrunedFirstLanePrefix_query_bind] at hresult
       by_cases hcut : TerminalPrefixCut limit key input state counters
-      · simp only [if_pos hcut, simulateQ_pure, WriterT.run_pure, support_pure, Set.mem_singleton_iff] at hresult
+      · simp only [ite_eq_left hcut, simulateQ_pure, WriterT.run_pure, support_pure, Set.mem_singleton_iff] at hresult
         subst result
         exact ⟨hbudget, by simp [FirstLaneOracleSimulation.ActionTrace.encodingActions], by simp [FirstLaneOracleSimulation.hazardCount]⟩
-      · rw [if_neg hcut, simulateQ_bind, WriterT.run_bind', mem_support_bind_iff] at hresult
+      · rw [ite_eq_right hcut, simulateQ_bind, WriterT.run_bind', mem_support_bind_iff] at hresult
         obtain ⟨head, hhead, htail⟩ := hresult
         rw [support_map] at htail
         obtain ⟨tail, htail, rfl⟩ := htail
@@ -122,10 +122,10 @@ theorem terminalPrunedFirstLanePrefix_success_support {α : Type}
   | query_bind input next ih =>
       rw [terminalPrunedFirstLanePrefix_query_bind] at hresult
       by_cases hcut : TerminalPrefixCut limit key input state counters
-      · simp only [if_pos hcut, simulateQ_pure, WriterT.run_pure, support_pure, Set.mem_singleton_iff] at hresult
+      · simp only [ite_eq_left hcut, simulateQ_pure, WriterT.run_pure, support_pure, Set.mem_singleton_iff] at hresult
         subst result
         cases hvalue
-      · rw [if_neg hcut, simulateQ_bind, WriterT.run_bind', mem_support_bind_iff] at hresult
+      · rw [ite_eq_right hcut, simulateQ_bind, WriterT.run_bind', mem_support_bind_iff] at hresult
         obtain ⟨head, hhead, htail⟩ := hresult
         rw [support_map] at htail
         obtain ⟨tail, htail, rfl⟩ := htail

@@ -78,7 +78,7 @@ theorem left_appendedOf_of_not_left {σ : Type} [CacheView σ]
     (answer : HashOutput) (hleft : ¬ leftKeep input state.1) :
     (appendedOf leftKeep rightKeep input state answer).1 = state.2.1 := by
   classical
-  rw [appendedOf, if_neg (fun hboth => hleft hboth.2)]
+  rw [appendedOf, ite_eq_right (fun hboth => hleft hboth.2)]
   split_ifs <;> rfl
 
 open scoped Classical in
@@ -108,7 +108,7 @@ theorem leftFixed_step (rightKeep : Walk → Bytes → HandlerCarrier.State → 
           state.1 := by
       show servingNotice (keyAt walk) state.1 input = state.1
       rw [servingNotice,
-        if_neg (HandlerCarrier.not_filesLeft_of_clear (keyAt walk) state.1 hclear input)]
+        ite_eq_right (HandlerCarrier.not_filesLeft_of_clear (keyAt walk) state.1 hclear input)]
     set view : StateOf HandlerCarrier.State :=
       (@CacheView.onQuery HandlerCarrier.State (servingView (keyAt walk))
         (state.1, state.2.1).1 input, (state.1, state.2.1).2) with hview

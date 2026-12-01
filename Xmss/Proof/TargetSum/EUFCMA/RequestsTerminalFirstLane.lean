@@ -52,7 +52,7 @@ theorem activity_coupling_afterKeygen (adversary : Adversary) (q : ℕ)
     constructor
     · intro hevent
       refine ⟨hactivity hevent.2, ?_⟩
-      rw [appendFreshPrefixProbe, if_pos (hacceptance.mp hevent.2),
+      rw [appendFreshPrefixProbe, ite_eq_left (hacceptance.mp hevent.2),
         FirstLaneOracleSimulation.enforceHazardTrace_eq_self_of_count_le _ q hcount]
       have hsupport := hresult.2.2
       rw [hpk] at hsupport

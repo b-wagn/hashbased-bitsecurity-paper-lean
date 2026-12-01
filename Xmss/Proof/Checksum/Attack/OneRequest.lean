@@ -126,7 +126,7 @@ theorem oneRequest_counted_support_bound
   unfold SUFCMA.gameCounted at hresult
   cases signer
   · -- The signer's hash calls are not charged.
-    simp only [costIf, Bool.false_eq_true, if_false, Modes.charge_zero] at hresult
+    simp only [costIf, Bool.false_eq_true, ite_false, Modes.charge_zero] at hresult
     have hmain := fun (secretKey : Generic.Seeded.SecretKey) =>
       oneRequestMain_counted_zero Generic.xmss secretKey (if requests then 1 else 0) finish Generic.Attack.mutationChoice
     simp only [show (oneRequestSufCmaAdversary finish).main =
@@ -137,7 +137,7 @@ theorem oneRequest_counted_support_bound
     have htoAdd : Multiplicative.toAdd (Multiplicative.ofAdd (if requests then 1 else 0)) =
         (if requests then 1 else 0) := rfl
     cases requests <;> simp
-  · simp only [costIf, Bool.false_eq_true, if_false, if_true, Modes.charge_zero] at hresult
+  · simp only [costIf, Bool.false_eq_true, ite_false, ite_true, Modes.charge_zero] at hresult
     have hmain := fun (secretKey : Generic.Seeded.SecretKey) =>
       oneRequestMain_counted Generic.xmss secretKey (if requests then 1 else 0) finish Generic.Attack.mutationChoice
     simp only [show (oneRequestSufCmaAdversary finish).main =
@@ -150,7 +150,7 @@ theorem oneRequest_counted_support_bound
     simp only [signingAttemptLimit] at hsignBound
     have htoAdd : Multiplicative.toAdd (Multiplicative.ofAdd ((if requests then 1 else 0) + signed.2)) =
         (if requests then 1 else 0) + signed.2 := rfl
-    simp only [htoAdd, zero_add, add_zero, if_true]
+    simp only [htoAdd, zero_add, add_zero, ite_true]
     omega
 
 end Xmss.Checksum.Attack

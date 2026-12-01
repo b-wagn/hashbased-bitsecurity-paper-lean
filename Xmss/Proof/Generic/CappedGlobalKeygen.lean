@@ -1732,11 +1732,11 @@ theorem programmedAllChainTrajectories_treeValuesFresh
   intro index _hindex input hinput
   by_cases hzero : index.1.val = 0
   · unfold TreeValueIndex.domain at hinput
-    rw [dif_pos hzero] at hinput
+    rw [dite_eq_left hzero] at hinput
     exact Wots.allChainTrajectoriesFromCache_avoids_leaf parameter secret
       index.node input hinput allChains ∅ result (by simp) hactual
   · unfold TreeValueIndex.domain at hinput
-    rw [dif_neg hzero] at hinput
+    rw [dite_eq_right hzero] at hinput
     exact Wots.allChainTrajectoriesFromCache_avoids_merkle parameter secret
       ⟨index.1.val - 1, by omega⟩ index.node input hinput allChains ∅
         result (by simp) hactual

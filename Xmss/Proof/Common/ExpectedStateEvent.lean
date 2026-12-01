@@ -33,14 +33,15 @@ theorem expectedResource_le_initial_add_rate_mul_expectedQueryCount
         _ ≤ ∑' result, Pr{let x ← (implementation input).run initialState}[x = result] *
             (resource result.2 + rate *
               expectedSimulatedQueryCount implementation predicate (next result.1) result.2) := by
-          apply ENNReal.tsum_le_tsum
+          apply tsum_le_tsum
           intro result
+          beta_reduce
           exact mul_le_mul' le_rfl (ih result.1 result.2)
         _ = (∑' result, Pr{let x ← (implementation input).run initialState}[x = result] * resource result.2) +
             rate * ∑' result, Pr{let x ← (implementation input).run initialState}[x = result] *
               expectedSimulatedQueryCount implementation predicate (next result.1) result.2 := by
           simp_rw [mul_add, mul_left_comm _ rate]
-          rw [ENNReal.tsum_add, ENNReal.tsum_mul_left]
+          rw [tsum_add, ENNReal.tsum_mul_left]
         _ ≤ (resource initialState + if predicate input then rate else 0) +
             rate * ∑' result, Pr{let x ← (implementation input).run initialState}[x = result] *
               expectedSimulatedQueryCount implementation predicate (next result.1) result.2 :=
@@ -63,23 +64,24 @@ theorem probEvent_state_le_initial_add_expectedQueryCount
   | pure value => simp [simulateQ_pure, prEvent_pure]
   | query_bind input next ih =>
       by_cases hinitial : event initialState
-      · simp only [if_pos hinitial]
+      · simp only [ite_eq_left hinitial]
         exact le_add_right (prEvent_le_one _)
-      · simp only [if_neg hinitial, zero_add]
+      · simp only [ite_eq_right hinitial, zero_add]
         rw [simulateQ_bind, StateT.run_bind, simulateQ_spec_query,
           OracleComp.prEvent_bind_eq_tsum, expectedSimulatedQueryCount_query_bind]
         calc
           _ ≤ ∑' result, Pr{let x ← (implementation input).run initialState}[x = result] *
               ((if event result.2 then 1 else 0) + rate *
                 expectedSimulatedQueryCount implementation predicate (next result.1) result.2) := by
-            apply ENNReal.tsum_le_tsum
+            apply tsum_le_tsum
             intro result
+            beta_reduce
             exact mul_le_mul' le_rfl (ih result.1 result.2)
           _ = Pr{let result ← (implementation input).run initialState}[event result.2] +
               rate * ∑' result, Pr{let x ← (implementation input).run initialState}[x = result] *
                 expectedSimulatedQueryCount implementation predicate (next result.1) result.2 := by
             simp_rw [mul_add, mul_left_comm _ rate]
-            rw [ENNReal.tsum_add, ENNReal.tsum_mul_left, OracleComp.prEvent_eq_tsum_ite]
+            rw [tsum_add, ENNReal.tsum_mul_left, OracleComp.prEvent_eq_tsum_ite]
             congr 1
             apply tsum_congr
             intro result

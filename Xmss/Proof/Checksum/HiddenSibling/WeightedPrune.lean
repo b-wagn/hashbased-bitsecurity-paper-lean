@@ -109,7 +109,7 @@ theorem pruneWeighted_isQueryBoundP_sign {α : Type} (signCost budget : ℕ)
         · rw [isQueryBoundP_query_bind_iff]
           exact ⟨Or.inl (by simp [IsSignQuery]), fun answer => by
             simpa [IsSignQuery] using ih answer (budget - 1) (by omega)⟩
-      · rw [pruneWeighted_sign_bind, if_pos hbudget]
+      · rw [pruneWeighted_sign_bind, ite_eq_left hbudget]
         exact ih none budget hbudget
 
 /-! ## Pruning is invisible within the budget -/
@@ -176,7 +176,7 @@ theorem simulateQ_pruneWeighted_eq_logged {α : Type}
           have := hcont step₀ hstep₀ result₀ hresult₀
           simp at this
           omega
-        rw [pruneWeighted_hash_bind, if_neg hpos, Direct.run_logged_query_bind,
+        rw [pruneWeighted_hash_bind, ite_eq_right hpos, Direct.run_logged_query_bind,
           Direct.run_logged_query_bind]
         refine bind_congr_of_forall_mem_support _ fun step hstep => ?_
         have hlog := himpl.1 (.inr hashInput) cache step hstep
@@ -192,7 +192,7 @@ theorem simulateQ_pruneWeighted_eq_logged {α : Type}
           rw [hlog₀] at this
           simp at this
           nlinarith
-        rw [pruneWeighted_sign_bind, if_neg henough, Direct.run_logged_query_bind,
+        rw [pruneWeighted_sign_bind, ite_eq_right henough, Direct.run_logged_query_bind,
           Direct.run_logged_query_bind]
         refine bind_congr_of_forall_mem_support _ fun step hstep => ?_
         have hlog := himpl.2 request cache step hstep

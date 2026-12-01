@@ -28,12 +28,13 @@ theorem signer_expectedClassBudget (adversary : AdversaryBridge.StatementAdversa
       2 * expectedSourceSignerHashes (Seeded.memoAdversary (AdversaryBridge.embed adversary)) ≤ q := by
   unfold Direct.expectedDirectEncodingQueries Direct.expectedDirectStructuralQueries expectedDirectSeedQueries
     expectedSourceSignerHashes
-  rw [← ENNReal.tsum_mul_left, ← ENNReal.tsum_add, ← ENNReal.tsum_add, ← ENNReal.tsum_add]
+  rw [← ENNReal.tsum_mul_left, ← tsum_add, ← tsum_add, ← tsum_add]
   calc
     _ ≤ ∑' keyResult, Pr{let x ← (simulateQ romImpl precomputedScheme.keygen).run ∅}[x = keyResult] *
         (q : ℝ≥0∞) := by
-      apply ENNReal.tsum_le_tsum
+      apply tsum_le_tsum
       intro keyResult
+      beta_reduce
       rw [mul_left_comm 2, ← mul_add, ← mul_add, ← mul_add]
       by_cases hkey : keyResult ∈ support ((simulateQ romImpl precomputedScheme.keygen).run ∅)
       · apply mul_le_mul' le_rfl

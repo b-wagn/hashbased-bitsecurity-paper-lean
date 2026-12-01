@@ -45,10 +45,10 @@ theorem sourcePrefixFinish_fresh_encoding_probability_le_request (adversary : Ad
       if 0 < prefixResult.2.2.toSigningLog.length
         then ((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹ else 0 := by
   by_cases hactive : 0 < prefixResult.2.2.toSigningLog.length
-  · rw [if_pos hactive]
+  · rw [ite_eq_left hactive]
     apply (sourcePrefixFinish_fresh_encoding_probability_le adversary key hkey prefixResult hprefix hfresh).trans
     split_ifs <;> simp
-  · rw [if_neg hactive]
+  · rw [ite_eq_right hactive]
     apply le_of_eq
     refine prEvent_eq_zero_of_forall_mem_support _ _ fun result hresult hevent => ?_
     exact hactive (sourcePrefixFinish_encoding_requires_request adversary key prefixResult hprefix result hresult hevent)
@@ -62,8 +62,9 @@ theorem freshSourceEncodingProbability_le_requests (adversary : Adversary) :
   calc
     _ ≤ ∑' pair, Pr{let x ← Deciding.sourcePrefixProgram adversary}[x = pair] *
         (if 0 < pair.2.2.2.toSigningLog.length then rate else 0) := by
-      apply ENNReal.tsum_le_tsum
+      apply tsum_le_tsum
       intro pair
+      beta_reduce
       by_cases hpair : pair ∈ support (Deciding.sourcePrefixProgram adversary)
       · apply mul_le_mul' le_rfl
         simp only [bind_pure_comp, prEvent_map, Function.comp_def]

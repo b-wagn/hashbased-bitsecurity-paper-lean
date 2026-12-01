@@ -59,8 +59,9 @@ theorem sourcePrefixProgram_freshAccepted_probability_le_expected (adversary : A
           (· = keyResult)]
   unfold Deciding.sourcePrefixProgram
   rw [OracleComp.prEvent_bind_eq_tsum, ← hmean, ← ENNReal.tsum_mul_left]
-  apply ENNReal.tsum_le_tsum
+  apply tsum_le_tsum
   intro key
+  beta_reduce
   by_cases hkey : key ∈ support CappedExecution.trajectoryProgrammedGlobalChainKeygen
   · simp only [bind_pure_comp, prEvent_map, Function.comp_def]
     simpa only [credit, Keygen.materializeCachedKeyResult_publicKey,

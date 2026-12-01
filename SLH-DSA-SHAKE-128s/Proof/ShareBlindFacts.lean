@@ -312,7 +312,7 @@ theorem blindStep_congr (publicSeed : Digest) (index : Node) (cells other : Cell
         route false (setupOf publicSeed other aux) st input := by
     intro st input hst
     unfold route
-    rw [if_neg Bool.false_ne_true, if_neg Bool.false_ne_true, hst,
+    rw [ite_eq_right Bool.false_ne_true, ite_eq_right Bool.false_ne_true, hst,
       openAt_congr publicSeed index cells other aux hagree state.served hindex]
     rfl
   rcases queried with ((world | request) | ⟨request, drawn⟩) | forgery
@@ -347,9 +347,9 @@ theorem blindStep_congr (publicSeed : Digest) (index : Node) (cells other : Cell
           · exact hagree node fun heq => hindex (heq ▸ hnode)
           · simp only [disclosed, Finset.mem_filter, Finset.mem_univ, true_and]
             exact ⟨digest, hserved, rfl, tree, Fin.ext rfl⟩
-        simp only [blindStep, StateT.run, if_pos hserved, hsig]
+        simp only [blindStep, StateT.run, ite_eq_left hserved, hsig]
         exact EvalDistEq.rfl
-      · simp only [blindStep, StateT.run, if_neg hserved]
+      · simp only [blindStep, StateT.run, ite_eq_right hserved]
         exact EvalDistEq.rfl
   · have hclaims : claimsOf (setupOf publicSeed cells aux) state forgery =
         claimsOf (setupOf publicSeed other aux) state forgery := by

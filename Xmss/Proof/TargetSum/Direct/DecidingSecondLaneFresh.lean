@@ -79,8 +79,9 @@ theorem decidingSecondLane_probability_le_expectedEncoding_add_fresh (adversary 
     _ ≤ ∑' keyResult, Pr{let x ← (simulateQ romImpl precomputedScheme.keygen).run ∅}[x = keyResult] *
         (structural keyResult / ((2 ^ digestBits : Nat) : ℝ≥0∞) +
           (encoding keyResult + fresh keyResult) * rate) := by
-      apply ENNReal.tsum_le_tsum
+      apply tsum_le_tsum
       intro keyResult
+      beta_reduce
       by_cases hkey : keyResult ∈ support ((simulateQ romImpl precomputedScheme.keygen).run ∅)
       · apply mul_le_mul' le_rfl
         have h := decidingSecondLane_afterKeygen_le_expectedEncoding_add_fresh adversary keyResult hkey
@@ -88,7 +89,7 @@ theorem decidingSecondLane_probability_le_expectedEncoding_add_fresh (adversary 
         exact h
       · rw [(prEvent_eq_zero_of_not_mem_support _) hkey, zero_mul, zero_mul]
     _ = _ := by
-      simp only [mul_add, add_mul, div_eq_mul_inv, ← mul_assoc, ENNReal.tsum_add,
+      simp only [mul_add, add_mul, div_eq_mul_inv, ← mul_assoc, tsum_add,
         ENNReal.tsum_mul_right]
       change Direct.expectedDirectStructuralQueries adversary * _ +
         (expectedPrefixEncodingQueries adversary * _ + forgedEncodingFreshProbability adversary * _) = _

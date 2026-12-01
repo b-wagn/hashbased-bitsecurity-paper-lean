@@ -133,7 +133,7 @@ theorem decidingTargetInput_eq_structural_of_isDecidingInput (secretKey : Secret
     decidingTargetInput secretKey cache leafIndex chain input =
       keygenStructuralTargetInput secretKey cache input := by
   unfold decidingTargetInput
-  rw [if_pos h]
+  rw [ite_eq_left h]
 
 /-- A collision with the deciding map is a collision with the structural map. -/
 theorem adaptiveFreshDigestCollisionWith_structural_of_deciding

@@ -46,7 +46,7 @@ theorem terminalAcceptedPrefixProbeExecution_eager (limit : Nat) (key : CappedEx
   | none => simp [appendLimitedAcceptedPrefixProbe, Prod.map]
   | some completed =>
       by_cases haccepted : (Deciding.forgedEncoding completed.2.causalState.cache key.secretKey.parameter completed.1).isSome
-      · simp only [haccepted, if_true, simulateQ_bind, WriterT.run_bind', Deciding.publicDecidingProbe_eager,
+      · simp only [haccepted, ite_true, simulateQ_bind, WriterT.run_bind', Deciding.publicDecidingProbe_eager,
           pure_bind, simulateQ_pure, WriterT.run_pure, map_pure]
         simp [appendLimitedAcceptedPrefixProbe, haccepted, Deciding.prefixProbeResult, Prod.map]
       · simp [haccepted, appendLimitedAcceptedPrefixProbe, Prod.map]
@@ -98,12 +98,12 @@ theorem terminalPrefix_probe_hazardCount_le (limit : Nat) (hpositive : 0 < limit
       (limit - 1) + if TerminalPrefixExtraCharge limit key result then 2 else 0 := by
   rw [hazardCount_appendLimitedAcceptedPrefixProbe]
   by_cases hextra : TerminalPrefixExtraCharge limit key result
-  · rw [if_pos hextra]
+  · rw [ite_eq_left hextra]
     split_ifs <;> omega
   · have hshort : FirstLaneOracleSimulation.hazardCount result.2 < limit := by
       exact Nat.lt_of_not_ge (fun h => hextra (Or.inl h))
     have hrejected : ¬LimitedPrefixForgedEncodingAccepted key result := fun h => hextra (Or.inr h)
-    rw [if_neg hextra, if_neg hrejected]
+    rw [ite_eq_right hextra, ite_eq_right hrejected]
     omega
 
 theorem expectedCoupledTerminalProbe_hazards_le (limit : Nat) (hpositive : 0 < limit)

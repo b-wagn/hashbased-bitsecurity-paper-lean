@@ -208,7 +208,7 @@ theorem collision_run_le_of_budget (hq : q + 1 ≤ 2 ^ 127) (publicKey : PublicK
         rcases input with (uniformInput | hashInput) | request
         · have hP : ¬ predicate (.inl (.inl uniformInput)) := by
             simp [predicate, Direct.IsDirectEncodingQuery]
-          simp only [remaining', hP, if_false, add_zero]
+          simp only [remaining', hP, ite_false, add_zero]
           exact step_uniform publicKey uniformInput cache trace remaining hinv
         · by_cases henc : (encodingInputLeafIndex? secretKey.parameter hashInput).isSome
           · obtain ⟨leafIndex, hleaf⟩ := Option.isSome_iff_exists.mp henc
@@ -219,17 +219,17 @@ theorem collision_run_le_of_budget (hq : q + 1 ≤ 2 ^ 127) (publicKey : PublicK
               simp [predicate, Direct.IsDirectEncodingQuery]
             have hrem : 0 < remaining := hpos hP
             obtain ⟨r, rfl⟩ : ∃ r, remaining = r + 1 := ⟨remaining - 1, by omega⟩
-            simp only [remaining', hP, if_true, Nat.add_sub_cancel]
+            simp only [remaining', hP, ite_true, Nat.add_sub_cancel]
             exact step_hash_encoding hq publicKey leafIndex fresh cache trace r hinv
           · have hnone : encodingInputLeafIndex? secretKey.parameter hashInput = none :=
               Option.not_isSome_iff_eq_none.mp henc
             have hP : ¬ predicate (.inl (.inr hashInput)) := by
               simp [predicate, Direct.IsDirectEncodingQuery, hnone]
-            simp only [remaining', hP, if_false, add_zero]
+            simp only [remaining', hP, ite_false, add_zero]
             exact step_hash_other publicKey hashInput hnone cache trace remaining hinv
         · have hP : ¬ predicate (.inr request) := by
             simp [predicate, Direct.IsDirectEncodingQuery]
-          simp only [remaining', hP, if_false, add_zero]
+          simp only [remaining', hP, ite_false, add_zero]
           exact step_sign hq publicKey request cache trace remaining hinv
       obtain ⟨hpotential, hinvStep⟩ := hstep
       calc
@@ -268,9 +268,9 @@ theorem leafPotential_of_empty {parameter : PublicParameter} {cache : QueryCache
     ext entry
     simp [mem_entries, h entry]
   have hvalid : validEntries parameter cache leafIndex = ∅ :=
-    Set.subset_eq_empty validEntries_subset_entries hentries
+    Set.eq_empty_of_subset validEntries_subset_entries hentries
   have hpartnered : partneredEntries parameter cache leafIndex = ∅ :=
-    Set.subset_eq_empty partneredEntries_subset_valid hvalid
+    Set.eq_empty_of_subset partneredEntries_subset_valid hvalid
   have hcached : ∀ message, cachedRandomizersAt parameter leafIndex message cache = ∅ := by
     intro message
     ext randomness
@@ -321,7 +321,7 @@ theorem collision_afterKeygen_le (adversary : Adversary) (hq : q + 1 ≤ 2 ^ 127
     have hsum : unsignedSum q secretKey keyCache [] = 0 := by
       unfold unsignedSum
       refine Finset.sum_eq_zero fun leafIndex _ => ?_
-      simp only [SigningCacheTrace.leafIndices, List.map_nil, List.not_mem_nil, if_false]
+      simp only [SigningCacheTrace.leafIndices, List.map_nil, List.not_mem_nil, ite_false]
       exact leafPotential_of_empty (hempty leafIndex)
     simp [hsum, openCount]
   have hterm : ∀ (forgery : Forgery) (cache : QueryCache HashSpec) (trace : SigningCacheTrace)
@@ -342,12 +342,12 @@ theorem collision_afterKeygen_le (adversary : Adversary) (hq : q + 1 ≤ 2 ^ 127
       refine tsum_le_tsum fun verification => ?_
       obtain ⟨verified, finalCache⟩ := verification
       by_cases hgood : result.2.2.leafIndices.Nodup ∧ StateBad secretKey finalCache result.2.2
-      · rw [if_pos hgood]
+      · rw [ite_eq_left hgood]
         exact mul_le_of_le_one_right' (prEvent_le_one _)
-      rw [if_neg hgood]
+      rw [ite_eq_right hgood]
       refine le_of_eq (mul_eq_zero.mpr (Or.inr ?_))
       simp only [prEvent_pure]
-      rw [if_neg]
+      rw [ite_eq_right]
       intro hevent
       apply hgood
       obtain ⟨hencoding, entry, hentry, hprehit, signature, out, hsignature, hout, hvalid,

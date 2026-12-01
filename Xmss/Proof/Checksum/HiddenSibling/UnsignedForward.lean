@@ -18,7 +18,7 @@ theorem forwardMarked_world_bind {α : Type} (world : OracleWorld.Domain)
       (liftM (OracleWorld.query world) >>= fun answer => forwardMarked (next answer)) := by
   unfold forwardMarked
   rw [QueryCounting.counted_query_bind]
-  simp only [IsSignQuery, if_false, zero_add, Prod.eta, bind_pure]
+  simp only [IsSignQuery, ite_false, zero_add, Prod.eta, bind_pure]
   rw [simulateQ_query_bind]
   rfl
 
@@ -41,7 +41,7 @@ theorem probEvent_realRun_noSign_le_marked {α : Type} (secretKey : Generic.Secr
         rw [show (forwardOracles + signingOracle precomputedScheme secretKey) (.inl world) =
             forwardOracles world from rfl, romImpl_forwardOracles_run, OracleComp.prEvent_bind_eq_tsum,
           OracleComp.tsum_prEvent_map_mul, OracleComp.prEvent_bind_eq_tsum]
-        refine ENNReal.tsum_le_tsum fun result => ?_
+        refine tsum_le_tsum fun result => ?_
         apply mul_le_mul' le_rfl
         rw [prEvent_map]
         simpa only [Function.comp_def, List.nil_append] using ih result.1 result.2
@@ -93,15 +93,15 @@ theorem marked_unsigned_add_sign_le {α : Type} (signCost budget : ℕ)
           simp only [idealImpl, forwardOnly, forwardWorld, QueryImpl.add_apply_inl,
             simulateQ_spec_query]
         rw [hstep]
-        simp only [IsSignQuery, if_false, zero_add]
+        simp only [IsSignQuery, ite_false, zero_add]
         change (∑' result : OracleWorld.Range world × QueryCache HashSpec,
           Pr{let x ← (romImpl world).run cache}[x = result] *
             Pr{let outcome ← (simulateQ romImpl (forwardMarked (next result.1))).run result.2}[outcome.1.2 = 0]) +
           (∑' result : OracleWorld.Range world × QueryCache HashSpec,
             Pr{let x ← (romImpl world).run cache}[x = result] *
               expectedSimulatedQueryCount idealImpl IsSignQuery (next result.1) result.2) ≤ 1
-        rw [← ENNReal.tsum_add]
-        apply (ENNReal.tsum_le_tsum fun result => ?_).trans
+        rw [← tsum_add]
+        apply (tsum_le_tsum fun result => ?_).trans
           (OracleComp.tsum_prEvent_le_one ((romImpl world).run cache))
         rw [← mul_add]
         simpa using mul_le_mul' le_rfl
@@ -110,7 +110,7 @@ theorem marked_unsigned_add_sign_le {α : Type} (signCost budget : ℕ)
         rw [prEvent_eq_zero_of_forall_mem_support _ _ (fun result _ hresult => by
           simp only [Function.comp_def] at hresult
           omega), zero_add, expectedSimulatedQueryCount_query_bind]
-        simp only [IsSignQuery, if_true]
+        simp only [IsSignQuery, ite_true]
         have hnone : ∀ answer, (next answer).IsQueryBoundP IsSignQuery 0 := fun answer =>
           (h.2 answer).noSign (by simp only [actionWeight]; omega)
         simp only [expectedSign_eq_zero _ _ (hnone _), mul_zero, tsum_zero, add_zero, le_refl]
@@ -145,7 +145,7 @@ theorem hiddenSibling_unsigned_guard_le (adversary : Adversary) :
   calc
     _ ≤ ∑' keyResult, Pr{let x ← (simulateQ romImpl precomputedScheme.keygen).run ∅}[x = keyResult] *
           Pr{let result ← (simulateQ romImpl (body keyResult.1.1)).run keyResult.2}[HiddenSiblingGuessed keyResult.2 keyResult.1.2 result.1.1 ∧ result.1.2 = 0] :=
-      ENNReal.tsum_le_tsum fun keyResult => mul_le_mul' le_rfl
+      tsum_le_tsum fun keyResult => mul_le_mul' le_rfl
         (probEvent_realRun_noSign_le_marked keyResult.1.2 (adversary.main keyResult.1.1)
           keyResult.2 fun result => HiddenSiblingGuessed keyResult.2 keyResult.1.2 result.1)
     _ = ∑' keyResult, Pr{let x ← (simulateQ romImpl Keygen.keygen).run ∅}[x = keyResult] *

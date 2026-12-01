@@ -7,7 +7,7 @@ namespace SlhDsaSecurity.Checksum
 
 theorem encode_messageDigit (message : Digest) (i : Fin messageDigits) :
     encode message (Fin.castAdd checksumDigits i) = messageDigit message i := by
-  simp only [encode, Fin.val_castAdd, dif_pos i.isLt]
+  simp only [encode, Fin.val_castAdd, dite_eq_left i.isLt]
 
 theorem encode_checksumDigit (message : Digest) (i : Fin checksumDigits) :
     encode message (Fin.natAdd messageDigits i) =

@@ -99,8 +99,9 @@ theorem tsum_probOutput_mul_le_of_mem_support {β : Type} (computation : ProbCom
     ∑' x, Pr{let y ← computation}[y = x] * f x ≤ bound :=
   calc
     _ ≤ ∑' x, Pr{let y ← computation}[y = x] * bound := by
-      apply ENNReal.tsum_le_tsum
+      apply tsum_le_tsum
       intro x
+      beta_reduce
       by_cases hx : x ∈ support computation
       · gcongr
         exact h x hx
@@ -165,9 +166,9 @@ theorem decidingSecondLane_afterKeygen_le (adversary : Adversary) (D : ℕ)
           (48 : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞) := by
     intro prefixResult hprefix
     by_cases hcollision : collision prefixResult
-    · rw [if_pos hcollision]
+    · rw [ite_eq_left hcollision]
       exact le_add_right (prEvent_le_one _)
-    · rw [if_neg hcollision, zero_add]
+    · rw [ite_eq_right hcollision, zero_add]
       calc
         _ ≤ expectedSimulatedQueryCount romImpl
               (RandomOracle.IsRelevantHashQuery fun input =>
@@ -193,8 +194,9 @@ theorem decidingSecondLane_afterKeygen_le (adversary : Adversary) (D : ℕ)
       ∑' prefixResult, Pr{let x ← adversaryRun}[x = prefixResult] *
         ((if collision prefixResult then 1 else 0) +
           (48 : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞)) := by
-      apply ENNReal.tsum_le_tsum
+      apply tsum_le_tsum
       intro prefixResult
+      beta_reduce
       by_cases hprefix : prefixResult ∈ support adversaryRun
       · gcongr
         exact hpointwise prefixResult hprefix
@@ -203,7 +205,7 @@ theorem decidingSecondLane_afterKeygen_le (adversary : Adversary) (D : ℕ)
           (if collision prefixResult then 1 else 0)) +
         ∑' prefixResult, Pr{let x ← adversaryRun}[x = prefixResult] *
           ((48 : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞)) := by
-      rw [← ENNReal.tsum_add]
+      rw [← tsum_add]
       apply tsum_congr
       intro prefixResult
       rw [mul_add]

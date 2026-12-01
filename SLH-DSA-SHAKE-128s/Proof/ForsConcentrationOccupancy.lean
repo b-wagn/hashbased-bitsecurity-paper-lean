@@ -211,6 +211,7 @@ theorem uniformLoads_mul_poisson_tail_le (bins requests : Nat) [NeZero bins]
     ← ENNReal.tsum_mul_left]
   apply tsum_le_tsum
   intro n
+  beta_reduce
   simp only [Set.indicator_apply, Set.mem_ofPred_eq, smul_apply, smul_eq_mul]
   split_ifs with h
   · rw [mul_comm]

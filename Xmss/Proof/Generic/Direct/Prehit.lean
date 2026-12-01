@@ -279,7 +279,7 @@ theorem cappedCacheTracedMappedAdversary_freshLeafPrehit_le
                 rw [Prod.ext_iff]
                 exact ⟨hcache, by simpa [signingCacheTraceUpdate] using htrace⟩
               have hbound' := hnext middle.1
-              simp only [not_isDirectHashQuery_uniform, if_false] at hbound'
+              simp only [not_isDirectHashQuery_uniform, ite_false] at hbound'
               have := ih middle.1 n hbound' initialCache initialTrace
               rw [hstate]
               exact this
@@ -298,7 +298,7 @@ theorem cappedCacheTracedMappedAdversary_freshLeafPrehit_le
                 simpa [signingCacheTraceUpdate] using htrace
               subst htrace'
               have hbound' := hnext answer
-              simp only [isDirectHashQuery_hash, if_true] at hbound'
+              simp only [isDirectHashQuery_hash, ite_true] at hbound'
               have hstep := ih answer (n - 1) hbound' cache trace
               have hpot := untracedEncodingEntryCount_le_of_subset_insert initialCache
                 cache secretKey.parameter trace newEntry hsubset

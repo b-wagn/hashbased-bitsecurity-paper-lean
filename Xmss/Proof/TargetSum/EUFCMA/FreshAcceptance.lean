@@ -84,7 +84,7 @@ theorem hasFreshAcceptedEncoding_query_le (publicKey : PublicKey) (secretKey : G
   classical
   rcases state with ⟨cache, trace⟩
   rcases input with (uniformInput | hashInput) | request
-  · rw [if_neg (by simp [IsDirectEncodingQuery, Generic.CappedEncodingMonitor.IsEncodingHashQuery])]
+  · rw [ite_eq_right (by simp [IsDirectEncodingQuery, Generic.CappedEncodingMonitor.IsEncodingHashQuery])]
     apply le_of_eq
     apply prEvent_eq_zero_of_forall_mem_support
     intro result hresult hevent
@@ -109,22 +109,22 @@ theorem hasFreshAcceptedEncoding_query_le (publicKey : PublicKey) (secretKey : G
     cases hcached : cache hashInput with
     | some output =>
         rw [QueryImpl.withCaching_run_some _ hcached]
-        simp only [prEvent_pure, if_neg hstate]
+        simp only [prEvent_pure, ite_eq_right hstate]
         exact zero_le
     | none =>
         rw [Generic.randomOracle_run_none_eq_uniformHashOutput _ _ hcached, prEvent_map]
         by_cases hencoding : (Generic.encodingInputLeafIndex? secretKey.parameter hashInput).isSome
-        · rw [if_pos (by exact hencoding)]
+        · rw [ite_eq_left (by exact hencoding)]
           apply le_trans _ TargetSum.probEvent_validDigest_uniform.le
           apply prEvent_mono
           intro output hnew
           exact (hasFreshAcceptedEncoding_cacheQuery _ _ _ _ _ hstate hnew).2
-        · rw [if_neg (by exact hencoding)]
+        · rw [ite_eq_right (by exact hencoding)]
           apply le_of_eq
           apply prEvent_eq_zero_of_forall_mem_support
           intro output _ hnew
           exact hencoding (hasFreshAcceptedEncoding_cacheQuery _ _ _ _ _ hstate hnew).1
-  · rw [if_neg (by simp [IsDirectEncodingQuery])]
+  · rw [ite_eq_right (by simp [IsDirectEncodingQuery])]
     apply le_of_eq
     apply prEvent_eq_zero_of_forall_mem_support
     intro result hresult hevent
@@ -142,7 +142,7 @@ theorem probEvent_freshAccepted_le_expected_directEncoding (publicKey : PublicKe
       TargetSum.acceptanceProbability * expectedSimulatedQueryCount
         (Generic.CappedExecution.sourceDirectTracedMappedAdversaryImpl publicKey secretKey)
         (IsDirectEncodingQuery secretKey.parameter) computation state := by
-  simpa only [if_neg hstate, zero_add] using
+  simpa only [ite_eq_right hstate, zero_add] using
     probEvent_state_le_initial_add_expectedQueryCount (Generic.CappedExecution.sourceDirectTracedMappedAdversaryImpl publicKey secretKey)
       (IsDirectEncodingQuery secretKey.parameter) (HasFreshAcceptedEncoding secretKey.parameter)
       TargetSum.acceptanceProbability (hasFreshAcceptedEncoding_query_le publicKey secretKey)

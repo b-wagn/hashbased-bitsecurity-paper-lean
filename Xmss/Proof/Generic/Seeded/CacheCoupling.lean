@@ -41,7 +41,7 @@ theorem run'_stopBefore_eq {α : Type} (bad : HashInput → Prop) [DecidablePred
       rw [stopBefore_query_bind]
       by_cases hbad : hashBad bad input
       · simp [hbad]
-      · simp only [if_neg hbad, run'_query_bind]
+      · simp only [ite_eq_right hbad, run'_query_bind]
         cases input with
         | inl input =>
             dsimp [OracleWorld] at next ih ⊢

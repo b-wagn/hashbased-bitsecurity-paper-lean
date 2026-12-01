@@ -100,7 +100,7 @@ theorem liftComp_predicate
         count (fun output => by
           simpa only [pure_bind] using ih (inclusion.onResponse input output)) using 1
       · simp
-      · rw [if_pos hp]
+      · rw [ite_eq_left hp]
 
 namespace ExactPredicateQueryCount
 

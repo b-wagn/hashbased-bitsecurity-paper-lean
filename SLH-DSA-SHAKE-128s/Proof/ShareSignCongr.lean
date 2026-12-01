@@ -54,7 +54,7 @@ theorem revealedOf_succ (cells : Cells) (layer : Nat) (hl : layer < layers)
       hrange⟩ : Fin (2 ^ (totalHeight - subtreeHeight))) = ⟨tree, htree⟩ :=
     Fin.ext (by simpa [Hypertree.nextLeaf] using hsum)
   unfold ShareCells.revealedOf ShareCells.messageNode
-  simp only [dif_pos hl, dif_pos hrange, hfin]
+  simp only [dite_eq_left hl, dite_eq_left hrange, hfin]
 
 /-- The digit a bottom-layer key reveals is the one its FORS public key encodes. -/
 theorem revealedOf_zero (cells : Cells) (hl : 0 < layers) (tree : Nat)

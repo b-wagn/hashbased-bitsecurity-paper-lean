@@ -156,10 +156,10 @@ theorem finalRootHash_probability_ge (parameter : PublicParameter) (leafIndex : 
           (RandomOracle.uniform_eq_probability root).ge
     | some output =>
         rw [QueryImpl.withCaching_run_some _ hcached]
-        simp only [Function.comp_def, prEvent_pure, hroot _ _ haddress hcached, if_true]
+        simp only [Function.comp_def, prEvent_pure, hroot _ _ haddress hcached, ite_true]
         norm_num [digestBits]
   unfold Generic.Verify.authenticationNodeHash
-  rw [dif_pos (by decide : 31 < treeHeight)]
+  rw [dite_eq_left (by decide : 31 < treeHeight)]
   split
   · exact hnode sibling current
   · exact hnode current sibling

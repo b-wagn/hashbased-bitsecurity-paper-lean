@@ -318,7 +318,7 @@ theorem traceHashes_filter_length_le {α : Type} (computation : OracleComp Oracl
       · simpa [prependHash, hashBad] using hbound
       · by_cases hmay : MaySeedHit input
         · have hpos : 0 < D := h.1.resolve_left (by simpa [hashBad] using hmay)
-          simp only [hashBad, hmay, if_true] at hbound
+          simp only [hashBad, hmay, ite_true] at hbound
           simp [prependHash, hmay]
           omega
         · simpa [prependHash, hashBad, List.filter_cons, hmay] using hbound

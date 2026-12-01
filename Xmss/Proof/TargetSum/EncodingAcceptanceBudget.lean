@@ -75,7 +75,7 @@ theorem hasAcceptedEncoding_romImpl_step_le
           simp only [hasAcceptedEncoding_cacheQuery_iff _ _ _ _ hcache]
           by_cases hencoding : (encodingInputLeafIndex? parameter hashInput).isSome
           · simp only [hencoding, true_and, CappedEncodingMonitor.IsEncodingHashQuery_inr,
-              if_true, uniformHashOutput]
+              ite_true, uniformHashOutput]
             exact TargetSum.probEvent_validDigest_uniform.le
           · simp [hencoding, CappedEncodingMonitor.IsEncodingHashQuery_inr]
 
@@ -86,7 +86,7 @@ theorem probEvent_hasAcceptedEncoding_le_expectedQueries
     Pr{let result ← (simulateQ romImpl computation).run cache}[HasAcceptedEncoding parameter result.2] ≤
       TargetSum.acceptanceProbability * expectedSimulatedQueryCount romImpl
         (CappedEncodingMonitor.IsEncodingHashQuery parameter) computation cache := by
-  simpa only [if_neg hcache, zero_add] using
+  simpa only [ite_eq_right hcache, zero_add] using
     probEvent_state_le_initial_add_expectedQueryCount romImpl
       (CappedEncodingMonitor.IsEncodingHashQuery parameter) (HasAcceptedEncoding parameter)
       TargetSum.acceptanceProbability (hasAcceptedEncoding_romImpl_step_le parameter)

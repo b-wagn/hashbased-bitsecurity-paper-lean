@@ -34,7 +34,7 @@ theorem run_weightedCostQuery (weight : Nat) (input : OracleWorld.Domain)
         let result ← (randomOracle input).run cache
         pure (result.1, result.2, cost + weight)) = _
       rw [bind_pure_comp]
-      simp only [Seeded.queryCost, if_true, Nat.mul_one]
+      simp only [Seeded.queryCost, ite_true, Nat.mul_one]
       rfl
 
 theorem run_weightedCostWorld {α : Type} (weight : Nat)

@@ -40,10 +40,10 @@ theorem source_signed_verification_le_branches (adversary : Generic.Adversary)
   · by_cases hfresh : before.2.2.1.1.1 (CacheView.encodingInput before.1.secretKey.parameter
         before.2.1.epoch (before.2.1.message, before.2.1.signature.randomness)) = none
     · have hbranch : FreshSourcePrefix before := ⟨hfresh, hgood⟩
-      rw [if_pos hbranch]
+      rw [ite_eq_left hbranch]
       exact (prEvent_mono _ _ _ fun _ h => h.1).trans le_add_self
     · have hbranch : CachedSourcePrefix before := ⟨hfresh, hgood⟩
-      rw [if_pos hbranch, mul_one]
+      rw [ite_eq_left hbranch, mul_one]
       apply le_add_right
       obtain ⟨hkey, hprefix⟩ := sourcePrefixProgram_support adversary before hbefore
       let keyResult := Keygen.materializeCachedKeyResult before.1.keyResult
@@ -93,8 +93,9 @@ theorem hashFree_signed_probability_le (adversary : Generic.Adversary)
         (cost * (if CachedSourcePrefix before then 1 else 0) +
           (if FreshSourcePrefix before then
             Pr{let result ← sourcePrefixVerification before}[result.1.won = true] else 0)) := by
-      apply ENNReal.tsum_le_tsum
+      apply tsum_le_tsum
       intro before
+      beta_reduce
       by_cases hbefore : before ∈ support (sourcePrefixProgram adversary)
       · exact mul_le_mul' le_rfl (source_signed_verification_le_branches adversary hzero before hbefore)
       · rw [(prEvent_eq_zero_of_not_mem_support _) hbefore, zero_mul, zero_mul]
@@ -103,7 +104,7 @@ theorem hashFree_signed_probability_le (adversary : Generic.Adversary)
           (if FreshSourcePrefix before then
             Pr{let result ← sourcePrefixVerification before}[result.1.won = true] else 0) := by
       simp_rw [mul_add]
-      rw [ENNReal.tsum_add]
+      rw [tsum_add]
       congr 1
       rw [OracleComp.prEvent_eq_tsum_ite, ← ENNReal.tsum_mul_left]
       apply tsum_congr

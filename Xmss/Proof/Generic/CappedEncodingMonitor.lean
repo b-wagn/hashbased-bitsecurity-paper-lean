@@ -662,7 +662,7 @@ theorem runObserved_eq_standard_validActions
   | nil => rfl
   | cons action actions ih =>
       by_cases hvalid : ActionValid action
-      · rw [runObserved, validActions, if_pos hvalid,
+      · rw [runObserved, validActions, ite_eq_left hvalid,
           EncodingMonitor.runObserved_cons]
         have heq := State.applyObserved_eq_standard_of_valid state action hvalid
         cases happly : State.applyObserved state action with
@@ -676,7 +676,7 @@ theorem runObserved_eq_standard_validActions
             have hstandard : EncodingMonitor.State.applyObserved state action =
                 some (nextState, hit) := heq.symm.trans happly
             simp [hstandard, ih nextState hnext]
-      · rw [runObserved, validActions, if_neg hvalid]
+      · rw [runObserved, validActions, ite_eq_right hvalid]
         rw [State.applyObserved_eq_unchanged_of_invalid state action hstate hvalid]
         simp [ih state hstate]
 

@@ -248,10 +248,10 @@ theorem ordered_bytes_eq_children (nodes : Nat → Nat → Digest) (index step :
   by_cases heven : position % 2 = 0
   · have hxor : Nat.xor position 1 = position + 1 :=
       Nat.xor_one_of_even (Nat.even_iff.mpr heven)
-    rw [if_pos heven, hxor, show 2 * (position / 2) = position from by omega]
+    rw [ite_eq_left heven, hxor, show 2 * (position / 2) = position from by omega]
   · have hxor : Nat.xor position 1 = position - 1 :=
       Nat.xor_one_of_odd (Nat.odd_iff.mpr (by omega : position % 2 = 1))
-    rw [if_neg heven, hxor, show 2 * (position / 2) = position - 1 from by omega,
+    rw [ite_eq_right heven, hxor, show 2 * (position / 2) = position - 1 from by omega,
       show position - 1 + 1 = position from by omega]
 
 /-- **A path fold's running value after `k` levels is the honest node at height `k`.** -/

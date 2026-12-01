@@ -57,7 +57,7 @@ theorem run_invariant {ι : Type} {spec : OracleSpec ι} {S : Type}
 theorem tsum_bound_le_one {S β : Type} (computation : ProbComp (β × S)) (bound : S → ℝ≥0∞)
     (hbound : ∀ state, bound state ≤ 1) :
     ∑' z, Pr{let x ← computation}[x = z] * bound z.2 ≤ 1 :=
-  le_trans (ENNReal.tsum_le_tsum fun z => mul_le_of_le_one_right' (hbound z.2))
+  le_trans (tsum_le_tsum fun z => mul_le_of_le_one_right' (hbound z.2))
     (OracleComp.tsum_prEvent_le_one _)
 
 /-- **The cancellation**, isolated: two inequalities that share a finite middle term. -/
@@ -77,8 +77,8 @@ theorem tsum_add_le_of_support {β : Type} (computation : ProbComp β)
     (h : ∀ z ∈ support computation, left z + outerLeft z ≤ right z + outerRight z) :
     (∑' z, Pr{let x ← computation}[x = z] * left z) + ∑' z, Pr{let x ← computation}[x = z] * outerLeft z ≤
       (∑' z, Pr{let x ← computation}[x = z] * right z) + ∑' z, Pr{let x ← computation}[x = z] * outerRight z := by
-  rw [← ENNReal.tsum_add, ← ENNReal.tsum_add]
-  refine ENNReal.tsum_le_tsum fun z => ?_
+  rw [← tsum_add, ← tsum_add]
+  refine tsum_le_tsum fun z => ?_
   by_cases hz : z ∈ support computation
   · rw [← mul_add, ← mul_add]
     exact mul_le_mul' le_rfl (h z hz)
@@ -318,9 +318,9 @@ theorem watchValue_le_of_cache (target : Bytes) (hits : HashOutput → Prop)
   rw [hcache]
   dsimp only
   by_cases hh : hits answer
-  · rw [if_pos hh]
+  · rw [ite_eq_left hh]
     split_ifs <;> simp
-  · rw [if_neg hh, if_neg (fun h => hh h.1)]
+  · rw [ite_eq_right hh, ite_eq_right (fun h => hh h.1)]
 
 open scoped Classical in
 /-- **The product of two watched values is a supermartingale**, when the two are at different
@@ -348,7 +348,7 @@ theorem watchPair_step_le (leftKeep rightKeep : Bytes → σ → Prop) (first se
       · -- one input, two disjoint sets
         subst hfirst
         by_cases hcached : CacheView.cacheOf state.1 input = none
-        · refine le_trans (le_of_eq (ENNReal.tsum_eq_zero.mpr fun z => ?_)) zero_le
+        · refine le_trans (le_of_eq (tsum_eq_zero_iff.mpr fun z => ?_)) zero_le
           by_cases hz : z ∈ support step
           · have hself := tapeStep_cache_self leftKeep rightKeep input state z hz
             have hle1 := watchValue_le_of_cache input firstHits z.2 z.1 hself
@@ -356,9 +356,9 @@ theorem watchPair_step_le (leftKeep rightKeep : Bytes → σ → Prop) (first se
             by_cases h1 : firstHits z.1
             · by_cases h2 : secondHits z.1
               · exact absurd (hdisjoint hsecond z.1 h1 h2) id
-              · rw [if_neg h2] at hle2
+              · rw [ite_eq_right h2] at hle2
                 rw [nonpos_iff_eq_zero.mp hle2, mul_zero, mul_zero]
-            · rw [if_neg h1] at hle1
+            · rw [ite_eq_right h1] at hle1
               rw [nonpos_iff_eq_zero.mp hle1, zero_mul, mul_zero]
           · rw [(prEvent_eq_zero_of_not_mem_support _) hz, zero_mul]
         · refine le_trans (le_of_eq (tsum_congr fun z => ?_)) (hconst _)

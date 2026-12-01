@@ -725,7 +725,7 @@ theorem relTriple_globalMaterial_leafTreeValues_run
         intro input hinput
         apply hleftFresh current (by simp) input
         unfold TreeValueIndex.domain
-        rw [dif_pos hcurrentZero]
+        rw [dite_eq_left hcurrentZero]
         exact hinput
       have hrightAbsent : ∀ input,
           AtHashAddress parameter (.leaf current.node) input →
@@ -733,7 +733,7 @@ theorem relTriple_globalMaterial_leafTreeValues_run
         intro input hinput
         apply hrightFresh current (by simp) input
         unfold TreeValueIndex.domain
-        rw [dif_pos hcurrentZero]
+        rw [dite_eq_left hcurrentZero]
         exact hinput
       have hhead : RelTriple
           ((simulateQ randomOracle

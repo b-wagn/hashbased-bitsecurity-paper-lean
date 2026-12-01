@@ -80,7 +80,7 @@ theorem gameCounted_direct_eq [DecidableEq Msg] [DecidableEq Sig] (cost : spec.D
     gameCounted CountingMode.direct cost scheme adversary =
       gameCountedDirect cost scheme adversary := by
   unfold gameCounted gameCountedDirect
-  simp only [CountingMode.direct, costIf, Bool.false_eq_true, if_false, charge_zero,
+  simp only [CountingMode.direct, costIf, Bool.false_eq_true, ite_false, charge_zero,
     impl_direct_eq, bind_map_left]
   congr 1
   funext keys

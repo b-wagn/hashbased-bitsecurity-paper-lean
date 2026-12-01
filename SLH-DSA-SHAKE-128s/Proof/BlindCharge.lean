@@ -213,12 +213,12 @@ theorem stalled_flagged (charged : Bytes × K → Prop) (impl : QueryImpl spec (
     ((flagged record charged (stalledFree impl Frozen stall)) t).run p
   by_cases hp : Frozen p.1
   · rw [StalledRun.stalled_run_of_frozen _ Frozen stall t p hp, flagged_run, stalledFree_run,
-      if_pos hp, map_pure]
+      ite_eq_left hp, map_pure]
     congr
     rcases p with ⟨inner, flag⟩
     cases flag <;> simp [raise]
   · rw [StalledRun.stalled_run_of_not_frozen _ Frozen stall t p hp, flagged_run, flagged_run,
-      stalledFree_run, if_neg hp]
+      stalledFree_run, ite_eq_right hp]
 
 /-- **Stalling leaves the record's verdict alone**, once nothing filed can be charged. -/
 theorem probEvent_record_stalled (charged : Bytes × K → Prop)
@@ -527,8 +527,8 @@ theorem prob_index_le (auxiliary : ProbComp Aux)
       have hiff : Frozen left aux st ↔ Frozen right aux st :=
         not_congr (hunavail left right aux hlr (now st))
       by_cases hfrozen : Frozen left aux st
-      · rw [if_pos hfrozen, if_pos (hiff.mp hfrozen)]
-      · rw [if_neg hfrozen, if_neg (fun h => hfrozen (hiff.mpr h))]
+      · rw [ite_eq_left hfrozen, ite_eq_left (hiff.mp hfrozen)]
+      · rw [ite_eq_right hfrozen, ite_eq_right (fun h => hfrozen (hiff.mpr h))]
         exact hblind left right aux hlr t st (not_not.mp hfrozen)
     show (fun z => (z, fun k => unavail cells aux k index)) <$> stalledRun cells aux =ᵈ
       (fun z => (z, fun k => unavail other aux k index)) <$> stalledRun other aux
@@ -598,13 +598,13 @@ theorem sum_countP_aimsAt_le {Index : Type} [Fintype Index] (stakes : Stakes Tar
     cases hlocate : stakes.locate entry.1 with
     | none =>
       refine le_of_eq_of_le (Finset.sum_eq_zero fun index _ => ?_) (Nat.zero_le _)
-      rw [if_neg]
+      rw [ite_eq_right]
       rintro hdecide
       obtain ⟨node, -, -, hnode⟩ := of_decide_eq_true hdecide
       rw [hlocate] at hnode
       cases hnode
     | some node =>
-      simp only [Option.isSome_some, if_true]
+      simp only [Option.isSome_some, ite_true]
       refine le_trans (le_of_eq (Finset.sum_boole _ _)) ?_
       refine Finset.card_le_one.mpr fun first hfirst second hsecond => ?_
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, decide_eq_true_eq] at hfirst hsecond

@@ -37,12 +37,12 @@ theorem cachedEncodingInputSet_cacheQuery_subset
   rw [Set.mem_insert_iff] at hinsert
   cases hleafIndex : encodingInputLeafIndex? parameter input with
   | some leafIndex =>
-    simp only [Option.isSome_some, if_true, Set.mem_insert_iff]
+    simp only [Option.isSome_some, ite_true, Set.mem_insert_iff]
     rcases hinsert with heq | hold
     · exact Or.inl heq
     · exact Or.inr ⟨hold, hentry.2⟩
   | none =>
-    simp only [Option.isSome_none, Bool.false_eq_true, if_false]
+    simp only [Option.isSome_none, Bool.false_eq_true, ite_false]
     rcases hinsert with heq | hold
     · subst entry
       have hisSome := hentry.2

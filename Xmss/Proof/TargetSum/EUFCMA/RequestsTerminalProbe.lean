@@ -33,12 +33,12 @@ theorem public_stopped_probe_hazards_le (adversary : Adversary) (q : ℕ) (hposi
   have h := public_stopped_hazards_le_encoding adversary q hpositive hbound table key hparameter result hresult
   rw [hazardCount_appendFreshPrefixProbe]
   by_cases hextra : PublicExtra key result.1
-  · rw [if_pos hextra]
+  · rw [ite_eq_left hextra]
     split_ifs at h ⊢ <;> omega
   · have hinactive : encodingActive key.secretKey.parameter result.1.2.attackerTrace = false :=
       Bool.eq_false_iff.mpr (fun h => hextra (Or.inl h))
     have hrejected : ¬PublicFreshAccepted key result.1 := fun h => hextra (Or.inr h)
-    simp only [if_neg hextra, if_neg hrejected, hinactive, Bool.false_eq_true, if_false, Nat.add_zero] at h ⊢
+    simp only [ite_eq_right hextra, ite_eq_right hrejected, hinactive, Bool.false_eq_true, ite_false, Nat.add_zero] at h ⊢
     exact (Nat.min_le_right _ _).trans h
 
 theorem expected_stopped_probe_hazards_le (adversary : Adversary) (q : ℕ) (hpositive : 0 < q)
@@ -51,8 +51,9 @@ theorem expected_stopped_probe_hazards_le (adversary : Adversary) (q : ℕ) (hpo
   calc
     _ ≤ ∑' result, Pr{let x ← Deciding.coupledFirstLaneProgram (Deciding.publicPrefixExecution (stoppedAdversary q adversary))}[x = result] *
         (((q - 1 : ℕ) : ℝ≥0∞) + if CoupledExtra result then 2 else 0) := by
-      apply ENNReal.tsum_le_tsum
+      apply tsum_le_tsum
       intro result
+      beta_reduce
       by_cases hresult : result ∈ support
           (Deciding.coupledFirstLaneProgram (Deciding.publicPrefixExecution (stoppedAdversary q adversary)))
       · apply mul_le_mul' le_rfl
@@ -68,7 +69,7 @@ theorem expected_stopped_probe_hazards_le (adversary : Adversary) (q : ℕ) (hpo
       · rw [(prEvent_eq_zero_of_not_mem_support _) hresult, zero_mul, zero_mul]
     _ = _ := by
       simp_rw [mul_add]
-      rw [ENNReal.tsum_add, ENNReal.tsum_mul_right,
+      rw [tsum_add, ENNReal.tsum_mul_right,
         OracleComp.tsum_prEvent_eq_one, one_mul, ← ENNReal.tsum_mul_left]
       congr 1
       apply tsum_congr

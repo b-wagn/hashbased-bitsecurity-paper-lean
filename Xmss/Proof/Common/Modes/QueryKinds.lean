@@ -33,7 +33,7 @@ lemma sum_eq_weight (Z : Finset QueryKind) (hZ : QueryKind.hash ∈ Z) (c : Quer
       {.sign, .hash, .keygen, .signer, .verifier} := by decide
   rw [← Finset.univ_inter Z, ← Finset.sum_ite_mem, huniv]
   simp only [Finset.sum_insert, Finset.mem_insert, Finset.mem_singleton, reduceCtorEq, or_self,
-    not_false_eq_true, Finset.sum_singleton, CountingMode.weight_apply, modeOf, hZ, if_true]
+    not_false_eq_true, Finset.sum_singleton, CountingMode.weight_apply, modeOf, hZ, ite_true]
   by_cases h1 : QueryKind.sign ∈ Z <;> by_cases h2 : QueryKind.keygen ∈ Z <;>
     by_cases h3 : QueryKind.signer ∈ Z <;> by_cases h4 : QueryKind.verifier ∈ Z <;>
     simp [h1, h2, h3, h4] <;> ring

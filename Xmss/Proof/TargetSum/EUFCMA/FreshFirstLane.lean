@@ -77,7 +77,7 @@ theorem freshPrefix_acceptance_coupling_afterKeygen
     constructor
     · intro hevent
       refine ⟨hevent.2, ?_⟩
-      rw [appendFreshPrefixProbe, if_pos (hacceptance.mp hevent.2),
+      rw [appendFreshPrefixProbe, ite_eq_left (hacceptance.mp hevent.2),
         FirstLaneOracleSimulation.enforceHazardTrace_eq_self_of_count_le _ D hcount]
       have hsupport := hresult.2.2
       rw [hpk] at hsupport

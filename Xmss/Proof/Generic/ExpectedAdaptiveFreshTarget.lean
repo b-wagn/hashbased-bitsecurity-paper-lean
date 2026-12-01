@@ -69,8 +69,9 @@ theorem mixed_adaptive_output_fresh_relevant_hit_from_cache_le_expected
           rw [OracleComp.tsum_prEvent_map_mul]
         rw [hrun, OracleComp.prEvent_bind_eq_tsum, hcount, div_eq_mul_inv,
           ← ENNReal.tsum_mul_right]
-        apply ENNReal.tsum_le_tsum
+        apply tsum_le_tsum
         intro sampled
+        beta_reduce
         rw [mul_assoc]
         gcongr
         exact ih sampled cache
@@ -106,9 +107,9 @@ theorem mixed_adaptive_output_fresh_relevant_hit_from_cache_le_expected
             exact congrArg₂ (· + ·) (if_congr Iff.rfl rfl rfl) rfl
           rw [hrun, hcount]
           by_cases hrelevant : relevant hashInput
-          · simp only [hrelevant, if_true]
+          · simp only [hrelevant, ite_true]
             exact (ih output cache).trans (by gcongr; exact le_add_left le_rfl)
-          · simpa only [hrelevant, if_false, zero_add] using ih output cache
+          · simpa only [hrelevant, ite_false, zero_add] using ih output cache
         · push Not at hcached
           have hnone : cache hashInput = none := Option.eq_none_iff_forall_ne_some.mpr hcached
           have hquery :
@@ -199,17 +200,18 @@ theorem mixed_adaptive_output_fresh_relevant_hit_from_cache_le_expected
                     (expectedSimulatedQueryCount romImpl
                       (IsRelevantHashQuery relevant) (next output)
                         (cache.cacheQuery hashInput output) / digestCard)) := by
-                  apply ENNReal.tsum_le_tsum
+                  apply tsum_le_tsum
                   intro output
+                  beta_reduce
                   by_cases heq : output = target hashInput
-                  · rw [if_pos heq]
+                  · rw [ite_eq_left heq]
                     calc
                       Pr{let x ← ($ᵗ Digest)}[x = output] * _ ≤
                           Pr{let x ← ($ᵗ Digest)}[x = output] * 1 :=
                         mul_le_mul' le_rfl (prEvent_le_one _)
                       _ = Pr{let x ← ($ᵗ Digest)}[x = output] := mul_one _
                       _ ≤ Pr{let x ← ($ᵗ Digest)}[x = output] + _ := le_add_right le_rfl
-                  · rw [if_neg heq, zero_add]
+                  · rw [ite_eq_right heq, zero_add]
                     exact mul_le_mul' le_rfl (hrest output heq)
               _ = (∑' output : Digest,
                     if output = target hashInput then
@@ -218,7 +220,7 @@ theorem mixed_adaptive_output_fresh_relevant_hit_from_cache_le_expected
                     expectedSimulatedQueryCount romImpl
                       (IsRelevantHashQuery relevant) (next output)
                         (cache.cacheQuery hashInput output)) / digestCard := by
-                rw [ENNReal.tsum_add]
+                rw [tsum_add]
                 congr 1
                 rw [div_eq_mul_inv, ← ENNReal.tsum_mul_right]
                 apply tsum_congr
@@ -241,7 +243,7 @@ theorem mixed_adaptive_output_fresh_relevant_hit_from_cache_le_expected
                     (IsRelevantHashQuery relevant)
                     (liftM (OracleWorld.query (.inr hashInput)) >>= next) cache /
                   ((2 ^ digestBits : Nat) : ENNReal) := by
-                rw [hcount, if_pos hrelevant]
+                rw [hcount, ite_eq_left hrelevant]
           · have hcontinue : ∀ output : Digest,
                 Pr{let result ← ((simulateQ romImpl (next output)).run
                     (cache.cacheQuery hashInput output))}[∃ input candidateOutput,
@@ -283,8 +285,9 @@ theorem mixed_adaptive_output_fresh_relevant_hit_from_cache_le_expected
                   (expectedSimulatedQueryCount romImpl
                     (IsRelevantHashQuery relevant) (next output)
                       (cache.cacheQuery hashInput output) / digestCard) := by
-                    apply ENNReal.tsum_le_tsum
+                    apply tsum_le_tsum
                     intro output
+                    beta_reduce
                     exact mul_le_mul' le_rfl (hcontinue output)
               _ = (∑' output, Pr{let x ← ($ᵗ Digest)}[x = output] *
                     expectedSimulatedQueryCount romImpl
@@ -298,7 +301,7 @@ theorem mixed_adaptive_output_fresh_relevant_hit_from_cache_le_expected
                     (IsRelevantHashQuery relevant)
                     (liftM (OracleWorld.query (.inr hashInput)) >>= next) cache /
                   ((2 ^ digestBits : Nat) : ENNReal) := by
-                rw [hcount, if_neg hrelevant, zero_add]
+                rw [hcount, ite_eq_right hrelevant, zero_add]
 
 omit [Code] in
 /-- An adaptive fresh-target collision is charged only to source queries at inputs moved by the

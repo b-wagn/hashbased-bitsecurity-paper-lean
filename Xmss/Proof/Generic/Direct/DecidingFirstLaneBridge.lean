@@ -102,7 +102,7 @@ theorem sourceFirstLaneEvent_implies_prefixEvent (adversary : Adversary)
       verified.2 prefixResult.2.1.2 = prefixResult.2.1.2 := by
     unfold appendVerificationEncodingObservation
     rw [materializePrecomputation_parameter]
-    exact if_neg hcached
+    exact ite_eq_right hcached
   rcases hevent with hencoding | ⟨hwin, hrevealed⟩
   · have hhit := cappedExactEncodingBranch_implies_monitorHit adversary _ hencodingSupport hencoding
     have hvalid := hencoding.1.signingTranscript_valid

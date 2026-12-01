@@ -146,7 +146,7 @@ theorem tsum_uniform_ite (event : Digest → Prop) [DecidablePred event] (a b : 
     · rw [ite_eq_left h, ite_eq_left h, ite_eq_right (not_not_intro h), mul_zero, add_zero]
     · rw [ite_eq_right h, ite_eq_right h, ite_eq_left h, mul_zero, zero_add]
   simp_rw [hsplit]
-  rw [ENNReal.tsum_add, OracleComp.prEvent_eq_tsum_ite, OracleComp.prEvent_eq_tsum_ite, ← ENNReal.tsum_mul_right,
+  rw [tsum_add, OracleComp.prEvent_eq_tsum_ite, OracleComp.prEvent_eq_tsum_ite, ← ENNReal.tsum_mul_right,
     ← ENNReal.tsum_mul_right]
   congr 1 <;> refine tsum_congr fun output => ?_ <;> split_ifs <;>
     simp only [mul_zero, zero_mul]
@@ -245,18 +245,18 @@ theorem expected_leafPotential_cacheQuery_le (hq : q + 1 ≤ 2 ^ 127)
     have hhitValid : output ∈ validDigests parameter cache leafIndex →
         Code.ValidDigest (output) := validDigest_of_mem_validDigests
     by_cases hvalid : Code.ValidDigest (output)
-    · simp only [hvalid, if_true]
+    · simp only [hvalid, ite_true]
       by_cases hhit : output ∈ validDigests parameter cache leafIndex
-      · simp only [hhit, if_true] at hCa ⊢
+      · simp only [hhit, ite_true] at hCa ⊢
         have := leafMain_C_mono (q := q) (K := K + 1) (V := V + 1) hCa
         rw [leafMain_C_add] at this
         linarith
-      · simp only [hhit, if_false, add_zero] at hCa ⊢
+      · simp only [hhit, ite_false, add_zero] at hCa ⊢
         have := leafMain_C_mono (q := q) (K := K + 1) (V := V + 1) hCa
         linarith
     · have hhit : output ∉ validDigests parameter cache leafIndex :=
         fun hmem => hvalid (hhitValid hmem)
-      simp only [hvalid, hhit, if_false, add_zero] at hCa ⊢
+      simp only [hvalid, hhit, ite_false, add_zero] at hCa ⊢
       have := leafMain_C_mono (q := q) (K := K + 1) (V := V) hCa
       linarith
   -- the expectation of the bound
@@ -279,7 +279,7 @@ theorem expected_leafPotential_cacheQuery_le (hq : q + 1 ≤ 2 ^ 127)
               else ENNReal.ofReal A0) +
             (if output ∈ validDigests parameter cache leafIndex then
               ENNReal.ofReal (2 / (realP * realD)) else 0) + ENNReal.ofReal R) := by
-      refine ENNReal.tsum_le_tsum fun output => mul_le_mul' le_rfl ?_
+      refine tsum_le_tsum fun output => mul_le_mul' le_rfl ?_
       refine (ENNReal.ofReal_le_ofReal (hafter output)).trans ?_
       refine (ENNReal.ofReal_add_le).trans (add_le_add ?_ le_rfl)
       refine (ENNReal.ofReal_add_le).trans (add_le_add ?_ ?_)
@@ -289,7 +289,7 @@ theorem expected_leafPotential_cacheQuery_le (hq : q + 1 ≤ 2 ^ 127)
           ENNReal.ofReal (1 - realP) * ENNReal.ofReal A0 +
           hitProb * ENNReal.ofReal (2 / (realP * realD)) + ENNReal.ofReal R := by
       simp_rw [mul_add]
-      rw [ENNReal.tsum_add, ENNReal.tsum_add, tsum_uniform_ite, tsum_uniform_ite,
+      rw [tsum_add, tsum_add, tsum_uniform_ite, tsum_uniform_ite,
         tsum_uniform_const, TargetSum.probEvent_validDigest_uniform, probEvent_invalid_eq]
       have hzero : Pr{let output ← $ᵗ Digest}[¬ output ∈ validDigests parameter cache leafIndex] * 0 = 0 :=
         mul_zero _

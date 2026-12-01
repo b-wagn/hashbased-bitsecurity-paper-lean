@@ -46,7 +46,7 @@ theorem countedSource_query_selected_cost (publicKey : PublicKey) (secretKey : G
       rw [ENNReal.tsum_mul_right, OracleComp.tsum_prEvent_eq_one, one_mul]
       split_ifs <;> exact le_rfl
   | inr request =>
-      simp only [Direct.IsDirectWorldQuery, if_false, zero_add,
+      simp only [Direct.IsDirectWorldQuery, ite_false, zero_add,
         referencePhaseCountsImpl, phaseCountsImpl, StateT.run, OracleComp.tsum_prEvent_map_mul,
         Nat.cast_add, mul_add, tsum_add]
       rw [ENNReal.tsum_mul_right, OracleComp.tsum_prEvent_eq_one, one_mul]
@@ -129,8 +129,9 @@ theorem expectedPrefixEncodingQueries_le (adversary : Adversary) :
       Direct.expectedDirectEncodingQueries adversary + expectedSourceSignerHashes adversary := by
   unfold Deciding.expectedPrefixEncodingQueries Direct.expectedDirectEncodingQueries expectedSourceSignerHashes
   rw [← tsum_add]
-  apply ENNReal.tsum_le_tsum
+  apply tsum_le_tsum
   intro keyResult
+  beta_reduce
   rw [← mul_add]
   exact mul_le_mul' le_rfl (expectedEncodingQueries_adversaryPhase_le adversary _ _ _)
 

@@ -134,7 +134,7 @@ theorem paperImpl_sign_signed (request : SignRequest Msg L)
   show (countedSigningOracle cost scheme sk request).run.run signed = _
   unfold countedSigningOracle
   simp only [WriterT.run_bind, StateT.run_bind, StateT.run_map, paperRun_addTell, paperRun_get,
-    pure_bind, map_pure, hsigned, if_true, WriterT.run_pure, StateT.run_pure]
+    pure_bind, map_pure, hsigned, ite_true, WriterT.run_pure, StateT.run_pure]
   simp
 
 theorem paperImpl_sign_fresh (request : SignRequest Msg L)
@@ -151,7 +151,7 @@ theorem paperImpl_sign_fresh (request : SignRequest Msg L)
   show (countedSigningOracle cost scheme sk request).run.run signed = _
   unfold countedSigningOracle
   simp only [WriterT.run_bind, StateT.run_bind, StateT.run_map, paperRun_addTell, paperRun_get,
-    pure_bind, map_pure, hsigned, Bool.false_eq_true, if_false, paperRun_liftM, paperRun_set,
+    pure_bind, map_pure, hsigned, Bool.false_eq_true, ite_false, paperRun_liftM, paperRun_set,
     WriterT.run_pure, StateT.run_pure, map_bind, bind_map_left, Functor.map_map]
   simp [ofAdd_add, mul_comm]
 
@@ -329,7 +329,7 @@ theorem filterImpl_sign_seen (request : SignRequest Msg L) (seen : List (Fin L))
         liftM ((spec + SigningSpec Msg Sig L).query (.inr request)) :
         FilterRun spec Msg Sig L (Option Sig)).run.run seen = _
   simp only [WriterT.run_bind, StateT.run_bind, StateT.run_map, writerState_run_get, pure_bind,
-    hseen, if_true, AddWriterT.run_addTell]
+    hseen, ite_true, AddWriterT.run_addTell]
   simp
 
 theorem filterImpl_sign_fresh (request : SignRequest Msg L) (seen : List (Fin L))
@@ -351,7 +351,7 @@ theorem filterImpl_sign_fresh (request : SignRequest Msg L) (seen : List (Fin L)
         liftM ((spec + SigningSpec Msg Sig L).query (.inr request)) :
         FilterRun spec Msg Sig L (Option Sig)).run.run seen = _
   simp only [WriterT.run_bind, StateT.run_bind, StateT.run_map, writerState_run_get, pure_bind,
-    hseen, if_false, writerState_run_set, writerState_run_lift,
+    hseen, ite_false, writerState_run_set, writerState_run_lift,
     Functor.map_map]
   simp
 

@@ -40,7 +40,7 @@ theorem probOutput_stopBefore_derivationHit_le_expected {α : Type}
         (((result.2.filter (fun input => decide (MaySeedHit input))).length : ℝ≥0∞) /
           ((2 ^ 256 : Nat) : ℝ≥0∞)) := by
       rw [OracleComp.prEvent_bind_eq_tsum]
-      refine ENNReal.tsum_le_tsum fun result => mul_le_mul' le_rfl ?_
+      refine tsum_le_tsum fun result => mul_le_mul' le_rfl ?_
       simpa only [prEvent_map, Function.comp_def, decide_eq_true_eq] using
         Seeded.probEvent_traceHits_derivationHit_le result.2
     _ = _ := by
@@ -64,8 +64,8 @@ theorem probEvent_random_cache_change_derivationHit_le_expected {α : Type}
   calc
     _ ≤ Pr{let x ← Generic.sampleMasterSeed >>= fun _ => (simulateQ romImpl computation).run' cache}[event x] +
         Pr{let x ← Generic.sampleMasterSeed >>= stopped}[x = none] := by
-      simp only [OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_bind_eq_tsum, ← ENNReal.tsum_add]
-      exact ENNReal.tsum_le_tsum fun seed =>
+      simp only [OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_bind_eq_tsum, ← tsum_add]
+      exact tsum_le_tsum fun seed =>
         (mul_le_mul' le_rfl (Seeded.probEvent_cache_change_le (Seeded.DerivationHit seed)
           computation (initial seed) cache (hagree seed) event)).trans_eq (mul_add ..)
     _ ≤ _ := by
@@ -93,7 +93,7 @@ theorem forgeAdvantage_deterministic_le_table_expectedSeed (adversary : Adversar
           expectedSimulatedQueryCount romImpl (Seeded.hashBad MaySeedHit)
             (Seeded.tableGameAfterSecrets adversary (material.1) (material.2.1)
               material.2.2) ∅ / ((2 ^ 256 : Nat) : ℝ≥0∞)) := by
-      refine ENNReal.tsum_le_tsum fun material => mul_le_mul' le_rfl ?_
+      refine tsum_le_tsum fun material => mul_le_mul' le_rfl ?_
       have h := probEvent_random_cache_change_derivationHit_le_expected
         (Seeded.tableGameAfterSecrets adversary (material.1) (material.2.1) material.2.2)
         (fun seed => Seeded.signingDerivationCache seed material.1 material.2.1 material.2.2) ∅
@@ -101,7 +101,7 @@ theorem forgeAdvantage_deterministic_le_table_expectedSeed (adversary : Adversar
       simpa only [OracleComp.prEvent_bind_eq_tsum] using h
     _ = _ := by
       simp_rw [mul_add, div_eq_mul_inv, ← mul_assoc]
-      rw [ENNReal.tsum_add, ENNReal.tsum_mul_right]
+      rw [tsum_add, ENNReal.tsum_mul_right]
       rfl
 
 end Xmss.TargetSum.Seeded

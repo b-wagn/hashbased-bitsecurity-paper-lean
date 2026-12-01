@@ -189,7 +189,7 @@ theorem phaseBudget_step (publicKey : PublicKey) (secretKey : Generic.SecretKey)
   · obtain ⟨mid, hmid⟩ := probComp_support_nonempty
       ((cappedCacheTracedMappedAdversaryImpl publicKey secretKey input).run state)
     obtain ⟨counts, -, hdirect, hle, -⟩ := hafter mid hmid
-    rw [if_pos hP] at hdirect
+    rw [ite_eq_left hP] at hdirect
     omega
   · obtain ⟨counts, hcache, hdirect, hle, hcont⟩ := hafter mid hmid
     refine ⟨remaining - (counts.direct - direct), ?_, counts.direct, counts.signing, ?_⟩

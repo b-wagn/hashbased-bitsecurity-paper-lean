@@ -18,13 +18,13 @@ theorem exists_left_of_relTriple_support {α β : Type} {left : ProbComp α} {ri
     (result : β) (hresult : result ∈ support right) :
     ∃ source ∈ support left, relation source result := by
   by_contra hnone
-  push_neg at hnone
+  push Not at hnone
   have hle := prEvent_le_of_relTriple (relTriple_symm (relTriple_with_support hrel))
     (p := fun output => output = result) (q := fun _ => False)
     fun output source hpair houtput => hnone source hpair.2.1 (houtput ▸ hpair.1)
   rw [prEvent_false] at hle
   exact ((OracleComp.prEvent_pos_iff right (fun output => output = result)).mpr
-    ⟨result, hresult, rfl⟩).ne' (le_antisymm hle zero_le')
+    ⟨result, hresult, rfl⟩).ne' (le_antisymm hle zero_le)
 
 namespace CappedExecution
 

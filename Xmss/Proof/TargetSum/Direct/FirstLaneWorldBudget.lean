@@ -30,7 +30,7 @@ theorem globalFirstLane_hash_encodingSamples_le
         change (encodingInputLeafIndex? secretKey.parameter input).isSome = true
         rw [hencoding]
         rfl
-      rw [if_pos hquery]
+      rw [ite_eq_left hquery]
       rw [CappedExecution.globalFirstLaneAttackerHashQueryRun_eq_some _ _ _ _ hencoding] at hresult
       cases hcached : state.cache input with
       | some output =>

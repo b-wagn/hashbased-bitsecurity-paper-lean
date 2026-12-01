@@ -61,12 +61,12 @@ theorem unsigned_top_keyResult_le (adversary : Adversary)
         exact hevent.2)]
       exact zero_le
     by_cases hguess : guessed before
-    · rw [if_pos hguess]
+    · rw [ite_eq_left hguess]
       exact (prEvent_le_one _).trans (le_add_of_le_left (le_add_right le_rfl))
     by_cases hcollision : collision before
-    · rw [if_neg hguess, zero_add, if_pos hcollision]
+    · rw [ite_eq_right hguess, zero_add, ite_eq_left hcollision]
       exact (prEvent_le_one _).trans le_self_add
-    rw [if_neg hguess, if_neg hcollision, zero_add, zero_add, if_pos hlog, mul_one]
+    rw [ite_eq_right hguess, ite_eq_right hcollision, zero_add, zero_add, ite_eq_left hlog, mul_one]
     calc
       _ ≤ expectedSimulatedQueryCount romImpl
           (RandomOracle.IsRelevantHashQuery fun input => topTarget keyResult.1.2 keyResult.2 input ≠ input)
@@ -117,15 +117,16 @@ theorem unsigned_top_keyResult_le (adversary : Adversary)
     _ ≤ ∑' before, Pr{let x ← prefixRun}[x = before] *
         ((if guessed before then 1 else 0) + (if collision before then 1 else 0) +
           digestInverse * (if before.1.2 = [] then 1 else 0)) := by
-      apply ENNReal.tsum_le_tsum
+      apply tsum_le_tsum
       intro before
+      beta_reduce
       by_cases hbefore : before ∈ support prefixRun
       · exact mul_le_mul' le_rfl (hpointwise before hbefore)
       · change Pr{let x ← prefixRun}[x = before] * _ ≤ Pr{let x ← prefixRun}[x = before] * _
         simp only [(prEvent_eq_zero_of_not_mem_support _) hbefore, zero_mul, le_refl]
     _ = Pr{let x ← prefixRun}[guessed x] + Pr{let x ← prefixRun}[collision x] +
         digestInverse * unsignedPrefixProbability adversary keyResult := by
-      simp only [mul_add, ENNReal.tsum_add]
+      simp only [mul_add, tsum_add]
       congr 1
       · congr 1 <;> rw [OracleComp.prEvent_eq_tsum_ite] <;>
           apply tsum_congr <;> intro before <;> split_ifs <;> simp

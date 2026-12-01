@@ -32,7 +32,7 @@ theorem neighbor_euf_gameCounted_eq_strong :
       Generic.xmss neighborSufCmaAdversary := by
   rw [neighbor_gameCounted_everything]
   unfold EUFCMA.gameCounted
-  simp only [CountingMode.everything, costIf, if_true, Modes.charge_hashCost_eq_countHashQueries]
+  simp only [CountingMode.everything, costIf, ite_true, Modes.charge_hashCost_eq_countHashQueries]
   have hmain := fun (publicKey : PublicKey) (secretKey : Generic.Seeded.SecretKey) =>
     neighborMain_counted Generic.xmss secretKey publicKey
   simp only [neighborSufCmaAdversary, hmain, bind_assoc, pure_bind, neighbor_request_fresh, not_false_eq_true,

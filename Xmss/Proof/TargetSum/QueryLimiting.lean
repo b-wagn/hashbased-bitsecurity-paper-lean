@@ -46,9 +46,9 @@ theorem limit_preserves_queryBound (other : Index → Prop) [DecidablePred other
       rw [OracleComp.isQueryBoundP_query_bind_iff] at hbound
       rw [limit_query_bind]
       by_cases hstop : selected input ∧ fuel = 0
-      · rw [if_pos hstop]
+      · rw [ite_eq_left hstop]
         simp
-      · rw [if_neg hstop, OracleComp.isQueryBoundP_query_bind_iff]
+      · rw [ite_eq_right hstop, OracleComp.isQueryBoundP_query_bind_iff]
         exact ⟨hbound.1, fun answer => ih answer _ _ (hbound.2 answer)⟩
 
 section Trace
@@ -86,12 +86,12 @@ theorem limit_success_support (fuel : Nat) (computation : OracleComp spec α)
   | query_bind input next ih =>
       rw [limit_query_bind] at hresult
       by_cases hstop : selected input ∧ fuel = 0
-      · rw [if_pos hstop] at hresult
+      · rw [ite_eq_left hstop] at hresult
         simp only [simulateQ_pure, WriterT.run_pure, support_pure,
           Set.mem_singleton_iff] at hresult
         subst result
         cases hvalue
-      · rw [if_neg hstop, run_trace_query_bind, mem_support_bind_iff] at hresult
+      · rw [ite_eq_right hstop, run_trace_query_bind, mem_support_bind_iff] at hresult
         obtain ⟨head, hhead, htail⟩ := hresult
         rw [support_map] at htail
         obtain ⟨tail, htail, rfl⟩ := htail
@@ -124,9 +124,9 @@ theorem simulate_limit_eq (fuel : Nat) (computation : OracleComp spec α)
         obtain ⟨tail, htail⟩ := probComp_support_nonempty (simulateQ impl (next head.1)).run
         have h := hcont head hhead tail htail
         rintro ⟨hselected, rfl⟩
-        simp only [if_pos hselected] at h
+        simp only [ite_eq_left hselected] at h
         omega
-      rw [limit_query_bind, if_neg haffordable, run_trace_query_bind,
+      rw [limit_query_bind, ite_eq_right haffordable, run_trace_query_bind,
         run_trace_query_bind, map_bind]
       refine bind_congr_of_forall_mem_support _ fun head hhead => ?_
       rw [ih head.1 (fuel - if selected input then 1 else 0) (fun tail htail => by
@@ -152,12 +152,12 @@ theorem limit_trace_budget (fuel : Nat) (computation : OracleComp spec α)
   | query_bind input next ih =>
       rw [limit_query_bind] at hresult
       by_cases hstop : selected input ∧ fuel = 0
-      · rw [if_pos hstop] at hresult
+      · rw [ite_eq_left hstop] at hresult
         simp only [simulateQ_pure, WriterT.run_pure, support_pure,
           Set.mem_singleton_iff] at hresult
         subst result
         simp [measure_empty]
-      · rw [if_neg hstop, run_trace_query_bind, mem_support_bind_iff] at hresult
+      · rw [ite_eq_right hstop, run_trace_query_bind, mem_support_bind_iff] at hresult
         obtain ⟨head, hhead, htail⟩ := hresult
         rw [support_map] at htail
         obtain ⟨tail, htail, rfl⟩ := htail
@@ -165,10 +165,10 @@ theorem limit_trace_budget (fuel : Nat) (computation : OracleComp spec α)
         change measure (head.2 ++ tail.2) + tail.1.2 = fuel
         rw [measure_append, measure_query input head hhead]
         by_cases hselected : selected input
-        · rw [if_pos hselected] at h ⊢
+        · rw [ite_eq_left hselected] at h ⊢
           have hpos : fuel ≠ 0 := fun hzero => hstop ⟨hselected, hzero⟩
           omega
-        · rw [if_neg hselected] at h ⊢
+        · rw [ite_eq_right hselected] at h ⊢
           omega
 
 end Trace

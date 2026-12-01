@@ -51,9 +51,9 @@ theorem card_fixed_le (positions : Finset (Fin messageDigits)) (value : Digit) :
     intro digits hdigits
     refine Fintype.mem_piFinset.mpr fun i => ?_
     by_cases hi : i ∈ positions
-    · rw [if_pos hi]
+    · rw [ite_eq_left hi]
       exact Finset.mem_singleton.mpr ((Finset.mem_filter.mp hdigits).2 i hi)
-    · rw [if_neg hi]
+    · rw [ite_eq_right hi]
       exact Finset.mem_univ _
   refine le_trans (Finset.card_le_card hsub) (le_of_eq ?_)
   rw [Fintype.card_piFinset,
@@ -79,14 +79,14 @@ theorem card_fixed_pair_le (first second : Finset (Fin messageDigits)) (value ot
     obtain ⟨hfirst, hsecond⟩ := (Finset.mem_filter.mp hdigits).2
     refine Fintype.mem_piFinset.mpr fun i => ?_
     by_cases hi : i ∈ first ∪ second
-    · rw [if_pos hi]
+    · rw [ite_eq_left hi]
       refine Finset.mem_singleton.mpr ?_
       by_cases hfirstMem : i ∈ first
-      · rw [if_pos hfirstMem]
+      · rw [ite_eq_left hfirstMem]
         exact hfirst i hfirstMem
-      · rw [if_neg hfirstMem]
+      · rw [ite_eq_right hfirstMem]
         exact hsecond i ((Finset.mem_union.mp hi).resolve_left hfirstMem)
-    · rw [if_neg hi]
+    · rw [ite_eq_right hi]
       exact Finset.mem_univ _
   refine le_trans (Finset.card_le_card hsub) (le_of_eq ?_)
   rw [Fintype.card_piFinset,

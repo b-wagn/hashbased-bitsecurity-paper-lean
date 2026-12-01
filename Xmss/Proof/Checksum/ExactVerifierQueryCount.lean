@@ -40,7 +40,7 @@ theorem authenticationNodeHash (parameter : PublicParameter) (leafIndex : LeafIn
     ExactQueryCount (Generic.Verify.authenticationNodeHash parameter leafIndex level current sibling :
       OracleComp HashSpec Digest) 1 := by
   unfold Generic.Verify.authenticationNodeHash
-  simp only [hlevel, dif_pos]
+  simp only [hlevel, dite_eq_left]
   split <;> exact ExactQueryCount.tweakableHash _ _ _
 
 theorem authenticationRoot (parameter : PublicParameter) (leafIndex : LeafIndex)

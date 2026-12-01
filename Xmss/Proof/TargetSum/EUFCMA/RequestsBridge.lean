@@ -42,7 +42,7 @@ theorem impl_requests_eq (secretKey : Generic.Seeded.SecretKey) :
   · rfl
   · rfl
   · simpa only [QueryImpl.add_apply_inr, QueryImpl.withAddCost_apply,
-      AdversaryBridge.adversaryImpl, charged_sign, if_true] using signingOracleCounted_request secretKey request
+      AdversaryBridge.adversaryImpl, charged_sign, ite_true] using signingOracleCounted_request secretKey request
 
 theorem gameCounted_eq (adversary : AdversaryBridge.StatementAdversary) :
     gameCounted mode (RandomOracleModel.hashCost HashInput Digest) Generic.xmss adversary = (do
@@ -53,7 +53,7 @@ theorem gameCounted_eq (adversary : AdversaryBridge.StatementAdversary) :
       pure (decide (Unforgeability.SigningTranscript.Valid log ∧
         ¬Unforgeability.SigningTranscript.ContainsRequest log forgery) && verified, charged)) := by
   unfold gameCounted
-  simp only [Unforgeability.costIf, Bool.false_eq_true, if_false, if_true,
+  simp only [Unforgeability.costIf, Bool.false_eq_true, ite_false, ite_true,
     Modes.charge_zero, impl_requests_eq, bind_map_left]
   apply bind_congr
   rintro ⟨publicKey, secretKey⟩

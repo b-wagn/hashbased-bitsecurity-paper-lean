@@ -88,7 +88,7 @@ theorem transferEncoding_val (encoding : Encoding) (transfer : DigitTransfer enc
       (encoding chain).val + (if chain = transfer.2.1 then 1 else 0) := by
   by_cases hlower : chain = transfer.1.1
   · subst chain
-    simp only [transferEncoding_lower, if_true, if_neg (Ne.symm transfer.2.2.2), Nat.add_zero]
+    simp only [transferEncoding_lower, ite_true, ite_eq_right (Ne.symm transfer.2.2.2), Nat.add_zero]
     have h := transfer.1.2
     omega
   · by_cases hupper : chain = transfer.2.1
@@ -234,7 +234,7 @@ theorem messageTransfer_valid (encoding : Encoding) (hvalid : Valid encoding)
     have hsum := checksum_transfer encoding transfer
     have hup : ∃ k, transfer.2.1 = messageChain k := ⟨i, rfl⟩
     have hlow : ∃ k, transfer.1.1 = messageChain k := ⟨j, rfl⟩
-    rw [if_pos hup, if_pos hlow] at hsum
+    rw [ite_eq_left hup, ite_eq_left hlow] at hsum
     have hcsum : checksum (messagePart (transferEncoding encoding transfer)) =
         checksum (messagePart encoding) := by omega
     rw [hcsum, transferEncoding_other encoding transfer _
@@ -343,7 +343,7 @@ noncomputable def digestOfEncoding (encoding : Encoding) : Digest :=
 theorem encode_digestOfEncoding (encoding : Encoding) (hvalid : Valid encoding) :
     encode (digestOfEncoding encoding) = encoding := by
   unfold digestOfEncoding
-  rw [dif_pos hvalid]
+  rw [dite_eq_left hvalid]
   exact Classical.choose_spec (exists_digest_of_valid hvalid)
 
 theorem digestOfEncoding_decode (encoding : Encoding) (hvalid : Valid encoding) :

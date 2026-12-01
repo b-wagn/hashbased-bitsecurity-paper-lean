@@ -27,7 +27,7 @@ theorem expectedEncodingQueries_withForgedEncodingQuery_eq (adversary : Adversar
   rw [expectedSimulatedQueryCount_bind]
   simp only [expectedSimulatedQueryCount_query_bind, expectedSimulatedQueryCount_pure,
     mul_zero, tsum_zero, add_zero, Direct.IsDirectEncodingQuery, hparameter,
-    encodingInputLeafIndex?_encodingInput, Option.isSome_some, if_true,
+    encodingInputLeafIndex?_encodingInput, Option.isSome_some, ite_true,
     mul_one, OracleComp.tsum_prEvent_eq_one]
 
 theorem expectedDirectEncodingQueries_withForgedEncodingQuery (adversary : Adversary) :

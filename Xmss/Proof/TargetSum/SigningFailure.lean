@@ -111,7 +111,7 @@ theorem checkTrials_run_of_fails :
       simp only [Nat.add_zero] at hrandomizer hdigest
       simp only [checkTrials, simulateQ_bind, StateT.run_bind]
       rw [romImpl_run_cached hrandomizer, pure_bind, romImpl_run_cached hdigest, pure_bind]
-      simp only [hdecode, Option.isNone_none, if_true]
+      simp only [hdecode, Option.isNone_none, ite_true]
       exact ih (trial + 1) cache fun index hindex => by
         simpa [Nat.add_assoc, Nat.add_comm 1] using hfails (index + 1) (by omega)
 
@@ -126,7 +126,7 @@ theorem probEvent_signingFails_le_check {α : Type} (computation : OracleComp Or
   classical
   rw [simulateQ_bind, StateT.run'_eq, StateT.run_bind, prEvent_map, OracleComp.prEvent_bind_eq_tsum,
     OracleComp.prEvent_eq_tsum_ite]
-  refine ENNReal.tsum_le_tsum fun result => ?_
+  refine tsum_le_tsum fun result => ?_
   split_ifs with hfails
   · rw [checkTrials_run_of_fails parameter seed leafIndex message signingAttemptLimit 0 result.2
       (fun index hindex => by simpa using hfails index hindex)]
@@ -286,12 +286,12 @@ theorem checkTrials_true_of_cached :
         pure_bind] at hresult
       cases hdecode : Code.decodeDigest (digestOutput) with
       | some encoding =>
-          simp only [hdecode, Option.isNone_some, Bool.false_eq_true, if_false, simulateQ_pure,
+          simp only [hdecode, Option.isNone_some, Bool.false_eq_true, ite_false, simulateQ_pure,
             StateT.run_pure, support_pure, Set.mem_singleton_iff] at hresult
           rw [hresult] at htrue
           simp at htrue
       | none =>
-          simp only [hdecode, Option.isNone_none, if_true] at hresult
+          simp only [hdecode, Option.isNone_none, ite_true] at hresult
           have hrest := ih (trial + 1) presampled cache hle (fun index hindex => by
             have := hchain (index + 1) (by omega)
             rwa [show trial + (index + 1) = trial + 1 + index by omega] at this) result hresult htrue
@@ -315,7 +315,7 @@ theorem probEvent_signingFails_le_presampled {α : Type} (computation : OracleCo
       signingAttemptLimit 0 ∅ (by simp [signingAttemptLimit]) (fun _ _ => rfl)).prEvent_eq
       (· = true),
     OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_eq_tsum_ite]
-  refine ENNReal.tsum_le_tsum fun presampled => ?_
+  refine tsum_le_tsum fun presampled => ?_
   by_cases hsupport : presampled ∈ support
       (presampleChain parameter seed leafIndex message signingAttemptLimit 0 ∅)
   · obtain ⟨-, hchain⟩ := presampleChain_support parameter seed leafIndex message
@@ -445,7 +445,7 @@ theorem probEvent_presampleChain_fails_le :
               (digestInput parameter leafIndex message randomizerOutput) ≠ none
             rw [hcached]
             simp
-          rw [if_pos hmem]
+          rw [ite_eq_left hmem]
           refine le_add_right ((prEvent_mono _ _ _ hshift).trans (hrestBound _ hfreshAfter ?_))
           rw [hcard₁]
           omega
@@ -462,7 +462,7 @@ theorem probEvent_presampleChain_fails_le :
               ∑' digestOutput, Pr{let x ← $ᵗ Digest}[x = digestOutput] *
                 (if Code.decodeDigest (digestOutput) = none then rest
                   else 0) := by
-              refine ENNReal.tsum_le_tsum fun digestOutput => mul_le_mul_right ?_ _
+              refine tsum_le_tsum fun digestOutput => mul_le_mul_right ?_ _
               have hfresh₂ : ∀ index < count,
                   ((cache.cacheQuery (randomizerInput parameter seed leafIndex message trial)
                     randomizerOutput).cacheQuery
@@ -520,7 +520,7 @@ theorem probEvent_presampleChain_fails_le :
               ((if randomizerOutput ∈
                   cachedRandomizers parameter leafIndex message cache then rest else 0) +
                 (1 - TargetSum.acceptanceProbability) * rest) :=
-          ENNReal.tsum_le_tsum fun randomizerOutput => mul_le_mul_right (hstep randomizerOutput) _
+          tsum_le_tsum fun randomizerOutput => mul_le_mul_right (hstep randomizerOutput) _
         _ ≤ Pr{let output ← $ᵗ Digest}[output ∈
                 cachedRandomizers parameter leafIndex message cache] * rest +
               (1 - TargetSum.acceptanceProbability) * rest := by

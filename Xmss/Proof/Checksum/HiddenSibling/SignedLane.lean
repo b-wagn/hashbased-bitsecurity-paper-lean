@@ -79,11 +79,11 @@ theorem decidingSecondLane_signed_afterKeygen_le_expected (adversary : Adversary
         rw [← (Deciding.verificationPhase_support _ _ _ _ _ hexecution).2.2.2.1]
         exact hevent.2.2.2)]
       exact zero_le
-    rw [if_pos hsigned, mul_one]
+    rw [ite_eq_left hsigned, mul_one]
     by_cases hcollision : collision prefixResult
-    · rw [if_pos hcollision]
+    · rw [ite_eq_left hcollision]
       exact le_add_right (prEvent_le_one _)
-    · rw [if_neg hcollision, zero_add]
+    · rw [ite_eq_right hcollision, zero_add]
       calc
         _ ≤ expectedSimulatedQueryCount romImpl
               (RandomOracle.IsRelevantHashQuery fun input =>
@@ -117,8 +117,9 @@ theorem decidingSecondLane_signed_afterKeygen_le_expected (adversary : Adversary
         ((if collision prefixResult then 1 else 0) +
           (48 : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞) *
             (if prefixResult.1.2 ≠ [] then 1 else 0)) := by
-      apply ENNReal.tsum_le_tsum
+      apply tsum_le_tsum
       intro prefixResult
+      beta_reduce
       by_cases hprefix : prefixResult ∈ support adversaryRun
       · gcongr
         exact hpointwise prefixResult hprefix
@@ -128,7 +129,7 @@ theorem decidingSecondLane_signed_afterKeygen_le_expected (adversary : Adversary
         (48 : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞) *
           ∑' prefixResult, Pr{let x ← adversaryRun}[x = prefixResult] *
             (if prefixResult.1.2 ≠ [] then 1 else 0) := by
-      rw [← ENNReal.tsum_mul_left, ← ENNReal.tsum_add]
+      rw [← ENNReal.tsum_mul_left, ← tsum_add]
       apply tsum_congr
       intro prefixResult
       ring
@@ -180,8 +181,9 @@ theorem decidingSecondLane_signed_probability_le_expected (adversary : Adversary
     _ ≤ ∑' keyResult, Pr{let x ← (simulateQ romImpl precomputedScheme.keygen).run ∅}[x = keyResult] *
         (count keyResult / ((2 ^ digestBits : ℕ) : ℝ≥0∞) +
           (48 : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞) * signed keyResult) := by
-      apply ENNReal.tsum_le_tsum
+      apply tsum_le_tsum
       intro keyResult
+      beta_reduce
       by_cases hkeygen : keyResult ∈ support
           ((simulateQ romImpl precomputedScheme.keygen).run ∅)
       · apply mul_le_mul' le_rfl
@@ -203,7 +205,7 @@ theorem decidingSecondLane_signed_probability_le_expected (adversary : Adversary
     _ = Direct.expectedDirectStructuralQueries adversary / ((2 ^ digestBits : ℕ) : ℝ≥0∞) +
         (48 : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞) * signedProbability adversary := by
       simp_rw [mul_add]
-      rw [ENNReal.tsum_add]
+      rw [tsum_add]
       congr 1
       · simp_rw [div_eq_mul_inv, ← mul_assoc]
         rw [ENNReal.tsum_mul_right]

@@ -151,7 +151,7 @@ theorem pruneDirect_zero_isWeightedBound {α : Type} (signCost budget : ℕ)
       rcases input with (uniformInput | hashInput) | request
       · rw [Direct.pruneDirect_uniform_bind, isWeightedBound_query_bind_iff]
         exact ⟨h.1, fun answer => ih answer _ (h.2 answer)⟩
-      · rw [Direct.pruneDirect_hash_bind, if_pos rfl]
+      · rw [Direct.pruneDirect_hash_bind, ite_eq_left rfl]
         exact ih default budget ((h.2 default).mono (Nat.sub_le _ _))
       · rw [Direct.pruneDirect_sign_bind, isWeightedBound_query_bind_iff]
         exact ⟨h.1, fun answer => ih answer _ (h.2 answer)⟩
@@ -179,7 +179,7 @@ theorem expected_direct_add_sign_le {α σ : Type}
           signCost * ∑' result, Pr{let x ← (impl input).run state}[x = result] *
             expectedSimulatedQueryCount impl IsSignQuery (next result.1) result.2 ≤
           ((budget - actionWeight signCost input : ℕ) : ℝ≥0∞) := by
-        rw [← ENNReal.tsum_mul_left, ← ENNReal.tsum_add]
+        rw [← ENNReal.tsum_mul_left, ← tsum_add]
         refine le_of_eq_of_le (b := ∑' result, Pr{let x ← (impl input).run state}[x = result] *
           (expectedSimulatedQueryCount impl Direct.IsDirectHashQuery (next result.1) result.2 +
             signCost * expectedSimulatedQueryCount impl IsSignQuery (next result.1) result.2))
@@ -238,7 +238,7 @@ theorem expectedSign_eq_of_uniformFaithful {α σ τ : Type}
       rcases input with (uniformInput | hashInput) | request
       · rw [expectedSimulatedQueryCount_query_bind, expectedSimulatedQueryCount_query_bind,
           hleft, hright, OracleComp.tsum_prEvent_map_mul, OracleComp.tsum_prEvent_map_mul]
-        simp only [IsSignQuery, if_false, zero_add]
+        simp only [IsSignQuery, ite_false, zero_add]
         refine tsum_congr fun sample => congrArg _ ?_
         exact ih sample _ (h.2 sample) (by simpa [actionWeight] using hbudget) _ _
       · have hnone : (liftM ((OracleWorld + SigningSpec).query (.inl (.inr hashInput))) >>=
@@ -252,12 +252,12 @@ theorem expectedSign_eq_of_uniformFaithful {α σ τ : Type}
           simp [actionWeight] at this
           omega
         rw [expectedSimulatedQueryCount_query_bind, expectedSimulatedQueryCount_query_bind]
-        simp only [IsSignQuery, if_true]
+        simp only [IsSignQuery, ite_true]
         congr 1
-        rw [ENNReal.tsum_eq_zero.mpr fun result => by
+        rw [tsum_eq_zero_iff.mpr fun result => by
             rw [expectedSign_eq_zero _ _ ((h.2 result.1).noSign (by simpa [actionWeight] using hcost)),
               mul_zero],
-          ENNReal.tsum_eq_zero.mpr fun result => by
+          tsum_eq_zero_iff.mpr fun result => by
             rw [expectedSign_eq_zero _ _ ((h.2 result.1).noSign (by simpa [actionWeight] using hcost)),
               mul_zero]]
 
@@ -287,7 +287,7 @@ theorem expectedSign_pruneDirect_zero_eq {α σ : Type}
           rw [isQueryBoundP_query_bind_iff]
           exact ⟨Or.inl (by simp [IsSignQuery]), fun answer => by
             simpa [IsSignQuery] using (h.2 answer).noSign hlow⟩
-        rw [Direct.pruneDirect_hash_bind, if_pos rfl, expectedSign_eq_zero _ _ hnone,
+        rw [Direct.pruneDirect_hash_bind, ite_eq_left rfl, expectedSign_eq_zero _ _ hnone,
           expectedSign_eq_zero _ _
             ((pruneDirect_zero_isWeightedBound signCost _ _ (h.2 default)).noSign hlow)]
       · rw [Direct.pruneDirect_sign_bind, expectedSimulatedQueryCount_query_bind,

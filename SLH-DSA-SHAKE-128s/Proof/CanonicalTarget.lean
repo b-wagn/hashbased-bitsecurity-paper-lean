@@ -54,7 +54,7 @@ theorem canonicalTarget_canonical (publicSeed : Digest) (cells : Cells)
   have hhonest : Honest cells parsed := by
     intro child hchild
     exact hvalues child (hparent ▸ hchild)
-  simp only [canonicalTarget, hparse, if_pos hhonest]
+  simp only [canonicalTarget, hparse, ite_eq_left hhonest]
 
 /-- A cache all of whose inputs are honest canonical queries is clean for this target. -/
 theorem clean_of_canonical_cache (publicSeed : Digest) (cells : Cells)
@@ -87,7 +87,7 @@ theorem canonicalTarget_deviating (publicSeed : Digest) (cells candidates : Cell
       rw [← hvalues child hchild']
       exact hhonest child hchild'
     rw [canonicalTarget, hparse]
-    simp only [if_neg hnotHonest, hparent]
+    simp only [ite_eq_right hnotHonest, hparent]
 
 /-- The bridge from an extracted structural fault to a charged hit: a deviating query whose
 answer truncates to the canonical parent cell is an instance of `FreshHitBound.Hit`. -/

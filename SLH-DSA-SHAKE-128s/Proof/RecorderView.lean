@@ -127,7 +127,7 @@ theorem appendedOf_of_cached (leftKeep rightKeep : Bytes → σ → Prop) (input
     (hcached : CacheView.cacheOf state.1 input = some cached) :
     appendedOf leftKeep rightKeep input state answer = state.2 := by
   classical
-  rw [appendedOf, if_neg (by rw [hcached]; simp), if_neg (by rw [hcached]; simp)]
+  rw [appendedOf, ite_eq_right (by rw [hcached]; simp), ite_eq_right (by rw [hcached]; simp)]
 
 open scoped Classical in
 theorem appendedOf_of_left (leftKeep rightKeep : Bytes → σ → Prop) (input : Bytes)
@@ -136,7 +136,7 @@ theorem appendedOf_of_left (leftKeep rightKeep : Bytes → σ → Prop) (input :
     appendedOf leftKeep rightKeep input state answer =
       (state.2.1 ++ [(input, answer)], state.2.2) := by
   classical
-  rw [appendedOf, if_pos ⟨hfresh, hleft⟩]
+  rw [appendedOf, ite_eq_left ⟨hfresh, hleft⟩]
 
 open scoped Classical in
 theorem appendedOf_of_right (leftKeep rightKeep : Bytes → σ → Prop) (input : Bytes)
@@ -146,7 +146,7 @@ theorem appendedOf_of_right (leftKeep rightKeep : Bytes → σ → Prop) (input 
     appendedOf leftKeep rightKeep input state answer =
       (state.2.1, state.2.2 ++ [(input, answer)]) := by
   classical
-  rw [appendedOf, if_neg (fun hboth => hleft hboth.2), if_pos ⟨hfresh, hright⟩]
+  rw [appendedOf, ite_eq_right (fun hboth => hleft hboth.2), ite_eq_left ⟨hfresh, hright⟩]
 
 open scoped Classical in
 theorem appendedOf_of_neither (leftKeep rightKeep : Bytes → σ → Prop) (input : Bytes)
@@ -154,7 +154,7 @@ theorem appendedOf_of_neither (leftKeep rightKeep : Bytes → σ → Prop) (inpu
     (hright : ¬ rightKeep input state.1) :
     appendedOf leftKeep rightKeep input state answer = state.2 := by
   classical
-  rw [appendedOf, if_neg (fun hboth => hleft hboth.2), if_neg (fun hboth => hright hboth.2)]
+  rw [appendedOf, ite_eq_right (fun hboth => hleft hboth.2), ite_eq_right (fun hboth => hright hboth.2)]
 
 open scoped Classical in
 /-- **The target recording after a step, as a list**: unchanged, or this query's own entry

@@ -188,7 +188,7 @@ theorem splitTapeRecorder_run_left_cons
         (leftRecord ++ [(input, head)], rightRecord))) : ProbComp _) := by
   classical
   simp only [splitTapeRecorder, StateT.run]
-  rw [if_pos ⟨hfresh, hleft⟩]
+  rw [ite_eq_left ⟨hfresh, hleft⟩]
 
 open scoped Classical in
 theorem splitTapeRecorder_run_left_nil
@@ -203,7 +203,7 @@ theorem splitTapeRecorder_run_left_nil
           (leftRecord ++ [(input, value)], rightRecord))) : ProbComp _) := by
   classical
   simp only [splitTapeRecorder, StateT.run]
-  rw [if_pos ⟨hfresh, hleft⟩]
+  rw [ite_eq_left ⟨hfresh, hleft⟩]
 
 open scoped Classical in
 theorem splitTapeRecorder_run_right_cons
@@ -218,7 +218,7 @@ theorem splitTapeRecorder_run_right_cons
         (leftRecord, rightRecord ++ [(input, head)]))) : ProbComp _) := by
   classical
   simp only [splitTapeRecorder, StateT.run]
-  rw [if_neg (fun h => hleft h.2), if_pos ⟨hfresh, hright⟩]
+  rw [ite_eq_right (fun h => hleft h.2), ite_eq_left ⟨hfresh, hright⟩]
 
 open scoped Classical in
 theorem splitTapeRecorder_run_right_nil
@@ -234,7 +234,7 @@ theorem splitTapeRecorder_run_right_nil
           (leftRecord, rightRecord ++ [(input, value)]))) : ProbComp _) := by
   classical
   simp only [splitTapeRecorder, StateT.run]
-  rw [if_neg (fun h => hleft h.2), if_pos ⟨hfresh, hright⟩]
+  rw [ite_eq_right (fun h => hleft h.2), ite_eq_left ⟨hfresh, hright⟩]
 
 open scoped Classical in
 theorem splitTapeRecorder_run_other
@@ -248,7 +248,7 @@ theorem splitTapeRecorder_run_other
         (pure (step.1, (step.2, tapes, records)) : ProbComp _) := by
   classical
   simp only [splitTapeRecorder, StateT.run]
-  rw [if_neg hskip, if_neg hskip']
+  rw [ite_eq_right hskip, ite_eq_right hskip']
 
 /-! ### The same shapes for the drawing recorder -/
 
@@ -494,7 +494,7 @@ theorem sum_tsum_comm {Index Result : Type} [DecidableEq Index] (indices : Finse
   refine Finset.induction_on indices ?_ ?_
   · simp
   · intro head rest hhead ih
-    rw [Finset.sum_insert hhead, ih, ← ENNReal.tsum_add]
+    rw [Finset.sum_insert hhead, ih, ← tsum_add]
     refine tsum_congr fun result => ?_
     rw [Finset.sum_insert hhead]
 

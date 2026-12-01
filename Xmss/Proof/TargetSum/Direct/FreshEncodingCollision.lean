@@ -77,7 +77,7 @@ theorem verificationPhase_fresh_encoding_probability_le (publicKey : PublicKey) 
       obtain ⟨hentry, _hepoch⟩ := Deciding.returned_of_returnedAt _ _ pair.1 pair.2 hreturned
       obtain ⟨encoding, hdecode, _hsignature⟩ := hlog pair.1 pair.2 hentry
       have haccepted := hasAcceptedEncoding_of_decode _ _ _ _ _ _ hdecode
-      rw [if_pos haccepted, verificationPhase_run_fresh _ _ _ _ hfresh]
+      rw [ite_eq_left haccepted, verificationPhase_run_fresh _ _ _ _ hfresh]
       let target := CacheView.encodingHash cache secretKey.parameter pair.1.epoch
         (pair.1.message, pair.2.randomness)
       calc

@@ -141,7 +141,7 @@ theorem statementCountedRun_eq {α : Type} (secretKey : Generic.Seeded.SecretKey
                 (QueryCounting.counted Direct.IsDirectHashQuery (next answer))).run := ih
         simp only [WriterT.run_map, ih', map_bind, bind_map_left,
           Functor.map_map, simulateQ_pure, WriterT.run_pure,
-          bind_pure_comp, Direct.not_isDirectHashQuery_sign, if_false, zero_add, map_pure]
+          bind_pure_comp, Direct.not_isDirectHashQuery_sign, ite_false, zero_add, map_pure]
         congr 1
         funext answer
         congr 1
@@ -173,7 +173,7 @@ theorem adversary_weighted_bound (adversary : AdversaryBridge.StatementAdversary
   simp only [SUFCMA.notion, RandomOracleModel.run]
   rw [← AdversaryBridge.romImpl_eq]
   unfold SUFCMA.gameCounted
-  simp only [Unforgeability.costIf, Bool.false_eq_true, if_false, if_true, Modes.charge_zero,
+  simp only [Unforgeability.costIf, Bool.false_eq_true, ite_false, ite_true, Modes.charge_zero,
     bind_map_left, statementCountedRun_eq]
   rw [StateT.run'_eq, support_map]
   refine ⟨((decide (SigningTranscript.Valid log ∧ ¬SigningTranscript.Contains log forgery) &&

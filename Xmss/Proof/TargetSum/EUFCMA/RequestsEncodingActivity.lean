@@ -61,8 +61,9 @@ theorem countedSource_encodingActivity_probability_le (publicKey : PublicKey) (s
       expectedSimulatedQueryCount (cappedUnloggedMappedAdversaryImpl publicKey secretKey)
         (Direct.IsDirectEncodingQuery secretKey.parameter) computation cache := by
   rw [← countedSource_expectedEncoding_eq publicKey secretKey computation cache, OracleComp.prEvent_eq_tsum_ite]
-  apply ENNReal.tsum_le_tsum
+  apply tsum_le_tsum
   intro result
+  beta_reduce
   split_ifs with hactive
   · apply le_mul_of_one_le_right'
     have h : 0 < result.2.attackerTrace.encodingInputCount secretKey.parameter := of_decide_eq_true hactive
@@ -88,8 +89,9 @@ theorem sourcePrefixProgram_encodingActivity_probability_le (adversary : Adversa
         rw [CappedExecution.evalDist_materializedTrajectoryGlobalChainKeygen_eq_cappedKeygen.prEvent_eq (· = keyResult)]
   unfold sourceCountedPrefixProgram
   rw [OracleComp.prEvent_bind_eq_tsum, ← hmean]
-  apply ENNReal.tsum_le_tsum
+  apply tsum_le_tsum
   intro key
+  beta_reduce
   apply mul_le_mul' le_rfl
   simp only [bind_pure_comp, prEvent_map, Function.comp_def, SourcePrefixEncoded]
   simpa only [credit, Keygen.materializeCachedKeyResult_publicKey,

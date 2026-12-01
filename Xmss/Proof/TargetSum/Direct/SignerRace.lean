@@ -253,7 +253,7 @@ theorem precomputedSignBoundedAttempts_expectedCost_le (secretKey : Generic.Secr
           calc
             _ ≤ ∑' output : Digest, Pr{let x ← ($ᵗ Digest)}[x = output] *
                 (if Code.ValidDigest (output) then 0 else bound) := by
-              refine ENNReal.tsum_le_tsum fun output => mul_le_mul' le_rfl ?_
+              refine tsum_le_tsum fun output => mul_le_mul' le_rfl ?_
               cases hdecode : Code.decodeDigest (output) with
               | some encoding =>
                   have hvalid : Code.ValidDigest (output) := ⟨encoding, hdecode⟩
@@ -265,7 +265,7 @@ theorem precomputedSignBoundedAttempts_expectedCost_le (secretKey : Generic.Secr
                     rw [hencoding] at hdecode
                     simp at hdecode
                   simp only [Option.map_none, Signing.precomputedSignBoundedAttemptsContinuation,
-                    if_neg hinvalid]
+                    ite_eq_right hinvalid]
                   refine (ih _ fun other hother =>
                     (hW other hother).mono _ _ _ (QueryCache.le_cacheQuery _ hfresh)).trans (le_of_eq ?_)
                   rw [cachedRandomizersAt_cacheQuery, Finset.card_insert_of_notMem hcachedR,
@@ -284,7 +284,7 @@ theorem precomputedSignBoundedAttempts_expectedCost_le (secretKey : Generic.Secr
         rw [card_randomness]
       calc
         _ ≤ ∑' randomness : Randomness, (Fintype.card Randomness : ℝ≥0∞)⁻¹ * f randomness := by
-          refine ENNReal.tsum_le_tsum fun randomness => ?_
+          refine tsum_le_tsum fun randomness => ?_
           rw [SampleableType.prEvent_uniformSample_eq_singleton]
           exact mul_le_mul' le_rfl (hstep randomness)
         _ = (Fintype.card Randomness : ℝ≥0∞)⁻¹ *

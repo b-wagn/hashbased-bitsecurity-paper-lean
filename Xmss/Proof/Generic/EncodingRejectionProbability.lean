@@ -69,11 +69,12 @@ private theorem probEvent_bind_le_event_mul {α β : Type} (first : ProbComp α)
     Pr{let x ← first >>= next}[event x] ≤ Pr{let x ← first}[gate x] * bound := by
   classical
   rw [OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_eq_tsum_ite, ← ENNReal.tsum_mul_right]
-  apply ENNReal.tsum_le_tsum
+  apply tsum_le_tsum
   intro x
+  beta_reduce
   by_cases hx : gate x
-  · simpa only [if_pos hx] using mul_le_mul' (le_refl (Pr{let y ← first}[y = x])) (hbound x)
-  · simpa only [if_neg hx, mul_zero, zero_mul] using
+  · simpa only [ite_eq_left hx] using mul_le_mul' (le_refl (Pr{let y ← first}[y = x])) (hbound x)
+  · simpa only [ite_eq_right hx, mul_zero, zero_mul] using
       mul_le_mul' (le_refl (Pr{let y ← first}[y = x])) (hbound x)
 
 /-- A capped search can fail through rejection or through repeated randomizers. The latter

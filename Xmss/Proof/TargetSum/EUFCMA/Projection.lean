@@ -23,7 +23,7 @@ theorem map_fst_gameCounted_direct [DecidableEq Msg] (cost : spec.Domain → ℕ
     (adversary : Unforgeability.Adversary spec PK Msg Sig L) :
     Prod.fst <$> gameCounted CountingMode.direct cost scheme adversary = game scheme adversary := by
   unfold gameCounted game
-  simp only [CountingMode.direct, costIf, Bool.false_eq_true, if_false, Modes.charge_zero,
+  simp only [CountingMode.direct, costIf, Bool.false_eq_true, ite_false, Modes.charge_zero,
     Modes.impl_direct_eq, bind_map_left, map_bind, map_pure, zero_add, add_zero]
   apply bind_congr
   rintro ⟨pk, sk⟩

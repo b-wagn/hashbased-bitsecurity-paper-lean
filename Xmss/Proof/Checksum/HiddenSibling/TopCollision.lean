@@ -307,7 +307,7 @@ theorem topCases (adversary : Adversary)
         keyResult.1.2.chainStart treeHeight Generic.Merkle.rootNode =
       CacheReplay.treeNode execution.2 keyResult.1.2.parameter
         keyResult.1.2.chainStart (topLevel.val + 1) Generic.Merkle.rootNode from rfl,
-      CacheReplay.treeNode_succ_eq, dif_pos topLevel.isLt]
+      CacheReplay.treeNode_succ_eq, dite_eq_left topLevel.isLt]
     obtain ⟨hleftChild, hrightChild⟩ := Prod.mk.injEq _ _ _ _ ▸ hchildren
     simp only [topLevel] at hleftChild hrightChild
     simp only [honestInput, honestChild, topInput, CacheView.merkleHash, hleftChild,
@@ -329,10 +329,10 @@ theorem topCases (adversary : Adversary)
     rw [← hsibling]
     unfold CacheView.authenticationNodePayload at hpayload
     cases hbit : prefixResult.1.1.epoch.val.testBit (treeHeight - 1)
-    · simp only [topLevel, hbit, Bool.false_eq_true, if_false] at hpayload
+    · simp only [topLevel, hbit, Bool.false_eq_true, ite_false] at hpayload
       exact (Prod.ext_iff.mp (Hashing.nodePayload_injective (a₁ := (_, _)) (a₂ := (_, _))
         hpayload)).2
-    · simp only [topLevel, hbit, if_true] at hpayload
+    · simp only [topLevel, hbit, ite_true] at hpayload
       exact (Prod.ext_iff.mp (Hashing.nodePayload_injective (a₁ := (_, _)) (a₂ := (_, _))
         hpayload)).1
   · -- A different top input with the root as its output: a fresh collision.
@@ -348,11 +348,11 @@ theorem topCases (adversary : Adversary)
             (atHashAddress_topInput _ _ _) hcached hhonest'
     · rw [show topTarget keyResult.1.2 keyResult.2 verifierInput = honestInput by
         unfold topTarget
-        rw [if_pos hverifierAt]]
+        rw [ite_eq_left hverifierAt]]
       exact hhonest'
     · rw [show topTarget keyResult.1.2 keyResult.2 verifierInput = honestInput by
         unfold topTarget
-        rw [if_pos hverifierAt]]
+        rw [ite_eq_left hverifierAt]]
       rw [hverifierDigest, hhonestDigest]
 
 end Xmss.Checksum.HiddenSibling

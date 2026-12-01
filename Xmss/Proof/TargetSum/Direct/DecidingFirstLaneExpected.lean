@@ -60,7 +60,7 @@ theorem expectedCoupledHazards_le (fuel : ℕ)
   unfold expectedCoupledHazards
   calc
     _ ≤ ∑' result, Pr{let x ← Deciding.coupledFirstLaneProgram body}[x = result] * (fuel : ℝ≥0∞) := by
-      refine ENNReal.tsum_le_tsum fun result => ?_
+      refine tsum_le_tsum fun result => ?_
       gcongr
       exact min_le_left _ _
     _ ≤ _ := by

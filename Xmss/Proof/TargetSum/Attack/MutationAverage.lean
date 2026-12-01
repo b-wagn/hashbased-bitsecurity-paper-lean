@@ -113,13 +113,14 @@ theorem signedMutationExperiment_probability_lower
       rw [OracleComp.prEvent_eq_tsum_ite, ← ENNReal.tsum_mul_right]
       unfold signedMutationExperiment
       rw [OracleComp.prEvent_bind_eq_tsum]
-      apply ENNReal.tsum_le_tsum
+      apply tsum_le_tsum
       rintro ⟨answer, finalCache⟩
+      beta_reduce
       by_cases hmem : (answer, finalCache) ∈ support signing
       · cases answer with
         | none => simp
         | some signature =>
-            simp only [ne_eq, Option.some_ne_none, not_false_eq_true, if_true]
+            simp only [ne_eq, Option.some_ne_none, not_false_eq_true, ite_true]
             exact mul_le_mul_right (uniformChainVerification_lower keyResult hkey request signature finalCache hmem) _
       · have hzero := (prEvent_eq_zero_of_not_mem_support _) hmem
         change _ ≤ Pr{let x ← signing}[x = (answer, finalCache)] * _

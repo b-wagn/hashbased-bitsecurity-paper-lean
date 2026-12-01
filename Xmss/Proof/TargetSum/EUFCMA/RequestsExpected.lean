@@ -91,7 +91,7 @@ theorem expected_class_budget (adversary : Adversary) (q : ℕ)
       Direct.expectedDirectSeedQueries adversary + expectedSigningRequests adversary ≤ q := by
   unfold Direct.expectedDirectEncodingQueries Direct.expectedDirectStructuralQueries
     Direct.expectedDirectSeedQueries expectedSigningRequests
-  rw [← ENNReal.tsum_add, ← ENNReal.tsum_add, ← ENNReal.tsum_add]
+  rw [← tsum_add, ← tsum_add, ← tsum_add]
   simp_rw [← mul_add]
   apply Direct.tsum_probOutput_mul_le
   intro keyResult

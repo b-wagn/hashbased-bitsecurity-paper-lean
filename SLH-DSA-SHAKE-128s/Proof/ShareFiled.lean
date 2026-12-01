@@ -39,14 +39,14 @@ theorem route_false_cases (setup : Setup) (state : St) (input : Bytes) (z : Hash
           z.2 = { state with cache := state.cache.cacheQuery input z.1 }) := by
   classical
   unfold route at hz
-  rw [if_neg Bool.false_ne_true] at hz
+  rw [ite_eq_right Bool.false_ne_true] at hz
   cases hopen : openAt setup state.served input with
   | some answer =>
     simp only [hopen, support_pure, Set.mem_singleton_iff] at hz
     subst hz
     exact Or.inl ⟨rfl, rfl⟩
   | none =>
-    simp only [hopen, Bool.false_eq_true, false_and, if_false] at hz
+    simp only [hopen, Bool.false_eq_true, false_and, ite_false] at hz
     unfold plain at hz
     cases hcached : state.cache input with
     | some answer =>

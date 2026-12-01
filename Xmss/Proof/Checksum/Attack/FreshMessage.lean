@@ -293,7 +293,7 @@ theorem freshVerification_lower
     rw [hinput] at houtput
     rw [QueryImpl.withCaching_run_some _ (hleafPreserved.trans houtput), pure_bind, hpathRun,
       htarget, Attack.hashPath_run_honest inputs honest start treeHeight endpointsCache hhonest]
-    simp only [prEvent_pure, if_true]
+    simp only [prEvent_pure, ite_true]
     exact freshPathLower_le_one
   · -- A fresh leaf meets the honest path with the remaining `33` hash calls.
     have hnone : endpointsCache leafInput = none := by
@@ -348,7 +348,7 @@ theorem freshVerification_lower
         rfl
       _ = _ := by
         rw [OracleComp.prEvent_eq_tsum_ite, OracleComp.prEvent_eq_tsum_ite, ← ENNReal.tsum_mul_right,
-          ← ENNReal.tsum_mul_right, ← ENNReal.tsum_add]
+          ← ENNReal.tsum_mul_right, ← tsum_add]
         apply tsum_congr
         intro output
         by_cases h : output = honest start
@@ -380,13 +380,14 @@ theorem fresh_referenceRest_lower
         Attack.mutationRequest.epoch Attack.mutationRequest.message)) _
     _ ≤ _ := by
       rw [OracleComp.prEvent_eq_tsum_ite, ← ENNReal.tsum_mul_right, OracleComp.prEvent_bind_eq_tsum]
-      apply ENNReal.tsum_le_tsum
+      apply tsum_le_tsum
       rintro ⟨answer, finalCache⟩
+      beta_reduce
       by_cases hmem : (answer, finalCache) ∈ support signing
       · cases answer with
         | none => simp
         | some signature =>
-            simp only [ne_eq, reduceCtorEq, not_false_eq_true, if_true]
+            simp only [ne_eq, reduceCtorEq, not_false_eq_true, ite_true]
             apply mul_le_mul' le_rfl
             apply le_probEvent_bind_of_forall
             intro _choice _
@@ -407,8 +408,9 @@ theorem fresh_reference_advantage_lower :
     _ = ∑' keyResult, Pr{let x ← keys}[x = keyResult] * lower := by
       rw [ENNReal.tsum_mul_right, hmass, one_mul]
     _ ≤ _ := by
-      apply ENNReal.tsum_le_tsum
+      apply tsum_le_tsum
       intro keyResult
+      beta_reduce
       by_cases hkey : keyResult ∈ support keys
       · exact mul_le_mul_right (fresh_referenceRest_lower keyResult hkey) _
       · have hzero := (prEvent_eq_zero_of_not_mem_support _) hkey
@@ -459,7 +461,7 @@ theorem oneRequest_direct_zero (finish : Option Generic.Signature → ChainIndex
   unfold oneRequestMain
   rw [OracleComp.isQueryBoundP_query_bind_iff]
   refine ⟨Or.inl (Direct.not_isDirectHashQuery_sign _), fun answer => ?_⟩
-  simpa only [Direct.not_isDirectHashQuery_sign, if_false, Nat.sub_zero, bind_pure_comp,
+  simpa only [Direct.not_isDirectHashQuery_sign, ite_false, Nat.sub_zero, bind_pure_comp,
     OracleComp.isQueryBoundP_map_iff] using
       Attack.liftPrivateSamples_zero Attack.mutationChoice _ Direct.not_isDirectHashQuery_uniform
 
