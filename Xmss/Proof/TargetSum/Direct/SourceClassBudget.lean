@@ -59,7 +59,7 @@ theorem countedSource_expectedClassBudget {α : Type} (secretKey : Generic.Secre
       beta_reduce
       by_cases hresult : result ∈ support ((simulateQ (countedSourceImpl secretKey) computation).run state)
       · exact mul_le_mul' le_rfl (by exact_mod_cast hbudget result hresult)
-      · rw [(prEvent_eq_zero_of_not_mem_support _) hresult, zero_mul, zero_mul]
+      · rw [prEvent_eq_zero_of_not_mem_support _ hresult, zero_mul, zero_mul]
     _ ≤ _ := by
       rw [ENNReal.tsum_mul_right]
       exact (mul_le_mul' (OracleComp.tsum_prEvent_le_one _) le_rfl).trans_eq (one_mul _)

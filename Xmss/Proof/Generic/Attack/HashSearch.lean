@@ -154,7 +154,7 @@ theorem findHash_failure_zero_of_cached_hit
           · simp [hanswer]
           · rw [ite_eq_right hanswer, ih (start + 1) nextCache (by omega) (by omega) (hle hcached)]
             simp
-        · rw [(prEvent_eq_zero_of_not_mem_support _) hmem]
+        · rw [prEvent_eq_zero_of_not_mem_support _ hmem]
           simp
 
 omit [Code] in

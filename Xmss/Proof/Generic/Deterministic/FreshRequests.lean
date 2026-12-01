@@ -225,17 +225,4 @@ theorem FreshRequests.evalDistEq_tableRun {α : Type} {used : Set Request}
       simp_rw [hsame]
       exact ih result.1 result.2
 
-omit [Code] in
-/-- `FreshRequests.evalDistEq_tableRun` on the output measures. -/
-theorem FreshRequests.evalDist_tableRun {α : Type} [MeasurableSpace (α × State)] {used : Set Request}
-    {computation : OracleComp (base + (Request →ₒ Answer)) α}
-    (h : FreshRequests used computation)
-    (handler : QueryImpl base (StateT State ProbComp))
-    (sign : Request → Tape → StateT State ProbComp Answer) (state : State) :
-    𝒟[do
-      let table ← $ᵗ (Request → Tape)
-      (tableRun handler sign table computation).run state] =
-      𝒟[(freshRun handler sign computation).run state] :=
-  (h.evalDistEq_tableRun handler sign state).evalDist_eq
-
 end Xmss.Generic.DeterministicSigning

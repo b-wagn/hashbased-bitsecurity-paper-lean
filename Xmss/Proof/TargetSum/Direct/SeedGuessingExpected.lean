@@ -82,14 +82,14 @@ theorem forgeAdvantage_deterministic_le_table_expectedSeed (adversary : Adversar
       expectedTableSeedQueries adversary / ((2 ^ 256 : Nat) : ℝ≥0∞) := by
   classical
   unfold forgeAdvantage Seeded.independentTableGame
-  rw [((EvalDistEq.of_evalDist_eq (Seeded.evalDist_gameCore_deterministic_programmed adversary)).trans
-    (EvalDistEq.of_evalDist_eq (Seeded.evalDist_programmedDeterministicGame_seed_last adversary))).prEvent_eq
+  rw [((Seeded.evalDistEq_gameCore_deterministic_programmed adversary).trans
+    (Seeded.evalDistEq_programmedDeterministicGame_seed_last adversary)).prEvent_eq
     (fun x => x = true)]
   simp only [OracleComp.prEvent_bind_eq_tsum]
   calc
     _ ≤ ∑' material, Pr{let x ← Seeded.drawSigningMaterial}[x = material] *
-        (Pr{let x ← ((simulateQ romImpl (Seeded.tableGameAfterSecrets adversary (material.1)
-            (material.2.1) material.2.2)).run' ∅)}[x = true] +
+        (Pr{let x ← (simulateQ romImpl (Seeded.tableGameAfterSecrets adversary (material.1)
+            (material.2.1) material.2.2)).run' ∅}[x = true] +
           expectedSimulatedQueryCount romImpl (Seeded.hashBad MaySeedHit)
             (Seeded.tableGameAfterSecrets adversary (material.1) (material.2.1)
               material.2.2) ∅ / ((2 ^ 256 : Nat) : ℝ≥0∞)) := by

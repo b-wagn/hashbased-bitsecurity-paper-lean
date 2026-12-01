@@ -159,7 +159,7 @@ theorem expected_encodingRiskImpl_eq_eager (table : Index → Digest)
       rw [OracleComp.tsum_prEvent_map_mul, OracleComp.tsum_prEvent_map_mul]
       simp_rw [ih]
 
-omit [Fintype Index] in
+omit [Fintype Index] [DecidableEq Index] in
 theorem encodingRisk_hit_probability_le_expected (table : Index → Digest)
     (computation : OracleComp (FirstLaneOracleSimulation.World Index) α) :
     Pr{let result ← (simulateQ (encodingRiskImpl table) computation).run (.active EncodingMonitor.State.empty)}[result.2 = RiskState.hit] ≤
@@ -199,7 +199,7 @@ theorem encodingRisk_run_eq_trace (table : Index → Digest)
       congr 2
       cases input <;> simp [RiskState.run, FirstLaneOracleSimulation.ActionTrace.encodingActions, FirstLaneOracleSimulation.traceFragment, encodingRiskStep]
 
-omit [Fintype Index] in
+omit [Fintype Index] [DecidableEq Index] in
 /-- Encoding collisions in the existing first-lane trace are paid by actual expected
 encoding queries. Signer attempts carry no additional first-lane collision charge. -/
 theorem encodingFirstLane_probability_le_expected (table : Index → Digest)

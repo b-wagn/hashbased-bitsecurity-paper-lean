@@ -429,8 +429,8 @@ theorem forgeAdvantage_deterministic_le_table_direct (adversary : Adversary) (D 
       D / ((2 ^ 256 : Nat) : ℝ≥0∞) := by
   classical
   unfold forgeAdvantage independentTableGame
-  refine ((EvalDistEq.of_evalDist_eq ((evalDist_gameCore_deterministic_programmed adversary).trans
-    (evalDist_programmedDeterministicGame_seed_last adversary))).prEvent_eq (· = true)).trans_le ?_
+  refine (((evalDistEq_gameCore_deterministic_programmed adversary).trans
+    (evalDistEq_programmedDeterministicGame_seed_last adversary)).prEvent_eq (· = true)).trans_le ?_
   refine prEvent_bind_le_bind_add _ _ _ _ _ fun material => ?_
   exact probEvent_random_cache_change_derivationHit_le _
     (fun seed => signingDerivationCache seed material.1 material.2.1 material.2.2) ∅

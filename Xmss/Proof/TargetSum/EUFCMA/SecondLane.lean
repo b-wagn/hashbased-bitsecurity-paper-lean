@@ -23,8 +23,8 @@ theorem decidingSecondLane_afterKeygen_le_expected_accepted (adversary : Adversa
         (Deciding.adversaryPhase adversary keyResult.1.1 keyResult.1.2)).run keyResult.2),
       prefixResult.2 (CacheView.encodingInput keyResult.1.2.parameter prefixResult.1.1.epoch
         (prefixResult.1.1.message, prefixResult.1.1.signature.randomness)) ≠ none) :
-    Pr{let execution ← ((simulateQ romImpl (Deciding.adversaryPhase adversary keyResult.1.1 keyResult.1.2 >>=
-        Deciding.verificationPhase keyResult.1.1 keyResult.1.2)).run keyResult.2)}[standardWon execution.1 = true ∧ ¬ OutcomeBadEventOccurs execution.2 execution.1 .encoding ∧
+    Pr{let execution ← (simulateQ romImpl (Deciding.adversaryPhase adversary keyResult.1.1 keyResult.1.2 >>=
+        Deciding.verificationPhase keyResult.1.1 keyResult.1.2)).run keyResult.2}[standardWon execution.1 = true ∧ ¬ OutcomeBadEventOccurs execution.2 execution.1 .encoding ∧
           ¬ Deciding.DecidingChainValueRevealed execution.2 execution.1] ≤
       expectedSimulatedQueryCount romImpl
         (RandomOracle.IsRelevantHashQuery fun input =>
@@ -46,8 +46,8 @@ theorem decidingSecondLane_afterKeygen_le_expected_accepted (adversary : Adversa
     (Deciding.adversaryPhase adversary keyResult.1.1 keyResult.1.2)).run keyResult.2
   let rate := (48 : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞)
   have hpointwise : ∀ result ∈ support adversaryRun,
-      Pr{let x ← ((simulateQ romImpl
-        (Deciding.verificationPhase keyResult.1.1 keyResult.1.2 result.1)).run result.2)}[event x] ≤
+      Pr{let x ← (simulateQ romImpl
+        (Deciding.verificationPhase keyResult.1.1 keyResult.1.2 result.1)).run result.2}[event x] ≤
           (if collision result then 1 else 0) + (if accepted result then rate else 0) := by
     intro result hresult
     by_cases haccepted : accepted result
@@ -76,8 +76,8 @@ theorem decidingSecondLane_afterKeygen_le_expected_accepted (adversary : Adversa
               Deciding.expectedSimulatedQueryCount_verify_deciding_le keyResult.1.2 keyResult.2
                 keyResult.1.1 (Deciding.keygen_publicKey_parameter_eq keyResult hkey)
                 result.1.1.epoch result.1.1.message result.1.1.signature _ result.2
-    · have hzero : Pr{let x ← ((simulateQ romImpl
-          (Deciding.verificationPhase keyResult.1.1 keyResult.1.2 result.1)).run result.2)}[event x] = 0 := by
+    · have hzero : Pr{let x ← (simulateQ romImpl
+          (Deciding.verificationPhase keyResult.1.1 keyResult.1.2 result.1)).run result.2}[event x] = 0 := by
         refine prEvent_eq_zero_of_forall_mem_support _ _ fun execution hexecution hwin => ?_
         exact haccepted (winning_verification_hasFreshAcceptedEncoding_at_prefix adversary keyResult
           hkey result hresult (hcached result hresult) execution hexecution hwin.1)
@@ -93,7 +93,7 @@ theorem decidingSecondLane_afterKeygen_le_expected_accepted (adversary : Adversa
       by_cases hresult : result ∈ support adversaryRun
       · exact mul_le_mul' le_rfl (hpointwise result hresult)
       · change Pr{let x ← adversaryRun}[x = result] * _ ≤ _
-        rw [(prEvent_eq_zero_of_not_mem_support _) hresult, zero_mul, zero_mul]
+        rw [prEvent_eq_zero_of_not_mem_support _ hresult, zero_mul, zero_mul]
     _ = Pr{let x ← adversaryRun}[collision x] + Pr{let x ← adversaryRun}[accepted x] * rate := by
       simp_rw [mul_add]
       rw [tsum_add, OracleComp.prEvent_eq_tsum_ite, OracleComp.prEvent_eq_tsum_ite,
@@ -148,7 +148,7 @@ theorem decidingSecondLane_probability_le_expectedEncoding (adversary : Adversar
           _ ≤ (TargetSum.acceptanceProbability * encoding keyResult) *
               ((48 : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞)) := mul_le_mul' haccepted le_rfl
           _ = encoding keyResult * rate := by dsimp only [rate]; ac_rfl
-      · rw [(prEvent_eq_zero_of_not_mem_support _) hkey, zero_mul, zero_mul]
+      · rw [prEvent_eq_zero_of_not_mem_support _ hkey, zero_mul, zero_mul]
     _ = _ := by
       simp_rw [mul_add, div_eq_mul_inv, ← mul_assoc]
       rw [tsum_add, ENNReal.tsum_mul_right, ENNReal.tsum_mul_right]

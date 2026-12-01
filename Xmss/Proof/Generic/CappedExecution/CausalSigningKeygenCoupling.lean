@@ -198,7 +198,7 @@ theorem Signing.precomputedSignAttempt_materialized_run_eq_signAttempt
 
 set_option linter.constructorNameAsVariable false in
 set_option maxRecDepth 100000 in
-theorem Signing.evalDist_precomputedSignBoundedAttempts_materialized_eq
+theorem Signing.evalDistEq_precomputedSignBoundedAttempts_materialized
     (attempts : Nat)
     (keyResult : (PublicKey × SecretKey) × QueryCache HashSpec)
     (hkeyResult : keyResult ∈ support
@@ -258,7 +258,7 @@ theorem Signing.evalDist_precomputedSignBoundedAttempts_materialized_eq
                 Signing.signBoundedAttemptsContinuation]
               rw [hoption]
 
-theorem Signing.evalDist_precomputedCappedSign_materialized_eq_cappedSign
+theorem Signing.evalDistEq_precomputedCappedSign_materialized_cappedSign
     (keyResult : (PublicKey × SecretKey) × QueryCache HashSpec)
     (hkeyResult : keyResult ∈ support
       ((simulateQ romImpl Keygen.keygen).run ∅))
@@ -274,7 +274,7 @@ theorem Signing.evalDist_precomputedCappedSign_materialized_eq_cappedSign
         (Signing.cappedSign keyResult.1.2 leafIndex message)).run
           largerCache := by
   rw [Signing.precomputedCappedSign, Signing.cappedSign_eq]
-  exact Signing.evalDist_precomputedSignBoundedAttempts_materialized_eq
+  exact Signing.evalDistEq_precomputedSignBoundedAttempts_materialized
     Code.signingAttemptLimit keyResult hkeyResult hstable largerCache hle leafIndex message
 
 end Xmss.Generic.CappedExecution

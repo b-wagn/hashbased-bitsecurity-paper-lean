@@ -113,36 +113,6 @@ theorem evalDistEq_presample_computation {α β : Type} (computation : OracleCom
       | inr input => exact evalDistEq_presample_query computation cache input
 
 omit [Code] in
-/-- The output-measure form of `evalDistEq_presample_fresh`. -/
-theorem evalDist_presample_fresh {α : Type} [MeasurableSpace α]
-    (computation : OracleComp OracleWorld α)
-    (cache : QueryCache HashSpec) (target : HashInput) (hfresh : cache target = none) :
-    𝒟[(simulateQ romImpl computation).run' cache] = 𝒟[do
-      let output ← $ᵗ Digest
-      (simulateQ romImpl computation).run' (cache.cacheQuery target output)] :=
-  (evalDistEq_presample_fresh computation cache target hfresh).evalDist_eq
-
-omit [Code] in
-/-- The output-measure form of `evalDistEq_presample_query`. -/
-theorem evalDist_presample_query {α : Type} [MeasurableSpace α]
-    (computation : OracleComp OracleWorld α)
-    (cache : QueryCache HashSpec) (target : HashInput) :
-    𝒟[(simulateQ romImpl computation).run' cache] =
-      𝒟[(randomOracle (spec := HashSpec) target).run cache >>= fun result =>
-        (simulateQ romImpl computation).run' result.2] :=
-  (evalDistEq_presample_query computation cache target).evalDist_eq
-
-omit [Code] in
-/-- The output-measure form of `evalDistEq_presample_computation`. -/
-theorem evalDist_presample_computation {α β : Type} [MeasurableSpace α]
-    (computation : OracleComp OracleWorld α)
-    (preparation : OracleComp OracleWorld β) (cache : QueryCache HashSpec) :
-    𝒟[(simulateQ romImpl computation).run' cache] =
-      𝒟[(simulateQ romImpl preparation).run cache >>= fun result =>
-        (simulateQ romImpl computation).run' result.2] :=
-  (evalDistEq_presample_computation computation preparation cache).evalDist_eq
-
-omit [Code] in
 theorem hashQueryBound_after_preparation {α β : Type} (computation : OracleComp OracleWorld α)
     (preparation : OracleComp OracleWorld β) (cache : QueryCache HashSpec) (q : Nat)
     (hbound : HashQueryBound computation cache q) (prepared : β × QueryCache HashSpec)

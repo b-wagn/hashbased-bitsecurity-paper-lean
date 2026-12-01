@@ -33,7 +33,7 @@ theorem probEvent_bind_le_probEvent_add_expected
         (by simp only [mul_one]; exact le_add_right le_rfl)
     · simp only [hevent, ite_false, zero_add]
       exact mul_le_mul' le_rfl (h middle hmiddle hevent)
-  · simp [(prEvent_eq_zero_of_not_mem_support _) hmiddle]
+  · simp [prEvent_eq_zero_of_not_mem_support _ hmiddle]
 
 omit [Code] in
 theorem expected_const_add_mul_le
@@ -64,14 +64,14 @@ theorem probEvent_bind_le_constant_add_expected
     (expected_const_add_mul_le head constant rate cost)
   by_cases hmiddle : middle ∈ support head
   · exact mul_le_mul' le_rfl (h middle hmiddle)
-  · simp [(prEvent_eq_zero_of_not_mem_support _) hmiddle]
+  · simp [prEvent_eq_zero_of_not_mem_support _ hmiddle]
 
 theorem cappedCacheTracedMappedAdversary_freshLeafPrehit_le_expected_encoding
     (publicKey : PublicKey) (secretKey : SecretKey)
     (computation : OracleComp (OracleWorld + SigningSpec) α)
     (initialCache : QueryCache HashSpec) (initialTrace : SigningCacheTrace) :
-    Pr{let result ← ((simulateQ (cappedCacheTracedMappedAdversaryImpl publicKey secretKey)
-        computation).run (initialCache, initialTrace))}[FreshLeafPrehit secretKey initialTrace result.2.2] ≤
+    Pr{let result ← (simulateQ (cappedCacheTracedMappedAdversaryImpl publicKey secretKey)
+        computation).run (initialCache, initialTrace)}[FreshLeafPrehit secretKey initialTrace result.2.2] ≤
       encodingPrehitRate *
         (untracedEncodingEntryCount initialCache secretKey.parameter initialTrace +
           expectedSimulatedQueryCount
@@ -313,6 +313,6 @@ theorem winningEncodingPrehit_probability_le_expected_direct_encoding (adversary
       · exact mul_le_mul' le_rfl
           (cappedDetailedGameAfterKeygenWithSigningTrace_winning_prehit_le_expected_encoding
             adversary keyResult hkeyResult)
-      · simp [(prEvent_eq_zero_of_not_mem_support _) hkeyResult]
+      · simp [prEvent_eq_zero_of_not_mem_support _ hkeyResult]
 
 end Xmss.Generic.Direct

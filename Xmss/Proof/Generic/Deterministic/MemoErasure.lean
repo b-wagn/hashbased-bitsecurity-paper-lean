@@ -41,13 +41,13 @@ def runSigning {α : Type} (sign : Request → OracleComp HashSpec Answer)
     (⟨fun request => (liftM (sign request) : OracleComp OracleWorld Answer)⟩ :
       QueryImpl (Request →ₒ Answer) (OracleComp OracleWorld))) computation
 
-omit [Code] in
+omit [Code] [DecidableEq Request] in
 theorem runSigning_pure {α : Type} (sign : Request → OracleComp HashSpec Answer) (value : α) :
     runSigning sign (pure value : OracleComp (OracleWorld + (Request →ₒ Answer)) α) =
       pure value := by
   simp [runSigning]
 
-omit [Code] in
+omit [Code] [DecidableEq Request] in
 theorem runSigning_query_inl {α : Type} (sign : Request → OracleComp HashSpec Answer)
     (input : OracleWorld.Domain)
     (next : OracleWorld.Range input → OracleComp (OracleWorld + (Request →ₒ Answer)) α) :
@@ -57,7 +57,7 @@ theorem runSigning_query_inl {α : Type} (sign : Request → OracleComp HashSpec
       liftM (OracleWorld.query input) >>= fun answer => runSigning sign (next answer) := by
   simp [runSigning]
 
-omit [Code] in
+omit [Code] [DecidableEq Request] in
 theorem runSigning_query_inr {α : Type} (sign : Request → OracleComp HashSpec Answer)
     (input : Request) (next : Answer → OracleComp (OracleWorld + (Request →ₒ Answer)) α) :
     runSigning sign

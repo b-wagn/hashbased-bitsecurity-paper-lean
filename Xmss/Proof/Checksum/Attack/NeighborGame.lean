@@ -108,9 +108,9 @@ theorem neighborFinish_probability_ge_predecessor (publicKey : PublicKey) (origi
 theorem neighborAfterEncoding_probability_ge_experiment (publicKey : PublicKey) (original : Generic.Signature)
     (encoding : Encoding) (cache : QueryCache HashSpec) :
     Pr{let x ← neighborVerificationExperiment publicKey neighborRequest.epoch neighborMessage original encoding cache}[x = true] ≤
-      Pr{let x ← ((simulateQ romImpl (do
+      Pr{let x ← (simulateQ romImpl (do
         let signature ← neighborAfterEncoding publicKey original encoding
-        liftM (Generic.Verify.verify publicKey neighborRequest.epoch neighborMessage signature : OracleComp HashSpec Bool))).run' cache)}[x = true] := by
+        liftM (Generic.Verify.verify publicKey neighborRequest.epoch neighborMessage signature : OracleComp HashSpec Bool))).run' cache}[x = true] := by
   classical
   unfold neighborVerificationExperiment neighborAfterEncoding
   rw [bind_assoc, world_run'_bind, simulateQ_rom_liftHash]
@@ -149,9 +149,9 @@ theorem neighborAfterSigning_probability_ge_experiment (publicKey : PublicKey) (
     (hdecode : CacheView.decodedEncoding cache publicKey.parameter
       neighborRequest.epoch (neighborRequest.message, original.randomness) = some encoding) :
     Pr{let x ← neighborVerificationExperiment publicKey neighborRequest.epoch neighborMessage original encoding cache}[x = true] ≤
-      Pr{let x ← ((simulateQ romImpl (do
+      Pr{let x ← (simulateQ romImpl (do
         let signature ← neighborAfterSigning publicKey (some original)
-        liftM (Generic.Verify.verify publicKey neighborRequest.epoch neighborMessage signature : OracleComp HashSpec Bool))).run' cache)}[x = true] := by
+        liftM (Generic.Verify.verify publicKey neighborRequest.epoch neighborMessage signature : OracleComp HashSpec Bool))).run' cache}[x = true] := by
   rw [neighborAfterSigning, bind_assoc, world_run'_bind, simulateQ_rom_liftHash,
     Attack.encodingHash_run_cached _ _ _ _ _ _ hdecode, pure_bind,
     CacheView.decodeDigest_of_decodedEncoding hdecode]
@@ -161,8 +161,8 @@ theorem signedNeighborExperiment_le_referenceRest
     (keyResult : (PublicKey × Generic.SecretKey) × QueryCache HashSpec)
     (hkey : keyResult ∈ support ((simulateQ romImpl precomputedScheme.keygen).run ∅)) :
     Pr{let x ← signedNeighborExperiment keyResult neighborRequest neighborMessage}[x = true] ≤
-      Pr{let x ← ((simulateQ romImpl
-        (Seeded.gameRest precomputedScheme neighborAdversary keyResult.1.1 keyResult.1.2)).run' keyResult.2)}[x = true] := by
+      Pr{let x ← (simulateQ romImpl
+        (Seeded.gameRest precomputedScheme neighborAdversary keyResult.1.1 keyResult.1.2)).run' keyResult.2}[x = true] := by
   unfold signedNeighborExperiment
   rw [neighbor_gameRest, world_run'_bind]
   refine prEvent_bind_mono_of_forall_le_of_support _ _ _ _ _ fun ⟨answer, signCache⟩ hsign => ?_
@@ -178,8 +178,8 @@ theorem neighbor_referenceRest_lower
     (keyResult : (PublicKey × Generic.SecretKey) × QueryCache HashSpec)
     (hkey : keyResult ∈ support ((simulateQ romImpl precomputedScheme.keygen).run ∅)) :
     (127 / 128 : ℝ≥0∞) * ((5 / 6) * (2 / 5)) ≤
-      Pr{let x ← ((simulateQ romImpl
-        (Seeded.gameRest precomputedScheme neighborAdversary keyResult.1.1 keyResult.1.2)).run' keyResult.2)}[x = true] :=
+      Pr{let x ← (simulateQ romImpl
+        (Seeded.gameRest precomputedScheme neighborAdversary keyResult.1.1 keyResult.1.2)).run' keyResult.2}[x = true] :=
   (signedNeighborExperiment_lower keyResult hkey neighborRequest neighborMessage neighborMessage_ne_request).trans
     (signedNeighborExperiment_le_referenceRest keyResult hkey)
 
@@ -197,7 +197,7 @@ theorem neighbor_reference_advantage_lower :
       refine tsum_le_tsum fun keyResult => ?_
       by_cases hkey : keyResult ∈ support keys
       · exact mul_le_mul_right (neighbor_referenceRest_lower keyResult hkey) _
-      · have hzero := (prEvent_eq_zero_of_not_mem_support _) hkey
+      · have hzero := prEvent_eq_zero_of_not_mem_support _ hkey
         change _ ≤ Pr{let x ← keys}[x = keyResult] * _
         rw [hzero]
         simp

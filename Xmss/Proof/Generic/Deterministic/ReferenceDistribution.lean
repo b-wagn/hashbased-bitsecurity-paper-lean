@@ -18,27 +18,12 @@ theorem evalDistEq_parameter_continuation {α : Type} (next : PublicParameter �
   unfold Keygen.samplePublicParameter
   exact EvalDistEq.rfl
 
-omit [Code] in
-/-- The output-measure form of `evalDistEq_parameter_continuation`. -/
-theorem evalDist_parameter_continuation {α : Type} [MeasurableSpace α]
-    (next : PublicParameter → ProbComp α) :
-    𝒟[do let output ← ($ᵗ Digest : ProbComp Digest); next (output)] =
-      𝒟[do let parameter ← Keygen.samplePublicParameter; next parameter] :=
-  (evalDistEq_parameter_continuation next).evalDist_eq
-
 theorem evalDistEq_secrets_continuation {α : Type} (next : ChainSecrets → ProbComp α) :
     (do let outputs ← ($ᵗ ChainSecrets); next (outputs)) =ᵈ
       (do let secret ← Keygen.sampleSecret; next secret) := by
   unfold Keygen.sampleSecret
   exact (EvalDistEq.of_forall_prEvent_eq fun p =>
     SampleableType.prEvent_uniformSample_inst_irrel _ _ p).bind_left next
-
-/-- The output-measure form of `evalDistEq_secrets_continuation`. -/
-theorem evalDist_secrets_continuation {α : Type} [MeasurableSpace α]
-    (next : ChainSecrets → ProbComp α) :
-    𝒟[do let outputs ← ($ᵗ ChainSecrets); next (outputs)] =
-      𝒟[do let secret ← Keygen.sampleSecret; next secret] :=
-  (evalDistEq_secrets_continuation next).evalDist_eq
 
 theorem evalDistEq_referenceOutputs (adversary : Adversary) :
     (do
@@ -56,15 +41,6 @@ theorem evalDistEq_referenceOutputs (adversary : Adversary) :
   exact evalDistEq_secrets_continuation fun secret =>
     (simulateQ romImpl (gameAfterSecrets adversary parameter secret)).run' ∅
 
-theorem evalDist_referenceOutputs (adversary : Adversary) :
-    𝒟[do
-      let parameterOutput ← ($ᵗ Digest : ProbComp Digest)
-      let outputs ← ($ᵗ ChainSecrets)
-      (simulateQ romImpl (gameAfterSecrets adversary (parameterOutput)
-        (outputs))).run' ∅] =
-      𝒟[(simulateQ romImpl (gameCore precomputedScheme adversary)).run' ∅] :=
-  (evalDistEq_referenceOutputs adversary).evalDist_eq
-
 omit [Code] in
 theorem worldHandler_randomOracle : worldHandler randomOracle = romImpl := rfl
 
@@ -78,10 +54,5 @@ theorem evalDistEq_independentTableGame_memo (adversary : Adversary) :
   have h := evalDistEq_tableGameAfterSecrets_memo randomOracle adversary (parameterOutput) (outputs) ∅
   rw [worldHandler_randomOracle] at h
   simpa only [StateT.run'_eq, map_bind] using h.map Prod.fst
-
-theorem evalDist_independentTableGame_memo (adversary : Adversary) :
-    𝒟[independentTableGame (memoAdversary adversary)] =
-      𝒟[(simulateQ romImpl (gameCore precomputedScheme (memoAdversary adversary))).run' ∅] :=
-  (evalDistEq_independentTableGame_memo adversary).evalDist_eq
 
 end Xmss.Generic.Seeded

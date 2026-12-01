@@ -43,7 +43,7 @@ theorem sourcePrefixProgram_stopped_encodingActivity_eq (adversary : Adversary) 
   · simp only [bind_pure_comp, prEvent_map, SourcePrefixEncoded]
     rw [sourcePrefix_stopped_event_eq adversary q hbound key hkey _
       (fun result h => encodingActive_implies_active _ _ h)]
-  · rw [(prEvent_eq_zero_of_not_mem_support _) hkey, zero_mul, zero_mul]
+  · rw [prEvent_eq_zero_of_not_mem_support _ hkey, zero_mul, zero_mul]
 
 theorem sourcePrefix_freshAccepted_encoded (adversary : Adversary)
     (key : CappedExecution.ProgrammedGlobalChainKeygenView) (hkey : key ∈ support CappedExecution.trajectoryProgrammedGlobalChainKeygen)
@@ -79,14 +79,14 @@ theorem sourcePrefixProgram_encodingActivity_probability_le (adversary : Adversa
   have hmean : (∑' key, Pr{let x ← CappedExecution.trajectoryProgrammedGlobalChainKeygen}[x = key] *
       credit (Keygen.materializeCachedKeyResult key.keyResult)) = Direct.expectedDirectEncodingQueries adversary := by
     calc
-      _ = ∑' keyResult, Pr{let x ← ((fun key : CappedExecution.ProgrammedGlobalChainKeygenView =>
-          Keygen.materializeCachedKeyResult key.keyResult) <$> CappedExecution.trajectoryProgrammedGlobalChainKeygen)}[x = keyResult] * credit keyResult := by
+      _ = ∑' keyResult, Pr{let x ← (fun key : CappedExecution.ProgrammedGlobalChainKeygenView =>
+          Keygen.materializeCachedKeyResult key.keyResult) <$> CappedExecution.trajectoryProgrammedGlobalChainKeygen}[x = keyResult] * credit keyResult := by
         rw [OracleComp.tsum_prEvent_map_mul]
       _ = _ := by
         unfold Direct.expectedDirectEncodingQueries
         apply tsum_congr
         intro keyResult
-        rw [CappedExecution.evalDist_materializedTrajectoryGlobalChainKeygen_eq_cappedKeygen.prEvent_eq (· = keyResult)]
+        rw [CappedExecution.evalDistEq_materializedTrajectoryGlobalChainKeygen_cappedKeygen.prEvent_eq (· = keyResult)]
   unfold sourceCountedPrefixProgram
   rw [OracleComp.prEvent_bind_eq_tsum, ← hmean]
   apply tsum_le_tsum

@@ -48,14 +48,14 @@ theorem sourcePrefixProgram_freshAccepted_probability_le_expected (adversary : A
   have hmean : (∑' key, Pr{let x ← CappedExecution.trajectoryProgrammedGlobalChainKeygen}[x = key] *
       credit (Keygen.materializeCachedKeyResult key.keyResult)) = Direct.expectedDirectEncodingQueries adversary := by
     calc
-      _ = ∑' keyResult, Pr{let x ← ((fun key : CappedExecution.ProgrammedGlobalChainKeygenView =>
-          Keygen.materializeCachedKeyResult key.keyResult) <$> CappedExecution.trajectoryProgrammedGlobalChainKeygen)}[x = keyResult] * credit keyResult := by
+      _ = ∑' keyResult, Pr{let x ← (fun key : CappedExecution.ProgrammedGlobalChainKeygenView =>
+          Keygen.materializeCachedKeyResult key.keyResult) <$> CappedExecution.trajectoryProgrammedGlobalChainKeygen}[x = keyResult] * credit keyResult := by
         rw [OracleComp.tsum_prEvent_map_mul]
       _ = _ := by
         unfold Direct.expectedDirectEncodingQueries
         apply tsum_congr
         intro keyResult
-        rw [CappedExecution.evalDist_materializedTrajectoryGlobalChainKeygen_eq_cappedKeygen.prEvent_eq
+        rw [CappedExecution.evalDistEq_materializedTrajectoryGlobalChainKeygen_cappedKeygen.prEvent_eq
           (· = keyResult)]
   unfold Deciding.sourcePrefixProgram
   rw [OracleComp.prEvent_bind_eq_tsum, ← hmean, ← ENNReal.tsum_mul_left]
@@ -70,7 +70,7 @@ theorem sourcePrefixProgram_freshAccepted_probability_le_expected (adversary : A
       mul_comm, mul_left_comm, mul_assoc] using mul_le_mul'
       (le_refl (Pr{let x ← CappedExecution.trajectoryProgrammedGlobalChainKeygen}[x = key]))
       (sourcePrefix_freshAccepted_probability_le_expected adversary key hkey)
-  · rw [(prEvent_eq_zero_of_not_mem_support _) hkey, zero_mul, zero_mul, mul_zero]
+  · rw [prEvent_eq_zero_of_not_mem_support _ hkey, zero_mul, zero_mul, mul_zero]
 
 theorem freshPrefixFirstLane_probability_le_expected (adversary : Adversary) (D : ℕ)
     (hD : Direct.IsDirectQueryBound adversary D) :

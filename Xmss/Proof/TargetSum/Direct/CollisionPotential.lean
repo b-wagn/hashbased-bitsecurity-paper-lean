@@ -41,7 +41,8 @@ theorem realP_ge : 1 / 2 ^ 15 ≤ realP := by
   rw [show (1 : ℝ) / 2 ^ 15 = 32768⁻¹ by norm_num]
   simpa [realP, ENNReal.toReal_div] using h
 
-/-- Stated with `≤`: a `0 < realD` term makes Lean whnf the real literal. -/
+/-- `realD` is nonnegative (stated with `≤`, since elaborating `0 < realD` evaluates the real
+literal). -/
 theorem realD_nonneg : 0 ≤ realD := by unfold realD; norm_num
 
 theorem ofReal_realP : ENNReal.ofReal realP = TargetSum.acceptanceProbability :=
@@ -122,7 +123,6 @@ theorem probEvent_uniform_mem (T : Set Digest) :
     Pr{let output ← $ᵗ Digest}[output ∈ T] =
       (T.ncard : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞) := by
   classical
-  change Pr{let x ← $ᵗ Digest}[x ∈ T] = _
   rw [SampleableType.prEvent_uniformSample]
   have hset : ((Finset.univ.filter fun digest : Digest => digest ∈ T : Finset Digest) :
       Set Digest) = T := by

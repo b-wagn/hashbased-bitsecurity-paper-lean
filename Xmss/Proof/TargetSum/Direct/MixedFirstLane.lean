@@ -76,7 +76,7 @@ theorem sourcePrefixFinish_firstLane_probability_le_mixed_add_encoding (adversar
           (Code.decodeDigest (output))] = 1 := by
         simp [MixedEncodingPrefixEvent, haccepted, -SampleableType.prEvent_uniformSample]
       rw [htrue]
-      exact (prEvent_le_one _)
+      exact prEvent_le_one _
     · have hzero : Pr{let result ← Deciding.sourcePrefixFinish key prefixResult}[Deciding.SourceWinningDecidingFirstLaneEvent (key, result)] = 0 := by
         refine prEvent_eq_zero_of_forall_mem_support _ _ fun result hresult hevent => ?_
         apply haccepted
@@ -99,9 +99,8 @@ theorem mixedEncodingPrefixProbability_eq_prefix (adversary : Adversary) :
           pure (prefixPair, output))}[MixedEncodingPrefixEvent pair.1.1 pair.1.2
         (Code.decodeDigest (pair.2))] := by
   unfold mixedEncodingPrefixProbability mixedEncodingPrefixProgram
-  apply CappedExecution.probEvent_eq_of_evalDist_eq
-  exact OracleComp.EvalDistEq.bind_bind_swap ($ᵗ Digest) (Deciding.sourcePrefixProgram adversary)
-    (fun output prefixPair => pure (prefixPair, output))
+  exact (OracleComp.EvalDistEq.bind_bind_swap ($ᵗ Digest) (Deciding.sourcePrefixProgram adversary)
+    (fun output prefixPair => pure (prefixPair, output))).prEvent_eq _
 
 theorem decidingFirstLane_probability_le_mixed_add_encoding (adversary : Adversary) :
     Pr{let x ← cappedDetailedGameWithEncodingTrace adversary}[Deciding.WinningDecidingFirstLaneBadEventOccurs x] ≤
@@ -119,7 +118,7 @@ theorem decidingFirstLane_probability_le_mixed_add_encoding (adversary : Adversa
     simp only [mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hpair
     obtain ⟨key, hkey, prefixResult, hprefix, rfl⟩ := hpair
     exact sourcePrefixFinish_firstLane_probability_le_mixed_add_encoding adversary key hkey prefixResult hprefix
-  · rw [(prEvent_eq_zero_of_not_mem_support _) hpair, zero_mul, zero_mul]
+  · rw [prEvent_eq_zero_of_not_mem_support _ hpair, zero_mul, zero_mul]
 
 theorem decidingFirstLane_probability_le_shared_prefix (adversary : Adversary) (limit : Nat)
     (hbudget : ∀ key ∈ support CappedExecution.trajectoryProgrammedGlobalChainKeygen,

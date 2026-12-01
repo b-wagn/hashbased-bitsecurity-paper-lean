@@ -64,7 +64,6 @@ theorem run_deriveChainSecrets (seed : MasterSeed) (parameterOutput : Digest) :
       (fun leafIndex chain leafIndex' chain' => chainInputs_injective _ seed leafIndex leafIndex' chain chain')
       _ (parameterCache_chain_fresh seed parameterOutput _)]
   simp only [bind_pure_comp, drawChainSecrets, derivationCache]
-  try rfl
 
 theorem evalDistEq_drawChainSecrets : drawChainSecrets =ᵈ ($ᵗ ChainSecrets) :=
   (evalDistEq_sequenceFin_congr _ _ fun _ => evalDistEq_sequenceFin_uniform _).trans
@@ -111,16 +110,6 @@ theorem evalDistEq_deriveParametersAndSecrets (seed : MasterSeed) :
       (parameterCache seed parameterOutput) =ᵈ _
   refine ((evalDistEq_deriveChainSecrets seed parameterOutput).map _).trans ?_
   simp only [Functor.map_map]
-  exact EvalDistEq.refl _
-
-theorem evalDist_deriveParametersAndSecrets (seed : MasterSeed)
-    [MeasurableSpace ((PublicParameter × ChainSecrets) × QueryCache HashSpec)] :
-    𝒟[(simulateQ randomOracle (deriveParametersAndSecrets seed)).run ∅] =
-      𝒟[do
-        let parameterOutput ← $ᵗ Digest
-        let outputs ← $ᵗ ChainSecrets
-        pure ((parameterOutput, outputs),
-          derivationCache seed parameterOutput outputs)] :=
-  (evalDistEq_deriveParametersAndSecrets seed).evalDist_eq
+  exact EvalDistEq.rfl
 
 end Xmss.Generic.Seeded

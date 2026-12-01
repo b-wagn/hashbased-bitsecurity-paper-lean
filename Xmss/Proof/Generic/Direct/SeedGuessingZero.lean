@@ -52,13 +52,12 @@ theorem run'_cache_change_eq_of_zero {α : Type} (bad : HashInput → Prop) [Dec
               simp only [pure_bind]
               exact ih answer left right hagree (hnext answer)
 
-theorem evalDist_deterministic_eq_table_of_noSeed (adversary : Adversary)
+theorem evalDistEq_deterministic_table_of_noSeed (adversary : Adversary)
     (hbound : ∀ parameter secret randomizers,
       (tableGameAfterSecrets adversary parameter secret randomizers).IsQueryBoundP (hashBad MaySeedHit) 0) :
-    evalDist ((simulateQ romImpl (gameCore scheme adversary)).run' ∅) =
-      evalDist (independentTableGame adversary) := by
-  rw [evalDist_gameCore_deterministic_programmed, evalDist_programmedDeterministicGame_seed_last]
-  refine EvalDistEq.evalDist_eq ?_
+    (simulateQ romImpl (gameCore scheme adversary)).run' ∅ =ᵈ independentTableGame adversary := by
+  refine ((evalDistEq_gameCore_deterministic_programmed adversary).trans
+    (evalDistEq_programmedDeterministicGame_seed_last adversary)).trans ?_
   unfold independentTableGame
   refine EvalDistEq.bind_right _ fun material => ?_
   have hrun : ∀ seed,
@@ -77,15 +76,14 @@ theorem evalDist_deterministic_eq_table_of_noSeed (adversary : Adversary)
   simp_rw [hrun]
   exact OracleComp.EvalDistEq.bind_const _ _
 
-theorem evalDist_deterministic_eq_table_of_direct_zero (adversary : Adversary)
+theorem evalDistEq_deterministic_table_of_direct_zero (adversary : Adversary)
     (hbound : Direct.IsDirectQueryBound adversary 0) :
-    evalDist ((simulateQ romImpl (gameCore scheme adversary)).run' ∅) =
-      evalDist (independentTableGame adversary) :=
-  evalDist_deterministic_eq_table_of_noSeed adversary
+    (simulateQ romImpl (gameCore scheme adversary)).run' ∅ =ᵈ independentTableGame adversary :=
+  evalDistEq_deterministic_table_of_noSeed adversary
     (fun _ _ _ => tableGameAfterSecrets_bound adversary 0 hbound _ _ _)
 
-/-- info: 'Xmss.Generic.Seeded.evalDist_deterministic_eq_table_of_direct_zero' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Xmss.Generic.Seeded.evalDistEq_deterministic_table_of_direct_zero' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
-#print axioms evalDist_deterministic_eq_table_of_direct_zero
+#print axioms evalDistEq_deterministic_table_of_direct_zero
 
 end Xmss.Generic.Seeded

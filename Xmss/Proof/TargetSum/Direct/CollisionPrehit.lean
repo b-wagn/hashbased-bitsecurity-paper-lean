@@ -175,7 +175,7 @@ theorem expect_le_of_support {β : Type} (computation : ProbComp β) (f : β →
       refine tsum_le_tsum fun x => ?_
       by_cases hx : x ∈ support computation
       · exact mul_le_mul' le_rfl (h x hx)
-      · simp [(prEvent_eq_zero_of_not_mem_support _) hx]
+      · simp [prEvent_eq_zero_of_not_mem_support _ hx]
     _ ≤ bound := by
       rw [ENNReal.tsum_mul_right]
       exact (mul_le_mul' (OracleComp.tsum_prEvent_le_one _) le_rfl).trans_eq (one_mul bound)
@@ -283,8 +283,8 @@ theorem ne_input_of_not_encoding {parameter : PublicParameter} {hashInput : Hash
 theorem step_uniform (publicKey : PublicKey) (uniformInput : unifSpec.Domain)
     (cache : QueryCache HashSpec) (trace : SigningCacheTrace) (remaining : ℕ)
     (hinv : Inv q secretKey cache trace remaining) :
-    ∑' mid, Pr{let x ← ((cappedCacheTracedMappedAdversaryImpl publicKey secretKey
-        (.inl (.inl uniformInput))).run (cache, trace))}[x = mid] *
+    ∑' mid, Pr{let x ← (cappedCacheTracedMappedAdversaryImpl publicKey secretKey
+        (.inl (.inl uniformInput))).run (cache, trace)}[x = mid] *
         potential q secretKey mid.2.1 mid.2.2 remaining ≤
       potential q secretKey cache trace remaining ∧
     ∀ mid ∈ support ((cappedCacheTracedMappedAdversaryImpl publicKey secretKey
@@ -320,8 +320,8 @@ theorem step_hash_other (publicKey : PublicKey) (hashInput : HashInput)
     (hother : encodingInputLeafIndex? secretKey.parameter hashInput = none)
     (cache : QueryCache HashSpec) (trace : SigningCacheTrace) (remaining : ℕ)
     (hinv : Inv q secretKey cache trace remaining) :
-    ∑' mid, Pr{let x ← ((cappedCacheTracedMappedAdversaryImpl publicKey secretKey
-        (.inl (.inr hashInput))).run (cache, trace))}[x = mid] *
+    ∑' mid, Pr{let x ← (cappedCacheTracedMappedAdversaryImpl publicKey secretKey
+        (.inl (.inr hashInput))).run (cache, trace)}[x = mid] *
         potential q secretKey mid.2.1 mid.2.2 remaining ≤
       potential q secretKey cache trace remaining ∧
     ∀ mid ∈ support ((cappedCacheTracedMappedAdversaryImpl publicKey secretKey
@@ -708,8 +708,8 @@ rate in expectation. -/
 theorem step_hash_encoding (hq : q + 1 ≤ 2 ^ 127) (publicKey : PublicKey) (leafIndex : LeafIndex)
     (fresh : Message × Randomness) (cache : QueryCache HashSpec) (trace : SigningCacheTrace)
     (remaining : ℕ) (hinv : Inv q secretKey cache trace (remaining + 1)) :
-    ∑' mid, Pr{let x ← ((cappedCacheTracedMappedAdversaryImpl publicKey secretKey
-        (.inl (.inr (input secretKey.parameter leafIndex fresh)))).run (cache, trace))}[x = mid] *
+    ∑' mid, Pr{let x ← (cappedCacheTracedMappedAdversaryImpl publicKey secretKey
+        (.inl (.inr (input secretKey.parameter leafIndex fresh)))).run (cache, trace)}[x = mid] *
         potential q secretKey mid.2.1 mid.2.2 remaining ≤
       potential q secretKey cache trace (remaining + 1) + collisionRate q ∧
     ∀ mid ∈ support ((cappedCacheTracedMappedAdversaryImpl publicKey secretKey
@@ -819,8 +819,8 @@ theorem sign_facts (request : SignRequest) (cache : QueryCache HashSpec)
 theorem step_sign (hq : q + 1 ≤ 2 ^ 127) (publicKey : PublicKey) (request : SignRequest)
     (cache : QueryCache HashSpec) (trace : SigningCacheTrace) (remaining : ℕ)
     (hinv : Inv q secretKey cache trace remaining) :
-    ∑' mid, Pr{let x ← ((cappedCacheTracedMappedAdversaryImpl publicKey secretKey
-        (.inr request)).run (cache, trace))}[x = mid] *
+    ∑' mid, Pr{let x ← (cappedCacheTracedMappedAdversaryImpl publicKey secretKey
+        (.inr request)).run (cache, trace)}[x = mid] *
         potential q secretKey mid.2.1 mid.2.2 remaining ≤
       potential q secretKey cache trace remaining ∧
     ∀ mid ∈ support ((cappedCacheTracedMappedAdversaryImpl publicKey secretKey
@@ -1057,7 +1057,7 @@ theorem step_sign (hq : q + 1 ≤ 2 ^ 127) (publicKey : PublicKey) (request : Si
       refine tsum_le_tsum fun result => ?_
       by_cases hresult : result ∈ support base
       · exact mul_le_mul' le_rfl (hafter result hresult)
-      · rw [(prEvent_eq_zero_of_not_mem_support _) hresult, zero_mul, zero_mul]
+      · rw [prEvent_eq_zero_of_not_mem_support _ hresult, zero_mul, zero_mul]
     _ = (∑' result, Pr{let x ← base}[x = result] * raceCost S W weight result.1) +
           ∑' result, Pr{let x ← base}[x = result] * rest := by
       rw [← tsum_add]

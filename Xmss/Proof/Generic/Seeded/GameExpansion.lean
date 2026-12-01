@@ -1,4 +1,4 @@
-import Xmss.Proof.Generic.Seeded.KeygenSampling
+import Xmss.Proof.Generic.Seeded.KeygenExpansion
 
 open OracleComp OracleSpec
 

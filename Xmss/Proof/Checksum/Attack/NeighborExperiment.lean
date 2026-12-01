@@ -117,7 +117,7 @@ theorem predecessorVerificationExperiment_probability
   · rw [checkNeighborPreimage_run keyResult hkey leafIndex original encoding hreplay message randomness
       transfer cache hle hdecode block answer finalCache (randomDigestPreimage_support _ _ _ _ _ _ hmem)]
     cases answer <;> simp
-  · rw [(prEvent_eq_zero_of_not_mem_support _) hmem]
+  · rw [prEvent_eq_zero_of_not_mem_support _ hmem]
     simp
 
 noncomputable def selectedNeighborTransfer (encoding : Encoding) (digest : Digest)
@@ -216,7 +216,7 @@ theorem neighborVerificationExperiment_lower
             simp only [ne_eq, Option.some_ne_none, not_false_eq_true, ite_true]
             exact mul_le_mul_right (neighborVerificationContinuation_lower keyResult hkey request original
               signCache hsign encoding hvalid hreplay message position output searchCache hmem) _
-      · have hzero := (prEvent_eq_zero_of_not_mem_support _) hmem
+      · have hzero := prEvent_eq_zero_of_not_mem_support _ hmem
         change _ ≤ Pr{let x ← search}[x = (answer, searchCache)] * _
         rw [hzero]
         simp
@@ -268,7 +268,7 @@ theorem signedNeighborExperiment_lower
               exact mul_le_mul_right (neighborVerificationExperiment_lower keyResult hkey request original
                 signCache hmem encoding (CacheView.decodedEncoding_valid hdecode) hg hreplay message hne) _
         · simp only [ite_eq_right hgood, zero_mul, zero_le]
-      · have hzero := (prEvent_eq_zero_of_not_mem_support _) hmem
+      · have hzero := prEvent_eq_zero_of_not_mem_support _ hmem
         change (if _ then Pr{let x ← signing}[x = (answer, signCache)] else 0) * _ ≤
           Pr{let x ← signing}[x = (answer, signCache)] * _
         rw [hzero]

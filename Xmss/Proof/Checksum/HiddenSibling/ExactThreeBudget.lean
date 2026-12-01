@@ -18,8 +18,8 @@ theorem hashFree_signedProbability_le_signRate (adversary : Adversary)
   rw [probEvent_game_phases]
   refine tsum_le_tsum fun keyResult => mul_le_mul' le_rfl ?_
   have hlog : (∑' before, Pr{let x ← realRun keyResult.1.2 ((hashFree adversary).main keyResult.1.1) keyResult.2}[x = before] *
-        Pr{let execution ← ((simulateQ romImpl (Deciding.verificationPhase keyResult.1.1 keyResult.1.2
-            before.1)).run before.2)}[execution.1.signingLog ≠ []]) =
+        Pr{let execution ← (simulateQ romImpl (Deciding.verificationPhase keyResult.1.1 keyResult.1.2
+            before.1)).run before.2}[execution.1.signingLog ≠ []]) =
       Pr{let before ← realRun keyResult.1.2 ((hashFree adversary).main keyResult.1.1) keyResult.2}[before.1.2 ≠ []] := by
     rw [OracleComp.prEvent_eq_tsum_ite]
     apply tsum_congr
@@ -74,7 +74,7 @@ theorem threeBudget_with_seed_le (adversary : Adversary)
         by_cases hkeygen : keyResult ∈ support keygenRun
         · exact mul_le_mul' le_rfl (unsigned_top_keyResult_le adversary keyResult hkeygen)
         · change Pr{let x ← keygenRun}[x = keyResult] * _ ≤ Pr{let x ← keygenRun}[x = keyResult] * _
-          simp [(prEvent_eq_zero_of_not_mem_support _) hkeygen]
+          simp [prEvent_eq_zero_of_not_mem_support _ hkeygen]
       _ = (∑' keyResult, Pr{let x ← keygenRun}[x = keyResult] *
             Pr{let before ← ((simulateQ romImpl (Deciding.adversaryPhase adversary keyResult.1.1 keyResult.1.2)).run
                 keyResult.2)}[HiddenSiblingGuessed keyResult.2 keyResult.1.2 before.1.1 ∧ before.1.2 = []]) +

@@ -143,7 +143,7 @@ noncomputable def referencePhaseCostImpl (secretKey : Generic.SecretKey) :
     chargedSigning 2 (Signing.precomputedCappedSign secretKey request.epoch request.message)⟩ :
       QueryImpl SigningSpec (StateT Seeded.CostState ProbComp))
 
-theorem evalDist_tablePhaseCost_eq_reference {α : Type} {used : Set SignRequest}
+theorem evalDistEq_tablePhaseCost_reference {α : Type} {used : Set SignRequest}
     (secretKey : Generic.SecretKey)
     (computation : OracleComp (OracleWorld + SigningSpec) α)
     (hfresh : DeterministicSigning.FreshRequests used computation) (state : Seeded.CostState) :
@@ -168,14 +168,14 @@ theorem referencePhaseCost_le_of_table {α : Type} {used : Set SignRequest}
       ((simulateQ (referencePhaseCostImpl secretKey) computation).run state)) :
     result.2.2 ≤ q := by
   rw [← OracleComp.support_eq_of_evalDistEq
-    (evalDist_tablePhaseCost_eq_reference secretKey computation hfresh state),
+    (evalDistEq_tablePhaseCost_reference secretKey computation hfresh state),
     mem_support_bind_iff] at hresult
   obtain ⟨randomizers, _, hresult⟩ := hresult
   exact hbound randomizers result hresult
 
-/-- info: 'Xmss.TargetSum.Seeded.evalDist_tablePhaseCost_eq_reference' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Xmss.TargetSum.Seeded.evalDistEq_tablePhaseCost_reference' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
-#print axioms evalDist_tablePhaseCost_eq_reference
+#print axioms evalDistEq_tablePhaseCost_reference
 
 /-- info: 'Xmss.TargetSum.Seeded.referencePhaseCost_le_of_table' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in

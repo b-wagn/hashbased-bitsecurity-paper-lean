@@ -47,8 +47,8 @@ theorem map {computation : OracleComp spec α} {count : Nat}
     ExactQueryCount (f <$> computation) count := by
   convert hcomputation.bind
     (fun value => (Pure.pure (f value) : OracleComp spec β)) 0
-    (fun value => ExactQueryCount.pure (f value)) using 1 <;>
-    simp [map_eq_bind_pure_comp]
+    (fun value => ExactQueryCount.pure (f value)) using 1
+  simp [map_eq_bind_pure_comp]
 
 omit [Code] in
 theorem withQueryLog {computation : OracleComp spec α} {count : Nat}

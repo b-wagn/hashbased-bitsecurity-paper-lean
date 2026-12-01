@@ -54,8 +54,8 @@ theorem countedSource_query_selected_cost (publicKey : PublicKey) (secretKey : G
       apply add_le_add le_rfl
       change expectedSimulatedQueryCount romImpl selected
         (Signing.precomputedCappedSign secretKey request.epoch request.message) state.counts.cache ≤
-        ∑' result, Pr{let x ← ((simulateQ romImpl (countHashQueries
-          (Signing.precomputedCappedSign secretKey request.epoch request.message))).run state.counts.cache)}[x = result] *
+        ∑' result, Pr{let x ← (simulateQ romImpl (countHashQueries
+          (Signing.precomputedCappedSign secretKey request.epoch request.message))).run state.counts.cache}[x = result] *
           (result.1.2 : ℝ≥0∞)
       apply (expectedSimulatedQueryCount_mono romImpl selected
         (fun input : OracleWorld.Domain => input matches .inr _) hhash _ _).trans_eq
@@ -103,8 +103,8 @@ theorem expectedEncodingQueries_adversaryPhase_le (adversary : Adversary)
         (Deciding.adversaryPhase adversary publicKey secretKey) cache ≤
       expectedSimulatedQueryCount (cappedUnloggedMappedAdversaryImpl publicKey secretKey)
         (Direct.IsDirectEncodingQuery secretKey.parameter) (adversary.main publicKey) cache +
-        ∑' result, Pr{let x ← ((simulateQ (CappedExecution.countedSourceImpl secretKey)
-          (adversary.main publicKey)).run (CappedExecution.CountedSourceState.initial cache))}[x = result] *
+        ∑' result, Pr{let x ← (simulateQ (CappedExecution.countedSourceImpl secretKey)
+          (adversary.main publicKey)).run (CappedExecution.CountedSourceState.initial cache)}[x = result] *
             (result.2.counts.signing : ℝ≥0∞) := by
   have hproject := QueryImpl.fst_map_run_withTraceAppend
     (cappedSourceUnloggedMappedAdversaryImpl publicKey secretKey) signingLogFragment (adversary.main publicKey)

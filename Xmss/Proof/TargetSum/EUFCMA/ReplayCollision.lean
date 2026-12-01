@@ -79,7 +79,6 @@ theorem replayScore_average (target : Digest) :
     intro output
     split <;> simp only [*, mul_zero, zero_mul]
   have hvalid : Pr{let output ← $ᵗ Digest}[Code.ValidDigest (output)] = TargetSum.acceptanceProbability := by
-    change Pr{let x ← $ᵗ Digest}[Code.ValidDigest x] = _
     exact TargetSum.probEvent_validDigest_uniform
   have heq : Pr{let output ← $ᵗ Digest}[output = target] =
       digestCollisionRate := RandomOracle.uniform_eq_probability target
@@ -158,9 +157,9 @@ theorem verify_fresh_replay_probability_ge
     (hroot : RootCache keyResult.1.2.parameter leafIndex keyResult.1.1.root cache)
     (hfresh : cache (CacheView.encodingInput keyResult.1.2.parameter leafIndex (message, randomness)) = none) :
     replayCollisionRate ≤
-      Pr{let result ← ((simulateQ randomOracle (Generic.Verify.verify keyResult.1.1 leafIndex message
+      Pr{let result ← (simulateQ randomOracle (Generic.Verify.verify keyResult.1.1 leafIndex message
           (CacheReplay.signWithEncoding keyResult.2 keyResult.1.2 leafIndex randomness encoding) :
-            OracleComp HashSpec Bool)).run cache)}[result.1 = true] := by
+            OracleComp HashSpec Bool)).run cache}[result.1 = true] := by
   have hparameter := Deciding.keygen_publicKey_parameter_eq keyResult hkey
   rw [verify_fresh_run _ _ _ _ _ (by change cache (CacheView.encodingInput keyResult.1.1.parameter
     leafIndex (message, randomness)) = none; rwa [hparameter]), OracleComp.prEvent_bind_eq_tsum,

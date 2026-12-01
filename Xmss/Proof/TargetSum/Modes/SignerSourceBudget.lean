@@ -76,7 +76,7 @@ theorem signer_countedSourceBudget_after_trajectory
   apply signer_countedSourceBudget_after_keygen adversary q hsmall hbound
     (Keygen.materializeCachedKeyResult key.keyResult)
   rw [← OracleComp.support_eq_of_evalDistEq
-    CappedExecution.evalDist_materializedTrajectoryGlobalChainKeygen_eq_cappedKeygen, support_map]
+    CappedExecution.evalDistEq_materializedTrajectoryGlobalChainKeygen_cappedKeygen, support_map]
   exact ⟨key, hkey, rfl⟩
 
 /-- info: 'Xmss.TargetSum.Modes.signer_countedSource_bound_after_keygen' depends on axioms: [propext, Classical.choice, Quot.sound] -/

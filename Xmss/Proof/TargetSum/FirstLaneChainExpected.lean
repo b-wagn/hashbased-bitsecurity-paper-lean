@@ -45,7 +45,7 @@ theorem expected_uniformTable_update (index : Index) (weight : (Index → Digest
         RevealProbeOracleSimulation.eagerTableSample := by
     unfold RevealProbeOracleSimulation.eagerTableSample
     simpa only [bind_pure] using
-      (RevealProbeOracleSimulation.evalDistEq_uniformTable_eq_bind_update index
+      (RevealProbeOracleSimulation.evalDistEq_uniformTable_bind_update index
         (pure : (Index → Digest) → ProbComp (Index → Digest))).symm
   calc
     _ = ∑' base, Pr{let x ← (do

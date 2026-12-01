@@ -316,13 +316,13 @@ noncomputable def outputPMF (oa : OracleComp spec₁ α) : PMF α :=
 theorem toMeasure_outputPMF (oa : OracleComp spec₁ α) :
     letI : MeasurableSpace α := ⊤
     (outputPMF oa).toMeasure = 𝒟[oa] := by
-  let _ : MeasurableSpace α := ⊤
+  let : MeasurableSpace α := ⊤
   exact toMeasure_countablePMF _ _ _ _
 
 @[simp]
 theorem outputPMF_apply (oa : OracleComp spec₁ α) (value : α) :
     outputPMF oa value = Pr{let y ← oa}[y = value] := by
-  let _ : MeasurableSpace α := ⊤
+  let : MeasurableSpace α := ⊤
   exact (prEvent_eq_evalDist_singleton oa value).symm
 
 theorem mem_support_of_mem_outputPMF_support {oa : OracleComp spec₁ α} {value : α}
@@ -333,8 +333,8 @@ theorem mem_support_of_mem_outputPMF_support {oa : OracleComp spec₁ α} {value
 
 theorem outputPMF_map (oa : OracleComp spec₁ α) (f : α → γ) :
     (outputPMF oa).map f = outputPMF (f <$> oa) := by
-  let _ : MeasurableSpace α := ⊤
-  let _ : MeasurableSpace γ := ⊤
+  let : MeasurableSpace α := ⊤
+  let : MeasurableSpace γ := ⊤
   apply PMF.toMeasure_injective
   rw [← PMF.toMeasure_map _ _ measurable_from_top, toMeasure_outputPMF, toMeasure_outputPMF,
     evalDist_map oa measurable_from_top]
@@ -352,8 +352,8 @@ theorem relTriple_of_outputPMF_coupling
     (d : PMF (α × β)) (hfst : d.map Prod.fst = outputPMF oa)
     (hsnd : d.map Prod.snd = outputPMF ob) (hR : ∀ pair ∈ d.support, R pair.1 pair.2) :
     RelTriple oa ob R := by
-  let _ : MeasurableSpace α := ⊤
-  let _ : MeasurableSpace β := ⊤
+  let : MeasurableSpace α := ⊤
+  let : MeasurableSpace β := ⊤
   rw [relTriple_iff_relWP, relWP_iff_couplingPost]
   unfold CouplingPost ExpectationWP.RelWP ExpectationWP.CouplingPost
   refine ⟨⟨d.toMeasure, ⟨?_, ?_⟩⟩, ?_⟩
@@ -370,8 +370,8 @@ theorem exists_outputPMF_coupling_of_relTriple
     (h : RelTriple oa ob R) :
     ∃ d : PMF (α × β), d.map Prod.fst = outputPMF oa ∧ d.map Prod.snd = outputPMF ob ∧
       ∀ pair ∈ d.support, R pair.1 pair.2 := by
-  let _ : MeasurableSpace α := ⊤
-  let _ : MeasurableSpace β := ⊤
+  let : MeasurableSpace α := ⊤
+  let : MeasurableSpace β := ⊤
   have : ∀ t, Finite (spec₁.Range t) := UniformAnswerMeasure.finite_range
   have : ∀ t, Finite (spec₂.Range t) := UniformAnswerMeasure.finite_range
   obtain ⟨c, hc⟩ := relWP_iff_couplingPost.1 (relTriple_iff_relWP.1 h)

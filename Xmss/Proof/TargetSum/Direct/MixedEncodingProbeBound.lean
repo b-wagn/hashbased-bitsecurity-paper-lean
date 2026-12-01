@@ -71,7 +71,7 @@ theorem expectedCoupledLimitedMixedProbe_hazards_le (limit : Nat) (adversary : A
           if CoupledLimitedMixedProbeEligible fallback result then 1 else 0) : Nat) : ℝ≥0∞) ≤ _
         split_ifs <;> exact_mod_cast (by omega :
           min (limit + 1) (FirstLaneOracleSimulation.hazardCount result.2.2 + _) ≤ limit + _)
-      · rw [(prEvent_eq_zero_of_not_mem_support _) hresult, zero_mul, zero_mul]
+      · rw [prEvent_eq_zero_of_not_mem_support _ hresult, zero_mul, zero_mul]
     _ = _ := by
       simp_rw [mul_add]
       rw [tsum_add, ENNReal.tsum_mul_right,

@@ -29,8 +29,8 @@ theorem unsignedPrefix_add_signRate_le (adversary : Adversary)
 theorem unsigned_top_keyResult_le (adversary : Adversary)
     (keyResult : (PublicKey × Generic.SecretKey) × QueryCache HashSpec)
     (hkeygen : keyResult ∈ support ((simulateQ romImpl precomputedScheme.keygen).run ∅)) :
-    Pr{let execution ← ((simulateQ romImpl (Deciding.adversaryPhase adversary keyResult.1.1 keyResult.1.2 >>=
-        Deciding.verificationPhase keyResult.1.1 keyResult.1.2)).run keyResult.2)}[execution.1.won = true ∧ execution.1.signingLog = []] ≤
+    Pr{let execution ← (simulateQ romImpl (Deciding.adversaryPhase adversary keyResult.1.1 keyResult.1.2 >>=
+        Deciding.verificationPhase keyResult.1.1 keyResult.1.2)).run keyResult.2}[execution.1.won = true ∧ execution.1.signingLog = []] ≤
       Pr{let prefixResult ← ((simulateQ romImpl (Deciding.adversaryPhase adversary keyResult.1.1 keyResult.1.2)).run
           keyResult.2)}[HiddenSiblingGuessed keyResult.2 keyResult.1.2 prefixResult.1.1 ∧
             prefixResult.1.2 = []] +
@@ -49,8 +49,8 @@ theorem unsigned_top_keyResult_le (adversary : Adversary)
     fun before => RandomOracle.AdaptiveFreshDigestCollisionWith keyResult.2 before.2
       (topTarget keyResult.1.2 keyResult.2)
   have hpointwise : ∀ before ∈ support prefixRun,
-      Pr{let x ← ((simulateQ romImpl
-          (Deciding.verificationPhase keyResult.1.1 keyResult.1.2 before.1)).run before.2)}[event x] ≤
+      Pr{let x ← (simulateQ romImpl
+          (Deciding.verificationPhase keyResult.1.1 keyResult.1.2 before.1)).run before.2}[event x] ≤
         (if guessed before then 1 else 0) + (if collision before then 1 else 0) +
           digestInverse * (if before.1.2 = [] then 1 else 0) := by
     intro before hbefore
@@ -123,7 +123,7 @@ theorem unsigned_top_keyResult_le (adversary : Adversary)
       by_cases hbefore : before ∈ support prefixRun
       · exact mul_le_mul' le_rfl (hpointwise before hbefore)
       · change Pr{let x ← prefixRun}[x = before] * _ ≤ Pr{let x ← prefixRun}[x = before] * _
-        simp only [(prEvent_eq_zero_of_not_mem_support _) hbefore, zero_mul, le_refl]
+        simp only [prEvent_eq_zero_of_not_mem_support _ hbefore, zero_mul, le_refl]
     _ = Pr{let x ← prefixRun}[guessed x] + Pr{let x ← prefixRun}[collision x] +
         digestInverse * unsignedPrefixProbability adversary keyResult := by
       simp only [mul_add, tsum_add]

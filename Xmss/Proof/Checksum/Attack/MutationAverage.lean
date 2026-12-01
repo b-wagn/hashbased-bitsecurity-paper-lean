@@ -127,7 +127,7 @@ theorem signedMutationExperiment_probability_lower
         | some signature =>
             simp only [ne_eq, Option.some_ne_none, not_false_eq_true, ite_true]
             exact mul_le_mul_right (uniformChainVerification_lower keyResult hkey request signature finalCache hmem) _
-      · have hzero := (prEvent_eq_zero_of_not_mem_support _) hmem
+      · have hzero := prEvent_eq_zero_of_not_mem_support _ hmem
         change _ ≤ Pr{let x ← signing}[x = (answer, finalCache)] * _
         rw [hzero]
         simp

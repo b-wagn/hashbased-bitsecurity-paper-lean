@@ -25,7 +25,7 @@ theorem decidingFirstLane_probability_eq_source (adversary : Adversary) :
         prEvent_map]
       rfl
     _ = Pr{let x ← sourceGlobalExactProgramResult <$> sourceGlobalExactTracedProgram adversary}[(WinningDecidingFirstLaneBadEventOccurs ∘ cappedBothEncodingProjection) x] :=
-      (evalDist_sourceGlobalExact_eq_cappedBothTraces adversary).symm.prEvent_eq _
+      (evalDistEq_sourceGlobalExact_cappedBothTraces adversary).symm.prEvent_eq _
     _ = _ := by rw [prEvent_map]; rfl
 
 noncomputable def sourcePrefixFinish (key : ProgrammedGlobalChainKeygenView)
@@ -68,7 +68,7 @@ theorem sourceDetailed_encoding_support (adversary : Adversary)
     exact ⟨result, hresult, rfl⟩
   have hboth := hmapped
   rw [OracleComp.support_eq_of_evalDistEq
-    (evalDist_sourceGlobalExact_eq_cappedBothTraces adversary)] at hboth
+    (evalDistEq_sourceGlobalExact_cappedBothTraces adversary)] at hboth
   rw [← cappedDetailedGameWithKeygenCacheAndBothTraces_encodingProjection_eq, support_map]
   exact ⟨sourceGlobalExactProgramResult result, hboth, rfl⟩
 

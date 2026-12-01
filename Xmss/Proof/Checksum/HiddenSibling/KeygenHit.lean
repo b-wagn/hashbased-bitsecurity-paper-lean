@@ -111,9 +111,9 @@ theorem probEvent_rootTree_cached_le (parameter : PublicParameter)
     (secret : LeafIndex → Generic.ChainIndex → Digest) (input : HashInput)
     (hstart : ∀ leafIndex chain (hstep : 0 < chainLength - 1),
       ¬ AtHashAddress parameter (.chain leafIndex chain ⟨0, hstep⟩) input) :
-    Pr{let result ← ((simulateQ randomOracle
+    Pr{let result ← (simulateQ randomOracle
         (Generic.Merkle.treeNode parameter secret treeHeight Generic.Merkle.rootNode :
-          OracleComp HashSpec Digest)).run ∅)}[result.2 input ≠ none] ≤ digestInverse := by
+          OracleComp HashSpec Digest)).run ∅}[result.2 input ≠ none] ≤ digestInverse := by
   let tree := (simulateQ randomOracle
     (Generic.Merkle.treeNode parameter secret treeHeight Generic.Merkle.rootNode :
       OracleComp HashSpec Digest)).run ∅

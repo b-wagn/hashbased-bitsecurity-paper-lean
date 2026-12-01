@@ -49,7 +49,7 @@ theorem neighborAcceptanceProbability_lower (encoding : Encoding) (hvalid : Code
 
 theorem neighborAcceptanceProbability_le_one (encoding : Encoding) : neighborAcceptanceProbability encoding ≤ 1 := by
   rw [neighborAcceptanceProbability, ← RandomOracle.uniform_mem_probability]
-  exact (prEvent_le_one _)
+  exact prEvent_le_one _
 
 /-- `(1 - p)^n ≤ e^(-n p) ≤ 1 / (1 + n p + (n p)^2 / 2 + (n p)^3 / 6)`, here with
 `n p ≥ 220 · 2^122 / 2^128`. -/

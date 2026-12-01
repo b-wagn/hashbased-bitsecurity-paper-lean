@@ -17,17 +17,6 @@ def SecretKey.withoutPrecomputation
 
 open Xmss.Generic.Hashing Xmss.Generic.Wots Xmss.Generic.Merkle Xmss.Generic.Verify Xmss.Generic.Keygen Xmss.Generic.Signing
 
-noncomputable local instance : SampleableType (LeafIndex → ChainIndex → Digest) :=
-  SampleableType.ofFintype (LeafIndex → ChainIndex → Digest)
-
-@[simp]
-theorem Keygen.probOutput_sampleSecret
-    (secret : LeafIndex → ChainIndex → Digest) :
-    Pr{let x ← sampleSecret}[x = secret] =
-      (Fintype.card (LeafIndex → ChainIndex → Digest) : ENNReal)⁻¹ := by
-  rw [sampleSecret_eq]
-  exact SampleableType.prEvent_uniformSample_eq_singleton secret
-
 noncomputable def Keygen.keygen : OracleComp OracleWorld (PublicKey × SecretKey) := do
   let parameter ← liftM samplePublicParameter
   let secret ← liftM sampleSecret

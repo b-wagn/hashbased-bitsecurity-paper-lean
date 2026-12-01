@@ -30,8 +30,8 @@ theorem replayAfterSigning_verification_eq (publicKey : PublicKey) (original : G
 theorem signedReplayFallbackExperiment_le_gameRest
     (keyResult : (PublicKey × Generic.SecretKey) × QueryCache HashSpec) :
     Pr{let x ← signedReplayFallbackExperiment keyResult replayRequest replayCandidate replayFallbackMessage}[x = true] ≤
-      Pr{let x ← ((simulateQ Generic.romImpl
-        (gameRest Generic.precomputedScheme replayAdversary keyResult.1.1 keyResult.1.2)).run' keyResult.2)}[x = true] := by
+      Pr{let x ← (simulateQ Generic.romImpl
+        (gameRest Generic.precomputedScheme replayAdversary keyResult.1.1 keyResult.1.2)).run' keyResult.2}[x = true] := by
   unfold signedReplayFallbackExperiment
   rw [replay_gameRest, world_run'_bind]
   refine prEvent_bind_mono_of_forall_le _ _ _ _ _ fun result => ?_

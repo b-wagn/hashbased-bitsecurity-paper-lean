@@ -63,10 +63,9 @@ theorem expectedTableSeedQueries_memo_eq_reference (adversary : Adversary) :
 theorem forgeAdvantage_seeded_le_memo (adversary : Adversary) :
     forgeAdvantage Seeded.scheme adversary ≤ forgeAdvantage Seeded.scheme (Seeded.memoAdversary adversary) := by
   unfold forgeAdvantage
-  rw [(EvalDistEq.of_evalDist_eq (Seeded.evalDist_gameCore_deterministic_programmed adversary)).prEvent_eq
+  rw [(Seeded.evalDistEq_gameCore_deterministic_programmed adversary).prEvent_eq
       (· = true),
-    (EvalDistEq.of_evalDist_eq
-      (Seeded.evalDist_gameCore_deterministic_programmed (Seeded.memoAdversary adversary))).prEvent_eq
+    (Seeded.evalDistEq_gameCore_deterministic_programmed (Seeded.memoAdversary adversary)).prEvent_eq
       (· = true)]
   unfold Seeded.programmedDeterministicGame
   refine prEvent_bind_mono_of_forall_le _ _ _ _ _ fun seed => ?_

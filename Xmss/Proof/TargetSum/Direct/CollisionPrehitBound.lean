@@ -92,15 +92,15 @@ theorem stateBad_cacheQuery {cache : QueryCache HashSpec} {trace : SigningCacheT
 theorem verify_bad_le (publicKey : PublicKey) (hparameter : publicKey.parameter = secretKey.parameter)
     (forgery : Forgery) (cache : QueryCache HashSpec) (trace : SigningCacheTrace) (remaining : ℕ)
     (hinv : Inv q secretKey cache trace remaining) :
-    Pr{let result ← ((simulateQ romImpl (precomputedScheme.verify publicKey forgery.epoch forgery.message
-        forgery.signature)).run cache)}[trace.leafIndices.Nodup ∧ StateBad secretKey result.2 trace] ≤ potential q secretKey cache trace remaining := by
+    Pr{let result ← (simulateQ romImpl (precomputedScheme.verify publicKey forgery.epoch forgery.message
+        forgery.signature)).run cache}[trace.leafIndices.Nodup ∧ StateBad secretKey result.2 trace] ≤ potential q secretKey cache trace remaining := by
   classical
   by_cases hnodup : trace.leafIndices.Nodup
   swap
   · refine le_trans (le_of_eq (prEvent_eq_zero_of_forall_mem_support _ _ fun result _ h => hnodup h.1)) bot_le
   by_cases hbad : StateBad secretKey cache trace
   · rw [potential_of_bad hnodup hbad]
-    exact (prEvent_le_one _)
+    exact prEvent_le_one _
   set forgedInput := input secretKey.parameter forgery.epoch
     (forgery.message, forgery.signature.randomness)
   have hrest : ∀ (startCache : QueryCache HashSpec) (output : Digest),
@@ -125,12 +125,12 @@ theorem verify_bad_le (publicKey : PublicKey) (hparameter : publicKey.parameter 
       rw [randomOracle_run_none_eq_uniformHashOutput _ _ hcached, uniformHashOutput,
         bind_map_left, OracleComp.prEvent_bind_eq_tsum]
       have hstep : ∀ output : Digest,
-          Pr{let result ← ((simulateQ randomOracle (Direct.verifyAfterDigest publicKey forgery.epoch forgery.signature
-              (output))).run (cache.cacheQuery forgedInput output))}[trace.leafIndices.Nodup ∧ StateBad secretKey result.2 trace] ≤
+          Pr{let result ← (simulateQ randomOracle (Direct.verifyAfterDigest publicKey forgery.epoch forgery.signature
+              (output))).run (cache.cacheQuery forgedInput output)}[trace.leafIndices.Nodup ∧ StateBad secretKey result.2 trace] ≤
             if output ∈ hitSet secretKey cache trace forgery.epoch then 1 else 0 := by
         intro output
         split_ifs with hhit
-        · exact (prEvent_le_one _)
+        · exact prEvent_le_one _
         · refine le_of_eq (prEvent_eq_zero_of_forall_mem_support _ _ fun result hresult h => ?_)
           have hbadMid := (stateBad_congr (hrest _ output result hresult) trace).mp h.2
           rcases stateBad_cacheQuery hinv hcached output hbadMid with hold | hnew
@@ -178,8 +178,8 @@ theorem collision_run_le_of_budget (hq : q + 1 ≤ 2 ^ 127) (publicKey : PublicK
       (cache : QueryCache HashSpec) (trace : SigningCacheTrace),
         Budget computation remaining (cache, trace) →
         Inv q secretKey cache trace remaining →
-        ∑' result, Pr{let x ← ((simulateQ (cappedCacheTracedMappedAdversaryImpl publicKey
-            secretKey) computation).run (cache, trace))}[x = result] *
+        ∑' result, Pr{let x ← (simulateQ (cappedCacheTracedMappedAdversaryImpl publicKey
+            secretKey) computation).run (cache, trace)}[x = result] *
             terminal result.1 result.2.1 result.2.2 ≤
           potential q secretKey cache trace remaining + collisionRate q *
             expectedSimulatedQueryCount (cappedCacheTracedMappedAdversaryImpl publicKey secretKey)
@@ -242,7 +242,7 @@ theorem collision_run_le_of_budget (hq : q + 1 ≤ 2 ^ 127) (publicKey : PublicK
             exact mul_le_mul' le_rfl ((ih mid.1 n' mid.2.1 mid.2.2 hb
               ((hinvStep mid hmid).mono_remaining hn')).trans
                 (add_le_add (potential_remaining_mono hn') le_rfl))
-          · rw [(prEvent_eq_zero_of_not_mem_support _) hmid, zero_mul, zero_mul]
+          · rw [prEvent_eq_zero_of_not_mem_support _ hmid, zero_mul, zero_mul]
         _ = (∑' mid, Pr{let x ← (impl input).run (cache, trace)}[x = mid] *
               potential q secretKey mid.2.1 mid.2.2 remaining') +
             collisionRate q * ∑' mid, Pr{let x ← (impl input).run (cache, trace)}[x = mid] *
@@ -326,17 +326,17 @@ theorem collision_afterKeygen_le (adversary : Adversary) (hq : q + 1 ≤ 2 ^ 127
     simp [hsum, openCount]
   have hterm : ∀ (forgery : Forgery) (cache : QueryCache HashSpec) (trace : SigningCacheTrace)
       (remaining : ℕ), Inv q secretKey cache trace remaining →
-      Pr{let verification ← ((simulateQ romImpl (precomputedScheme.verify publicKey forgery.epoch forgery.message
-          forgery.signature)).run cache)}[trace.leafIndices.Nodup ∧ StateBad secretKey verification.2 trace] ≤ potential q secretKey cache trace remaining :=
+      Pr{let verification ← (simulateQ romImpl (precomputedScheme.verify publicKey forgery.epoch forgery.message
+          forgery.signature)).run cache}[trace.leafIndices.Nodup ∧ StateBad secretKey verification.2 trace] ≤ potential q secretKey cache trace remaining :=
     fun forgery cache trace remaining hinvState =>
       verify_bad_le publicKey hparameter forgery cache trace remaining hinvState
   unfold cappedDetailedGameAfterKeygenWithSigningTrace
   rw [OracleComp.prEvent_bind_eq_tsum]
   calc
-    _ ≤ ∑' result, Pr{let x ← ((simulateQ (cappedCacheTracedMappedAdversaryImpl publicKey
-          secretKey) (adversary.main publicKey)).run (keyCache, []))}[x = result] *
-          Pr{let verification ← ((simulateQ romImpl (precomputedScheme.verify publicKey result.1.epoch result.1.message
-              result.1.signature)).run result.2.1)}[result.2.2.leafIndices.Nodup ∧ StateBad secretKey verification.2 result.2.2] := by
+    _ ≤ ∑' result, Pr{let x ← (simulateQ (cappedCacheTracedMappedAdversaryImpl publicKey
+          secretKey) (adversary.main publicKey)).run (keyCache, [])}[x = result] *
+          Pr{let verification ← (simulateQ romImpl (precomputedScheme.verify publicKey result.1.epoch result.1.message
+              result.1.signature)).run result.2.1}[result.2.2.leafIndices.Nodup ∧ StateBad secretKey verification.2 result.2.2] := by
       refine tsum_le_tsum fun result => mul_le_mul' le_rfl ?_
       rw [OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_eq_tsum_ite]
       refine tsum_le_tsum fun verification => ?_
@@ -363,8 +363,8 @@ theorem collision_afterKeygen_le (adversary : Adversary) (hq : q + 1 ≤ 2 ^ 127
             (Direct.IsDirectEncodingQuery secretKey.parameter) (adversary.main publicKey) (keyCache, []) :=
       collision_run_le_of_budget (α := Forgery) hq publicKey
         (fun (forgery : Forgery) (cache : QueryCache HashSpec) (trace : SigningCacheTrace) =>
-          Pr{let verification ← ((simulateQ romImpl (precomputedScheme.verify publicKey forgery.epoch forgery.message
-            forgery.signature)).run cache)}[trace.leafIndices.Nodup ∧ StateBad secretKey verification.2 trace])
+          Pr{let verification ← (simulateQ romImpl (precomputedScheme.verify publicKey forgery.epoch forgery.message
+            forgery.signature)).run cache}[trace.leafIndices.Nodup ∧ StateBad secretKey verification.2 trace])
         hterm Budget hBudget (adversary.main publicKey) q keyCache [] hstart hinv
     _ = _ := by
       rw [hpotential, zero_add, cappedCacheTracedMappedAdversaryImpl,
@@ -402,7 +402,7 @@ theorem winningEncodingPrehit_probability_le_collision_of_budget (adversary : Ad
       rw [← mul_assoc, mul_comm (collisionRate q), mul_assoc]
       by_cases hkeyResult : keyResult ∈ support ((simulateQ romImpl precomputedScheme.keygen).run ∅)
       swap
-      · rw [(prEvent_eq_zero_of_not_mem_support _) hkeyResult, zero_mul, zero_mul]
+      · rw [prEvent_eq_zero_of_not_mem_support _ hkeyResult, zero_mul, zero_mul]
       refine mul_le_mul' le_rfl ?_
       have hparameter : keyResult.1.1.parameter = keyResult.1.2.parameter :=
         Deciding.keygen_publicKey_parameter_eq keyResult hkeyResult

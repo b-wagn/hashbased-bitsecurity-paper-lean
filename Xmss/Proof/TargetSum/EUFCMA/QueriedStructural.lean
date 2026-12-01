@@ -25,7 +25,7 @@ theorem expectedDirectStructuralQueries_withForgedEncodingQuery (adversary : Adv
   · rw [← Direct.expectedStructuralQueries_adversaryPhase_eq, ← Direct.expectedStructuralQueries_adversaryPhase_eq,
       expectedStructuralQueries_withForgedEncodingQuery_eq adversary key.1.1 key.1.2
         (Deciding.keygen_publicKey_parameter_eq key hkey)]
-  · rw [(prEvent_eq_zero_of_not_mem_support _) hkey, zero_mul, zero_mul]
+  · rw [prEvent_eq_zero_of_not_mem_support _ hkey, zero_mul, zero_mul]
 
 theorem secondLane_withForgedEncodingQuery_le (adversary : Adversary) (D : ℕ)
     (hD : Direct.IsDirectQueryBound adversary D) :

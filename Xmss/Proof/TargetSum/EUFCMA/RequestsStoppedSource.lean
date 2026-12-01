@@ -87,7 +87,7 @@ theorem sourcePrefixProgram_stopped_freshFirstLane_eq (adversary : Adversary) (q
   by_cases hkey : key ∈ support CappedExecution.trajectoryProgrammedGlobalChainKeygen
   · simp only [bind_pure_comp, prEvent_map]
     rw [sourcePrefix_stopped_freshFirstLane_eq adversary q hbound key hkey]
-  · rw [(prEvent_eq_zero_of_not_mem_support _) hkey, zero_mul, zero_mul]
+  · rw [prEvent_eq_zero_of_not_mem_support _ hkey, zero_mul, zero_mul]
 
 /-- info: 'Xmss.TargetSum.EUFCMA.Requests.sourcePrefixProgram_stopped_freshFirstLane_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in

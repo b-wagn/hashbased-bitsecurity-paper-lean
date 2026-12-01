@@ -124,20 +124,6 @@ theorem evalDistEq_freshRun_of_kernel {α Tape : Type} [SampleableType Tape]
       simp only [StateT.run_bind, StateT.run_liftM, bind_assoc, pure_bind]
       exact hkernel message state
 
-/-- The output-measure form of `evalDistEq_freshRun_of_kernel`. -/
-theorem evalDist_freshRun_of_kernel {α Tape : Type} [SampleableType Tape] [MeasurableSpace (α × State)]
-    (handler : QueryImpl OracleWorld (StateT State ProbComp))
-    (kernel : SignRequest → Tape → StateT State ProbComp (Option Signature))
-    (sign : SignRequest → StateT State ProbComp (Option Signature))
-    (hkernel : ∀ message state, (do
-      let tape ← ($ᵗ Tape : ProbComp Tape)
-      (kernel message tape).run state : ProbComp (Option Signature × State)) =ᵈ (sign message).run state)
-    (computation : OracleComp (OracleWorld + SigningSpec) α) (state : State) :
-    𝒟[(freshRun handler kernel computation).run state] =
-      𝒟[(simulateQ (handler + (⟨sign⟩ : QueryImpl SigningSpec (StateT State ProbComp))) computation).run
-        state] :=
-  (evalDistEq_freshRun_of_kernel handler kernel sign hkernel computation state).evalDist_eq
-
 theorem evalDistEq_freshRequests {α : Type} (hash : QueryImpl HashSpec (StateT State ProbComp))
     (secretKey : Xmss.Generic.SecretKey) (computation : OracleComp (OracleWorld + SigningSpec) α) (state : State) :
     (freshRun (worldHandler hash) (requestKernel hash secretKey) computation).run state =ᵈ
@@ -172,18 +158,6 @@ theorem evalDistEq_tableRequests {α : Type} {used : Set SignRequest}
   simp_rw [← tableRun_requests]
   exact (hfresh.evalDistEq_tableRun (worldHandler hash) (requestKernel hash secretKey) state).trans
     (evalDistEq_freshRequests hash secretKey computation state)
-
-/-- The output-measure form of `evalDistEq_tableRequests`. -/
-theorem evalDist_tableRequests {α : Type} [MeasurableSpace (α × State)] {used : Set SignRequest}
-    (hash : QueryImpl HashSpec (StateT State ProbComp)) (secretKey : Xmss.Generic.SecretKey)
-    (computation : OracleComp (OracleWorld + SigningSpec) α) (hfresh : FreshRequests used computation) (state : State) :
-    𝒟[do
-      let randomizers ← sampleRandomizerOutputs
-      (simulateQ (worldHandler hash) (runSigning (fun (message : SignRequest) => tableSign randomizers secretKey message.epoch message.message) computation)).run state] =
-      𝒟[(simulateQ ((worldHandler hash) + (⟨fun (message : SignRequest) => simulateQ (worldHandler hash)
-        (Signing.precomputedCappedSign secretKey message.epoch message.message)⟩ :
-          QueryImpl SigningSpec (StateT State ProbComp))) computation).run state] :=
-  (evalDistEq_tableRequests hash secretKey computation hfresh state).evalDist_eq
 
 theorem freshRequests_sourceGame_memo (publicKey : PublicKey) (adversary : Adversary) :
     FreshRequests ∅ (sourceGame publicKey (memoAdversary adversary)) := by

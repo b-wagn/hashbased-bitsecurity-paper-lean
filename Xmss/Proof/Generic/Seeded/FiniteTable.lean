@@ -66,12 +66,4 @@ theorem evalDistEq_queryTable_fresh (inputs : J → D) (hinj : Function.Injectiv
           (SampleableType.map_uniformSample_evalDistEq_of_bijective
             (finTableEquiv J R).bijective).map _
 
-omit [Code] in
-theorem evalDist_queryTable_fresh [MeasurableSpace ((J → R) × QueryCache (D →ₒ R))]
-    (inputs : J → D) (hinj : Function.Injective inputs)
-    (cache : QueryCache (D →ₒ R)) (hfresh : ∀ j, cache (inputs j) = none) :
-    𝒟[(simulateQ randomOracle (queryTable inputs)).run cache] =
-      𝒟[(fun outputs => (outputs, cacheTable cache inputs outputs)) <$> ($ᵗ (J → R))] :=
-  (evalDistEq_queryTable_fresh inputs hinj cache hfresh).evalDist_eq
-
 end Xmss.Generic.Seeded

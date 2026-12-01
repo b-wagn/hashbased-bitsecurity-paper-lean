@@ -50,8 +50,8 @@ namespace Xmss.TargetSum.Direct
 
 noncomputable def expectedSourceSignerHashes (adversary : Adversary) : ℝ≥0∞ :=
   ∑' keyResult, Pr{let x ← (simulateQ romImpl precomputedScheme.keygen).run ∅}[x = keyResult] *
-    ∑' result, Pr{let x ← ((simulateQ (CappedExecution.countedSourceImpl keyResult.1.2)
-      (adversary.main keyResult.1.1)).run (CappedExecution.CountedSourceState.initial keyResult.2))}[x = result] *
+    ∑' result, Pr{let x ← (simulateQ (CappedExecution.countedSourceImpl keyResult.1.2)
+      (adversary.main keyResult.1.1)).run (CappedExecution.CountedSourceState.initial keyResult.2)}[x = result] *
         (result.2.counts.signing : ℝ≥0∞)
 
 end Xmss.TargetSum.Direct

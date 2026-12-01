@@ -46,8 +46,8 @@ theorem decidingSecondLane_signed_afterKeygen_le_expected (adversary : Adversary
           (RandomOracle.IsRelevantHashQuery fun input =>
             Deciding.decidingTargetInput keyResult.1.2 keyResult.2 leafIndex chain input ≠ input)
           (precomputedScheme.verify keyResult.1.1 leafIndex message signature) initialCache ≤ 48) :
-    Pr{let execution ← ((simulateQ romImpl (Deciding.adversaryPhase adversary keyResult.1.1 keyResult.1.2 >>=
-        Deciding.verificationPhase keyResult.1.1 keyResult.1.2)).run keyResult.2)}[execution.1.won = true ∧ ¬ OutcomeBadEventOccurs execution.2 execution.1 .encoding ∧
+    Pr{let execution ← (simulateQ romImpl (Deciding.adversaryPhase adversary keyResult.1.1 keyResult.1.2 >>=
+        Deciding.verificationPhase keyResult.1.1 keyResult.1.2)).run keyResult.2}[execution.1.won = true ∧ ¬ OutcomeBadEventOccurs execution.2 execution.1 .encoding ∧
           ¬ Deciding.DecidingChainValueRevealed execution.2 execution.1 ∧ execution.1.signingLog ≠ []] ≤
       expectedSimulatedQueryCount romImpl
         (RandomOracle.IsRelevantHashQuery fun input =>
@@ -67,8 +67,8 @@ theorem decidingSecondLane_signed_afterKeygen_le_expected (adversary : Adversary
   let adversaryRun := (simulateQ romImpl
     (Deciding.adversaryPhase adversary keyResult.1.1 keyResult.1.2)).run keyResult.2
   have hpointwise : ∀ prefixResult ∈ support adversaryRun,
-      Pr{let x ← ((simulateQ romImpl
-          (Deciding.verificationPhase keyResult.1.1 keyResult.1.2 prefixResult.1)).run prefixResult.2)}[event x] ≤
+      Pr{let x ← (simulateQ romImpl
+          (Deciding.verificationPhase keyResult.1.1 keyResult.1.2 prefixResult.1)).run prefixResult.2}[event x] ≤
         (if collision prefixResult then 1 else 0) +
           (48 : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞) *
             (if prefixResult.1.2 ≠ [] then 1 else 0) := by
@@ -111,8 +111,8 @@ theorem decidingSecondLane_signed_afterKeygen_le_expected (adversary : Adversary
     split_ifs <;> simp
   calc
     ∑' prefixResult, Pr{let x ← adversaryRun}[x = prefixResult] *
-        Pr{let x ← ((simulateQ romImpl
-          (Deciding.verificationPhase keyResult.1.1 keyResult.1.2 prefixResult.1)).run prefixResult.2)}[event x] ≤
+        Pr{let x ← (simulateQ romImpl
+          (Deciding.verificationPhase keyResult.1.1 keyResult.1.2 prefixResult.1)).run prefixResult.2}[event x] ≤
       ∑' prefixResult, Pr{let x ← adversaryRun}[x = prefixResult] *
         ((if collision prefixResult then 1 else 0) +
           (48 : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞) *
@@ -123,7 +123,7 @@ theorem decidingSecondLane_signed_afterKeygen_le_expected (adversary : Adversary
       by_cases hprefix : prefixResult ∈ support adversaryRun
       · gcongr
         exact hpointwise prefixResult hprefix
-      · rw [(prEvent_eq_zero_of_not_mem_support _) hprefix, zero_mul, zero_mul]
+      · rw [prEvent_eq_zero_of_not_mem_support _ hprefix, zero_mul, zero_mul]
     _ = (∑' prefixResult, Pr{let x ← adversaryRun}[x = prefixResult] *
           (if collision prefixResult then 1 else 0)) +
         (48 : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞) *
@@ -201,7 +201,7 @@ theorem decidingSecondLane_signed_probability_le_expected (adversary : Adversary
                 leafIndex message signature chain initialCache)
         rw [Direct.expectedStructuralQueries_adversaryPhase_eq] at hbound
         exact hbound
-      · simp [(prEvent_eq_zero_of_not_mem_support _) hkeygen]
+      · simp [prEvent_eq_zero_of_not_mem_support _ hkeygen]
     _ = Direct.expectedDirectStructuralQueries adversary / ((2 ^ digestBits : ℕ) : ℝ≥0∞) +
         (48 : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞) * signedProbability adversary := by
       simp_rw [mul_add]

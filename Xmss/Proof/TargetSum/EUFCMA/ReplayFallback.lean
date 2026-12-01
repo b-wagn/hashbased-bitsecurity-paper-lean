@@ -64,8 +64,8 @@ theorem replayFallbackExperiment_lower
   have htarget : Code.ValidDigest (digestOfEncoding encoding) :=
     ⟨encoding, digestOfEncoding_decode encoding hvalid⟩
   unfold replayFallbackExperiment
-  change replayFallbackRate ≤ Pr{let x ← ((randomOracle (CacheView.encodingInput keyResult.1.1.parameter
-    leafIndex (candidate, randomness))).run cache >>= _)}[x = true]
+  change replayFallbackRate ≤ Pr{let x ← (randomOracle (CacheView.encodingInput keyResult.1.1.parameter
+    leafIndex (candidate, randomness))).run cache >>= _}[x = true]
   rw [hparameter, randomOracle_run_none_eq_uniformHashOutput _ _ hcandidate,
     uniformHashOutput, bind_map_left, OracleComp.prEvent_bind_eq_tsum,
     ← replayFallbackScore_average (digestOfEncoding encoding)]
@@ -152,7 +152,7 @@ theorem signedReplayFallbackExperiment_lower
                 (some original) signCache hmem candidate hcandidate original.randomness
             · exact encodingInput_fresh_after_signing keyResult hkey request
                 (some original) signCache hmem fallback hfallback original.randomness
-      · have hzero := (prEvent_eq_zero_of_not_mem_support _) hmem
+      · have hzero := prEvent_eq_zero_of_not_mem_support _ hmem
         change _ ≤ Pr{let x ← signing}[x = (answer, signCache)] * _
         rw [hzero]
         simp

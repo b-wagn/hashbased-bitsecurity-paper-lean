@@ -117,7 +117,7 @@ theorem probEvent_subtrees_eq_keygenTree (parameter : PublicParameter)
       prEvent_congr _ _ _ fun output' => hinvariant sample hsample output' output
     rw [hconst, probEvent_const_uniform]
     split_ifs <;> simp
-  · rw [(prEvent_eq_zero_of_not_mem_support _) hsample, zero_mul, ite_self]
+  · rw [prEvent_eq_zero_of_not_mem_support _ hsample, zero_mul, ite_self]
 
 /-- The honest top children in the split cache are the subtree outputs. -/
 theorem honestChild_splitCache (parameter : PublicParameter)

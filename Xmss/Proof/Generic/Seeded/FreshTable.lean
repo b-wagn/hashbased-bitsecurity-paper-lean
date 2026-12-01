@@ -130,7 +130,7 @@ theorem evalDistEq_sequenceFin_congr {A : Type} {n : Nat}
     (left right : Fin n → ProbComp A) (h : ∀ i, left i =ᵈ right i) :
     sequenceFin left =ᵈ sequenceFin right := by
   induction n with
-  | zero => exact EvalDistEq.refl _
+  | zero => exact EvalDistEq.rfl
   | succ n ih =>
       simp only [sequenceFin]
       exact ((h 0).bind_left _).trans
@@ -154,10 +154,5 @@ theorem evalDistEq_sequenceFin_uniform [Fintype R] (n : Nat) :
           EvalDistEq.bind_right _ fun _ => ih.bind_left _
         _ =ᵈ _ := SampleableType.evalDistEq_uniformSample_pair_of_bijective
           (f := fun head tail => finHeadTailEquiv R n (head, tail)) (finHeadTailEquiv R n).bijective
-
-omit [Code] in
-theorem evalDist_sequenceFin_uniform [Fintype R] (n : Nat) [MeasurableSpace (Fin n → R)] :
-    𝒟[sequenceFin fun _ : Fin n => ($ᵗ R : ProbComp R)] = 𝒟[$ᵗ (Fin n → R)] :=
-  (evalDistEq_sequenceFin_uniform n).evalDist_eq
 
 end Xmss.Generic.Seeded

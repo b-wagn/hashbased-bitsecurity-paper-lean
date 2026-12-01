@@ -21,8 +21,8 @@ namespace Xmss.Checksum.HiddenSibling
 theorem topFresh_le (adversary : Adversary) (D : ℕ)
     (hD : Direct.IsDirectQueryBound adversary D) (hno : NoSignQueries adversary) :
     ∑' keyResult, Pr{let x ← (simulateQ romImpl precomputedScheme.keygen).run ∅}[x = keyResult] *
-      Pr{let execution ← ((simulateQ romImpl (Deciding.adversaryPhase adversary keyResult.1.1 keyResult.1.2 >>=
-          Deciding.verificationPhase keyResult.1.1 keyResult.1.2)).run keyResult.2)}[RandomOracle.AdaptiveFreshDigestCollisionWith keyResult.2 execution.2
+      Pr{let execution ← (simulateQ romImpl (Deciding.adversaryPhase adversary keyResult.1.1 keyResult.1.2 >>=
+          Deciding.verificationPhase keyResult.1.1 keyResult.1.2)).run keyResult.2}[RandomOracle.AdaptiveFreshDigestCollisionWith keyResult.2 execution.2
             (topTarget keyResult.1.2 keyResult.2)] ≤
       ((D + 1 : ℕ) : ℝ≥0∞) * digestInverse := by
   refine tsum_probOutput_mul_le_of_mem_support _ _ _ fun keyResult hkeygen => ?_
@@ -47,12 +47,12 @@ theorem hiddenSibling_scheme_le (adversary : Adversary) (D : ℕ)
   calc
     _ = ∑' keyResult, Pr{let x ← (Keygen.materializeCachedKeyResult <$>
             (simulateQ romImpl Keygen.keygen).run ∅)}[x = keyResult] *
-          Pr{let prefixResult ← ((simulateQ romImpl (Deciding.adversaryPhase adversary keyResult.1.1
-              keyResult.1.2)).run keyResult.2)}[HiddenSiblingGuessed keyResult.2 keyResult.1.2 prefixResult.1.1] :=
+          Pr{let prefixResult ← (simulateQ romImpl (Deciding.adversaryPhase adversary keyResult.1.1
+              keyResult.1.2)).run keyResult.2}[HiddenSiblingGuessed keyResult.2 keyResult.1.2 prefixResult.1.1] :=
       tsum_congr fun keyResult => by rw [hdist.prEvent_eq (· = keyResult)]
     _ = ∑' keyResult, Pr{let x ← (simulateQ romImpl Keygen.keygen).run ∅}[x = keyResult] *
-          Pr{let prefixResult ← ((simulateQ romImpl (Deciding.adversaryPhase adversary keyResult.1.1
-              keyResult.1.2)).run keyResult.2)}[HiddenSiblingGuessed keyResult.2 keyResult.1.2 prefixResult.1.1] := by
+          Pr{let prefixResult ← (simulateQ romImpl (Deciding.adversaryPhase adversary keyResult.1.1
+              keyResult.1.2)).run keyResult.2}[HiddenSiblingGuessed keyResult.2 keyResult.1.2 prefixResult.1.1] := by
       rw [OracleComp.tsum_prEvent_map_mul]
       refine tsum_congr fun keyResult => ?_
       refine congrArg₂ (fun (p q : ℝ≥0∞) => p * q) rfl ?_
@@ -77,14 +77,14 @@ theorem forgeAdvantage_le_of_noSignQueries (adversary : Adversary) (D : ℕ)
       Deciding.verificationPhase keyResult.1.1 keyResult.1.2)).run keyResult.2
   calc
     _ ≤ ∑' keyResult, Pr{let x ← (simulateQ romImpl precomputedScheme.keygen).run ∅}[x = keyResult] *
-          (Pr{let prefixResult ← ((simulateQ romImpl (Deciding.adversaryPhase adversary keyResult.1.1
-              keyResult.1.2)).run keyResult.2)}[HiddenSiblingGuessed keyResult.2 keyResult.1.2 prefixResult.1.1] +
+          (Pr{let prefixResult ← (simulateQ romImpl (Deciding.adversaryPhase adversary keyResult.1.1
+              keyResult.1.2)).run keyResult.2}[HiddenSiblingGuessed keyResult.2 keyResult.1.2 prefixResult.1.1] +
           Pr{let execution ← rest keyResult}[RandomOracle.AdaptiveFreshDigestCollisionWith keyResult.2 execution.2
                 (topTarget keyResult.1.2 keyResult.2)]) := by
       refine tsum_le_tsum fun keyResult => ?_
       by_cases hkeygen : keyResult ∈ support ((simulateQ romImpl precomputedScheme.keygen).run ∅)
       swap
-      · rw [(prEvent_eq_zero_of_not_mem_support _) hkeygen, zero_mul, zero_mul]
+      · rw [prEvent_eq_zero_of_not_mem_support _ hkeygen, zero_mul, zero_mul]
       refine mul_le_mul' le_rfl ?_
       have hrest : rest keyResult =
           (simulateQ romImpl (Deciding.adversaryPhase adversary keyResult.1.1
@@ -114,8 +114,8 @@ theorem forgeAdvantage_le_of_noSignQueries (adversary : Adversary) (D : ℕ)
           have hforgery := (Deciding.verificationPhase_support _ _ _ _ _ hafter).2.2.1
           rwa [hforgery] at hguess
     _ = (∑' keyResult, Pr{let x ← (simulateQ romImpl precomputedScheme.keygen).run ∅}[x = keyResult] *
-          Pr{let prefixResult ← ((simulateQ romImpl (Deciding.adversaryPhase adversary keyResult.1.1
-              keyResult.1.2)).run keyResult.2)}[HiddenSiblingGuessed keyResult.2 keyResult.1.2 prefixResult.1.1]) +
+          Pr{let prefixResult ← (simulateQ romImpl (Deciding.adversaryPhase adversary keyResult.1.1
+              keyResult.1.2)).run keyResult.2}[HiddenSiblingGuessed keyResult.2 keyResult.1.2 prefixResult.1.1]) +
         ∑' keyResult, Pr{let x ← (simulateQ romImpl precomputedScheme.keygen).run ∅}[x = keyResult] *
           Pr{let execution ← rest keyResult}[RandomOracle.AdaptiveFreshDigestCollisionWith keyResult.2 execution.2
                 (topTarget keyResult.1.2 keyResult.2)] := by

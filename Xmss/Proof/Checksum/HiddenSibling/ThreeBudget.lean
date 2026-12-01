@@ -23,8 +23,8 @@ theorem probEvent_game_phases (adversary : Adversary)
     Pr{let x ← detailedGameWithCache precomputedScheme adversary}[event x] =
       ∑' keyResult, Pr{let x ← (simulateQ romImpl precomputedScheme.keygen).run ∅}[x = keyResult] *
         ∑' prefixResult, Pr{let x ← realRun keyResult.1.2 (adversary.main keyResult.1.1) keyResult.2}[x = prefixResult] *
-          Pr{let x ← ((simulateQ romImpl (Deciding.verificationPhase keyResult.1.1 keyResult.1.2
-            prefixResult.1)).run prefixResult.2)}[event x] := by
+          Pr{let x ← (simulateQ romImpl (Deciding.verificationPhase keyResult.1.1 keyResult.1.2
+            prefixResult.1)).run prefixResult.2}[event x] := by
   unfold detailedGameWithCache detailedGameCore
   simp only [Deciding.detailedGameAfterKeygen_eq_phases]
   rw [simulateQ_bind, StateT.run_bind, OracleComp.prEvent_bind_eq_tsum]

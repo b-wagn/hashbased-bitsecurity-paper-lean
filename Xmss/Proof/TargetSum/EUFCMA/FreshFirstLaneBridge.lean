@@ -28,7 +28,7 @@ theorem freshFirstLane_probability_eq_source (adversary : Generic.Adversary) :
         adversary, prEvent_map]
       rfl
     _ = Pr{let x ← Generic.CappedExecution.sourceGlobalExactProgramResult <$> Generic.CappedExecution.sourceGlobalExactTracedProgram adversary}[(WinningFreshFirstLane ∘ Generic.CappedExecution.cappedBothEncodingProjection) x] :=
-      (Generic.CappedExecution.evalDist_sourceGlobalExact_eq_cappedBothTraces adversary).symm.prEvent_eq _
+      (Generic.CappedExecution.evalDistEq_sourceGlobalExact_cappedBothTraces adversary).symm.prEvent_eq _
     _ = _ := by rw [prEvent_map]; rfl
 
 theorem sourceWinningFreshFirstLane_implies_prefix (adversary : Generic.Adversary)

@@ -37,14 +37,4 @@ theorem evalDistEq_tableGameAfterSecrets_memo (hash : QueryImpl HashSpec (StateT
     (sourceGame ⟨result.1.1, parameter⟩ (memoAdversary adversary))
     (freshRequests_sourceGame_memo _ _) result.2
 
-theorem evalDist_tableGameAfterSecrets_memo [MeasurableSpace (Bool × State)]
-    (hash : QueryImpl HashSpec (StateT State ProbComp))
-    (adversary : Adversary) (parameter : PublicParameter) (outputs : ChainSecrets) (state : State) :
-    𝒟[do
-      let randomizers ← sampleRandomizerOutputs
-      (simulateQ (worldHandler hash) (tableGameAfterSecrets (memoAdversary adversary) parameter outputs randomizers)).run state] =
-      𝒟[(simulateQ (worldHandler hash) (gameAfterSecrets (memoAdversary adversary)
-        parameter outputs)).run state] :=
-  (evalDistEq_tableGameAfterSecrets_memo hash adversary parameter outputs state).evalDist_eq
-
 end Xmss.Generic.Seeded

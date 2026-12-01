@@ -19,8 +19,8 @@ open Hashing Wots Merkle Verify Xmss.TargetSum.Keygen Xmss.Generic.Keygen Xmss.T
 theorem decidingSecondLane_afterKeygen_le_expectedEncoding_add_fresh (adversary : Adversary)
     (keyResult : (PublicKey × Generic.SecretKey) × QueryCache HashSpec)
     (hkey : keyResult ∈ support ((simulateQ romImpl precomputedScheme.keygen).run ∅)) :
-    Pr{let execution ← ((simulateQ romImpl (Deciding.adversaryPhase adversary keyResult.1.1 keyResult.1.2 >>=
-        Deciding.verificationPhase keyResult.1.1 keyResult.1.2)).run keyResult.2)}[execution.1.won = true ∧ ¬ OutcomeBadEventOccurs execution.2 execution.1 .encoding ∧
+    Pr{let execution ← (simulateQ romImpl (Deciding.adversaryPhase adversary keyResult.1.1 keyResult.1.2 >>=
+        Deciding.verificationPhase keyResult.1.1 keyResult.1.2)).run keyResult.2}[execution.1.won = true ∧ ¬ OutcomeBadEventOccurs execution.2 execution.1 .encoding ∧
           ¬ Deciding.DecidingChainValueRevealed execution.2 execution.1] ≤
       expectedSimulatedQueryCount romImpl
         (RandomOracle.IsRelevantHashQuery fun input => keygenStructuralTargetInput keyResult.1.2 keyResult.2 input ≠ input)
@@ -87,7 +87,7 @@ theorem decidingSecondLane_probability_le_expectedEncoding_add_fresh (adversary 
         have h := decidingSecondLane_afterKeygen_le_expectedEncoding_add_fresh adversary keyResult hkey
         rw [Direct.expectedStructuralQueries_adversaryPhase_eq] at h
         exact h
-      · rw [(prEvent_eq_zero_of_not_mem_support _) hkey, zero_mul, zero_mul]
+      · rw [prEvent_eq_zero_of_not_mem_support _ hkey, zero_mul, zero_mul]
     _ = _ := by
       simp only [mul_add, add_mul, div_eq_mul_inv, ← mul_assoc, tsum_add,
         ENNReal.tsum_mul_right]

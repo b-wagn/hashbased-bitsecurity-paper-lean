@@ -104,7 +104,7 @@ theorem fresh_signed_verification_probability_le (adversary : Generic.Adversary)
       beta_reduce
       by_cases hbefore : before ∈ support (sourcePrefixProgram adversary)
       · exact mul_le_mul' le_rfl (hpointwise before hbefore)
-      · rw [(prEvent_eq_zero_of_not_mem_support _) hbefore, zero_mul, zero_mul]
+      · rw [prEvent_eq_zero_of_not_mem_support _ hbefore, zero_mul, zero_mul]
     _ = Pr{let x ← sourceSampledPrefixProgram adversary}[FreshHonestGuess x] +
         pathCost * Pr{let x ← sourcePrefixProgram adversary}[FreshSourcePrefix x] := by
       simp_rw [mul_add]

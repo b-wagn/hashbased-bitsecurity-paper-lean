@@ -28,8 +28,8 @@ theorem Signing.precomputedCappedSign_failure_lt
     (secretKey : Generic.SecretKey) (leafIndex : LeafIndex) (message : Message)
     (cache : QueryCache HashSpec)
     (hcache : cachedEncodingInputCount cache secretKey.parameter = 0) :
-    Pr{let result ← ((simulateQ romImpl
-        (Signing.precomputedCappedSign secretKey leafIndex message)).run cache)}[result.1 = none] <
+    Pr{let result ← (simulateQ romImpl
+        (Signing.precomputedCappedSign secretKey leafIndex message)).run cache}[result.1 = none] <
       1 / 128 := by
   rw [Signing.precomputedCappedSign]
   have hbound := Signing.precomputedSignBoundedAttempts_failure_le
@@ -42,8 +42,8 @@ theorem Signing.precomputedCappedSign_success_gt
     (secretKey : Generic.SecretKey) (leafIndex : LeafIndex) (message : Message)
     (cache : QueryCache HashSpec)
     (hcache : cachedEncodingInputCount cache secretKey.parameter = 0) :
-    127 / 128 < Pr{let result ← ((simulateQ romImpl
-        (Signing.precomputedCappedSign secretKey leafIndex message)).run cache)}[result.1 ≠ none] := by
+    127 / 128 < Pr{let result ← (simulateQ romImpl
+        (Signing.precomputedCappedSign secretKey leafIndex message)).run cache}[result.1 ≠ none] := by
   let computation :=
     (simulateQ romImpl
       (Signing.precomputedCappedSign secretKey leafIndex message)).run cache

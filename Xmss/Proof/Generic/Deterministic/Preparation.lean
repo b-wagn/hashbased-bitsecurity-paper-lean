@@ -69,15 +69,6 @@ theorem evalDistEq_runSigning_memoize {α : Type} (sign : Request → OracleComp
   exact (herases.evalDistEq_run prepared.2 le_rfl).map _
 
 omit [Code] in
-/-- The output-measure form of `evalDistEq_runSigning_memoize`. -/
-theorem evalDist_runSigning_memoize {α : Type} [MeasurableSpace α]
-    (sign : Request → OracleComp HashSpec Answer)
-    (computation : OracleComp (OracleWorld + (Request →ₒ Answer)) α) (cache : QueryCache HashSpec) :
-    𝒟[(simulateQ romImpl (runSigning sign computation)).run' cache] =
-      𝒟[(simulateQ romImpl (runSigning sign (memoize computation ∅))).run' cache] :=
-  (evalDistEq_runSigning_memoize sign computation cache).evalDist_eq
-
-omit [Code] in
 theorem hashQueryBound_runSigning_memoize {α : Type} (sign : Request → OracleComp HashSpec Answer)
     (computation : OracleComp (OracleWorld + (Request →ₒ Answer)) α) (cache : QueryCache HashSpec)
     (q : Nat) (hbound : HashQueryBound (runSigning sign computation) cache q) :

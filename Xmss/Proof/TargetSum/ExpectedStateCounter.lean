@@ -32,7 +32,7 @@ theorem expectedStateCounter_eq_initial_add_queries
             intro head
             by_cases hhead : head ∈ support ((impl input).run state)
             · rw [hstep input state head hhead, Nat.cast_add, Nat.cast_ite, Nat.cast_one, Nat.cast_zero]
-            · rw [(prEvent_eq_zero_of_not_mem_support _) hhead, zero_mul, zero_mul]
+            · rw [prEvent_eq_zero_of_not_mem_support _ hhead, zero_mul, zero_mul]
           _ = _ := by
             rw [ENNReal.tsum_mul_right, OracleComp.tsum_prEvent_eq_one _, one_mul]
       simp only [simulateQ_bind, simulateQ_spec_query, StateT.run_bind, OracleComp.tsum_prEvent_bind_mul,

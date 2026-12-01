@@ -105,12 +105,6 @@ theorem fresh_referenceRest_run (publicKey : PublicKey) (secretKey : Generic.Sec
 
 /-! ### The verification of the fresh forgery -/
 
-/-- A lower bound on an event after a bind, from a lower bound after every result. -/
-theorem le_probEvent_bind_of_forall {α β : Type} (mx : ProbComp α) (f : α → ProbComp β)
-    (event : β → Prop) (bound : ℝ≥0∞) (h : ∀ x ∈ support mx, bound ≤ Pr{let y ← f x}[event y]) :
-    bound ≤ Pr{let x ← mx >>= f}[event x] :=
-  le_prEvent_bind_of_forall_le_of_support mx (OracleComp.prEvent_true_eq_one _) f event h
-
 /-- A computation that does not query `target` leaves its cache entry unchanged. -/
 theorem cache_eq_of_zero_query_bound {α : Type} (computation : OracleComp HashSpec α)
     (target : HashInput) (initialCache finalCache : QueryCache HashSpec) (result : α)
@@ -164,8 +158,8 @@ theorem freshVerification_lower
       (Signing.precomputedCappedSign keyResult.1.2 Attack.mutationRequest.epoch Attack.mutationRequest.message)).run
         keyResult.2))
     (message : Message) :
-    freshPathLower ≤ Pr{let result ← ((simulateQ randomOracle (Generic.Verify.verify keyResult.1.1 Attack.mutationRequest.epoch message signature :
-        OracleComp HashSpec Bool)).run finalCache)}[result.1 = true] := by
+    freshPathLower ≤ Pr{let result ← (simulateQ randomOracle (Generic.Verify.verify keyResult.1.1 Attack.mutationRequest.epoch message signature :
+        OracleComp HashSpec Bool)).run finalCache}[result.1 = true] := by
   classical
   obtain ⟨encoding, _hdecode, hsignature⟩ :=
     Attack.signing_success_replay_at_keygen keyResult hkey Attack.mutationRequest signature finalCache hsign
@@ -186,10 +180,10 @@ theorem freshVerification_lower
   rw [Verify.verify_eq_decode]
   simp only [Code.decodeDigest, Checksum.decodeDigest]
   rw [simulateQ_bind, StateT.run_bind]
-  apply le_probEvent_bind_of_forall
+  refine le_prEvent_bind_of_forall_le_of_support _ (OracleComp.prEvent_true_eq_one _) _ _ ?_
   rintro ⟨digest, digestCache⟩ hdigest
   rw [simulateQ_bind, StateT.run_bind]
-  apply le_probEvent_bind_of_forall
+  refine le_prEvent_bind_of_forall_le_of_support _ (OracleComp.prEvent_true_eq_one _) _ _ ?_
   rintro ⟨endpoints, endpointsCache⟩ hendpoints
   -- Neither the encoding hash nor the chain walks touch the leaf and node addresses.
   have hpreserve : ∀ (domain : Generic.HashDomain), (∀ leaf, domain ≠ .encoding leaf) →
@@ -273,8 +267,8 @@ theorem freshVerification_lower
     simp at this
   -- The path from a leaf value, as a hash path.
   have hpathRun : ∀ (leaf : Digest) (cache : QueryCache HashSpec),
-      Pr{let result ← ((simulateQ randomOracle (Generic.Verify.verifyAfterLeaf keyResult.1.1 leafIndex signature leaf :
-          OracleComp HashSpec Bool)).run cache)}[result.1 = true] =
+      Pr{let result ← (simulateQ randomOracle (Generic.Verify.verifyAfterLeaf keyResult.1.1 leafIndex signature leaf :
+          OracleComp HashSpec Bool)).run cache}[result.1 = true] =
       Pr{let result ← (simulateQ randomOracle (RandomOracle.hashPath inputs start treeHeight leaf)).run cache}[result.1 = honest (start + treeHeight)] := by
     intro leaf cache
     rw [hpath, simulateQ_map, StateT.run_map, prEvent_map, hroot]
@@ -369,8 +363,8 @@ theorem fresh_referenceRest_lower
     (keyResult : (PublicKey × Generic.SecretKey) × QueryCache HashSpec)
     (hkey : keyResult ∈ support ((simulateQ romImpl precomputedScheme.keygen).run ∅)) :
     (127 / 128 : ℝ≥0∞) * freshPathLower ≤
-      Pr{let result ← ((simulateQ romImpl (Seeded.gameRest precomputedScheme freshAdversary
-          keyResult.1.1 keyResult.1.2)).run keyResult.2)}[result.1 = true] := by
+      Pr{let result ← (simulateQ romImpl (Seeded.gameRest precomputedScheme freshAdversary
+          keyResult.1.1 keyResult.1.2)).run keyResult.2}[result.1 = true] := by
   let signing := (simulateQ romImpl
     (Signing.precomputedCappedSign keyResult.1.2 Attack.mutationRequest.epoch Attack.mutationRequest.message)).run keyResult.2
   rw [fresh_referenceRest_run]
@@ -389,11 +383,11 @@ theorem fresh_referenceRest_lower
         | some signature =>
             simp only [ne_eq, reduceCtorEq, not_false_eq_true, ite_true]
             apply mul_le_mul' le_rfl
-            apply le_probEvent_bind_of_forall
+            refine le_prEvent_bind_of_forall_le_of_support _ (OracleComp.prEvent_true_eq_one _) _ _ ?_
             intro _choice _
             rw [freshOutcome_some]
             exact freshVerification_lower keyResult hkey signature finalCache hmem freshMessage
-      · rw [(prEvent_eq_zero_of_not_mem_support _) hmem]
+      · rw [prEvent_eq_zero_of_not_mem_support _ hmem]
         simp
 
 theorem fresh_reference_advantage_lower :
@@ -413,7 +407,7 @@ theorem fresh_reference_advantage_lower :
       beta_reduce
       by_cases hkey : keyResult ∈ support keys
       · exact mul_le_mul_right (fresh_referenceRest_lower keyResult hkey) _
-      · have hzero := (prEvent_eq_zero_of_not_mem_support _) hkey
+      · have hzero := prEvent_eq_zero_of_not_mem_support _ hkey
         change _ ≤ Pr{let x ← keys}[x = keyResult] * _
         rw [hzero]
         simp
@@ -470,13 +464,10 @@ theorem oneRequest_seeded_advantage_eq_reference
     forgeAdvantage Seeded.scheme (oneRequestAdversary finish) =
       forgeAdvantage precomputedScheme (oneRequestAdversary finish) := by
   unfold forgeAdvantage
-  refine (EvalDistEq.of_evalDist_eq ?_).prEvent_eq (· = true)
-  calc
-    _ = evalDist (Seeded.independentTableGame (oneRequestAdversary finish)) :=
-      Seeded.evalDist_deterministic_eq_table_of_direct_zero _ (oneRequest_direct_zero finish)
-    _ = _ := by
-      simpa only [memoAdversary_oneRequest] using
-        Seeded.evalDist_independentTableGame_memo (oneRequestAdversary finish)
+  refine ((Seeded.evalDistEq_deterministic_table_of_direct_zero
+    _ (oneRequest_direct_zero finish)).trans ?_).prEvent_eq (· = true)
+  simpa only [memoAdversary_oneRequest] using
+    Seeded.evalDistEq_independentTableGame_memo (oneRequestAdversary finish)
 
 theorem fresh_seeded_advantage_exceeds_123 :
     (1 : ℝ≥0∞) / ((2 ^ 123 : ℕ) : ℝ≥0∞) < forgeAdvantage Seeded.scheme freshAdversary := by

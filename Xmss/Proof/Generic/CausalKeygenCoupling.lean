@@ -247,23 +247,6 @@ theorem evalDistEq_fixedSeedChainTrajectories_programmed
       have hrest := ih first.2 htailNodup htailAbsent
       exact hrest.bind_left _
 
-/-- The output-measure form of `evalDistEq_fixedSeedChainTrajectories_programmed`. -/
-theorem evalDist_fixedSeedChainTrajectories_eq_programmed
-    (parameter : PublicParameter) (secret : LeafIndex → ChainIndex → Digest)
-    (chain : ChainIndex) (steps : Nat) (hsteps : steps ≤ chainLength - 1)
-    [MeasurableSpace (List (Vector Digest (steps + 1)) × QueryCache HashSpec)]
-    (leafIndices : List LeafIndex) (cache : QueryCache HashSpec)
-    (hnodup : leafIndices.Nodup)
-    (habsent : ∀ leafIndex ∈ leafIndices, ∀ step : ChainStep, ∀ input,
-      AtHashAddress parameter (.chain leafIndex chain step) input →
-        cache input = none) :
-    𝒟[Wots.fixedSeedChainTrajectoriesFromCache parameter secret
-        chain steps cache leafIndices] =
-      𝒟[programmedFixedSeedChainTrajectoriesFromCache parameter secret
-        chain steps cache leafIndices] :=
-  (evalDistEq_fixedSeedChainTrajectories_programmed parameter secret chain steps hsteps
-    leafIndices cache hnodup habsent).evalDist_eq
-
 noncomputable def programmedWarmedFixedChainKeygenReplayTable
     (chain : ChainIndex) : ProbComp ProgrammedFixedChainKeygenView := do
   let parameter ← Keygen.samplePublicParameter
@@ -377,11 +360,5 @@ theorem evalDistEq_actualFixedChainKeygen_programmedWarmed
     actualFixedChainKeygen chain =ᵈ programmedWarmedFixedChainKeygen chain :=
   (evalDistEq_actualFixedChainKeygen_chronologicallyWarmed chain).trans
     (evalDistEq_chronologicallyWarmedFixedChainKeygen_programmed chain)
-
-/-- The output-measure form of `evalDistEq_actualFixedChainKeygen_programmedWarmed`. -/
-theorem evalDist_actualFixedChainKeygen_eq_programmedWarmed
-    [MeasurableSpace ProgrammedFixedChainKeygenView] (chain : ChainIndex) :
-    𝒟[actualFixedChainKeygen chain] = 𝒟[programmedWarmedFixedChainKeygen chain] :=
-  (evalDistEq_actualFixedChainKeygen_programmedWarmed chain).evalDist_eq
 
 end Xmss.Generic

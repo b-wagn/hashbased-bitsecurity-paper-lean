@@ -164,9 +164,9 @@ theorem tsum_keygen_publicKey (value : PublicKey → ℝ≥0∞) :
   rw [OracleComp.tsum_prEvent_bind_mul]
   simp only [OracleComp.tsum_prEvent_pure_mul]
   have hdist := evalDistEq_rootTree_split parameter secret
-  rw [show (∑' tree, Pr{let x ← ((simulateQ randomOracle
+  rw [show (∑' tree, Pr{let x ← (simulateQ randomOracle
       (Generic.Merkle.treeNode parameter secret treeHeight Generic.Merkle.rootNode :
-        OracleComp HashSpec Digest)).run ∅)}[x = tree] * value ⟨tree.1, parameter⟩) =
+        OracleComp HashSpec Digest)).run ∅}[x = tree] * value ⟨tree.1, parameter⟩) =
       ∑' tree, Pr{let x ← (do
         let left ← (simulateQ randomOracle
           (Generic.Merkle.treeNode parameter secret (treeHeight - 1)

@@ -155,7 +155,7 @@ theorem sufCmaKeygen_127 :
   intro q _hq adversary hbound
   by_cases hlarge : 2 ^ 127 ≤ q
   · calc
-      _ ≤ 1 := (prEvent_le_one _)
+      _ ≤ 1 := prEvent_le_one _
       _ = ((2 ^ 127 : ℕ) : ℝ≥0∞) / ((2 ^ 127 : ℕ) : ℝ≥0∞) :=
         (ENNReal.div_self (by norm_num) (ENNReal.natCast_ne_top _)).symm
       _ ≤ _ := by gcongr

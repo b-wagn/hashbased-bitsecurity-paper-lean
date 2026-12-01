@@ -66,7 +66,7 @@ theorem expected_stopped_probe_hazards_le (adversary : Adversary) (q : ℕ) (hpo
         have h := (Nat.min_le_right (q + 1) _).trans
           (public_stopped_probe_hazards_le adversary q hpositive hbound key.2 key.1 hparameter outcome houtcome)
         exact_mod_cast h
-      · rw [(prEvent_eq_zero_of_not_mem_support _) hresult, zero_mul, zero_mul]
+      · rw [prEvent_eq_zero_of_not_mem_support _ hresult, zero_mul, zero_mul]
     _ = _ := by
       simp_rw [mul_add]
       rw [tsum_add, ENNReal.tsum_mul_right,

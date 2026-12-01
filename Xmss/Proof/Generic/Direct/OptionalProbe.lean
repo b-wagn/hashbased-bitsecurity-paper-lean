@@ -105,7 +105,7 @@ theorem sampledProbe_hazards_eq_probability
     simp only [appendSampledProbe, hazardCount_append, hzero _ hprefix, zero_add]
     cases hchoice : choose sample.1.1.1 sample.1.2.1 sample.2 <;>
       simp [probeTrace, hazardCount]
-  · rw [(prEvent_eq_zero_of_not_mem_support _) hsample]
+  · rw [prEvent_eq_zero_of_not_mem_support _ hsample]
     split_ifs <;> simp
 
 theorem probeTrace_hidden_hit (base : GlobalChainValueIndex → Digest)

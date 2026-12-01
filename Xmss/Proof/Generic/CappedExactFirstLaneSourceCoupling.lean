@@ -159,7 +159,7 @@ theorem globalSigningMonitoredTracedStateRelation_initial
   exact globalMonitoredTracedStateRelation_initial left right hrel
     hleftSupport hrightSupport
 
-theorem evalDist_materializedTrajectoryGlobalChainKeygen_eq_cappedKeygen :
+theorem evalDistEq_materializedTrajectoryGlobalChainKeygen_cappedKeygen :
     ((fun view : ProgrammedGlobalChainKeygenView =>
         Keygen.materializeCachedKeyResult view.keyResult) <$>
           trajectoryProgrammedGlobalChainKeygen : ProbComp _) =ᵈ
@@ -168,7 +168,7 @@ theorem evalDist_materializedTrajectoryGlobalChainKeygen_eq_cappedKeygen :
     _ =ᵈ ((fun view : ProgrammedGlobalChainKeygenView =>
           Keygen.materializeCachedKeyResult view.keyResult) <$>
             actualGlobalChainKeygen : ProbComp _) :=
-      evalDist_actualGlobalChainKeygen_eq_trajectoryProgrammed.symm.map _
+      evalDistEq_actualGlobalChainKeygen_trajectoryProgrammed.symm.map _
     _ = (Keygen.materializeCachedKeyResult <$>
           (simulateQ romImpl Keygen.keygen).run ∅ : ProbComp _) := by
       unfold actualGlobalChainKeygen
@@ -176,14 +176,6 @@ theorem evalDist_materializedTrajectoryGlobalChainKeygen_eq_cappedKeygen :
         map_eq_bind_pure_comp]
     _ =ᵈ (simulateQ romImpl Keygen.precomputedKeygen).run ∅ :=
       Keygen.evalDistEq_materialized_keygen_precomputedKeygen
-
-omit [Code] in
-theorem probEvent_eq_of_evalDist_eq
-    {computation₁ computation₂ : ProbComp α}
-    (event : α → Prop)
-    (heval : computation₁ =ᵈ computation₂) :
-    Pr{let x ← computation₁}[event x] = Pr{let x ← computation₂}[event x] :=
-  heval.prEvent_eq event
 
 theorem encodingObservation?_eq_of_globalSigningCachesAgree
     (secretKey : SecretKey)
@@ -469,7 +461,7 @@ theorem sourceGlobalExactTracedProgram_eq_trajectoryBothTraces
   rw [← sourceGlobalExactTracedDetailedExecution_eq_bothTraces]
   simp [sourceGlobalExactProgramResult, map_eq_bind_pure_comp]
 
-theorem evalDist_sourceGlobalExact_eq_cappedBothTraces
+theorem evalDistEq_sourceGlobalExact_cappedBothTraces
     (adversary : Adversary) :
     sourceGlobalExactProgramResult <$> sourceGlobalExactTracedProgram adversary =ᵈ
       cappedDetailedGameWithKeygenCacheAndBothTraces adversary := by
@@ -491,7 +483,7 @@ theorem evalDist_sourceGlobalExact_eq_cappedBothTraces
           (fun execution => (keyResult, execution)) <$>
             cappedDetailedGameAfterKeygenWithBothTraces adversary
               keyResult.1.1 keyResult.1.2 keyResult.2 : ProbComp _) :=
-      evalDist_materializedTrajectoryGlobalChainKeygen_eq_cappedKeygen.bind_left _
+      evalDistEq_materializedTrajectoryGlobalChainKeygen_cappedKeygen.bind_left _
     _ = _ := by simp only [bind_pure_comp]
 
 theorem cappedExactEncodingBranch_implies_monitorHit

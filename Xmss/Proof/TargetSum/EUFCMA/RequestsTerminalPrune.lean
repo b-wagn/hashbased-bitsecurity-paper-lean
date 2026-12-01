@@ -93,8 +93,8 @@ theorem probEvent_stopInactive_eq {α State : Type}
       split
       · rename_i hcut
         obtain ⟨rfl, hinactive, hinput, hactivity⟩ := hcut
-        have hzero : Pr{let x ← ((simulateQ impl
-            (liftM ((OracleWorld + SigningSpec).query input) >>= next)).run state)}[event x] = 0 := by
+        have hzero : Pr{let x ← (simulateQ impl
+            (liftM ((OracleWorld + SigningSpec).query input) >>= next)).run state}[event x] = 0 := by
           refine prEvent_eq_zero_of_forall_mem_support _ _ fun result hresult hevent => ?_
           rw [Direct.run_simulateQ_query_bind, mem_support_bind_iff] at hresult
           obtain ⟨head, hhead, htail⟩ := hresult
@@ -115,7 +115,7 @@ theorem probEvent_stopInactive_eq {α State : Type}
         intro head
         by_cases hhead : head ∈ support ((impl input).run state)
         · rw [← hstep input state head hhead, ih head.1 _ head.2 (hbound.2 head.1)]
-        · rw [(prEvent_eq_zero_of_not_mem_support _) hhead, zero_mul, zero_mul]
+        · rw [prEvent_eq_zero_of_not_mem_support _ hhead, zero_mul, zero_mul]
 
 /-- info: 'Xmss.TargetSum.EUFCMA.Requests.probEvent_stopInactive_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in

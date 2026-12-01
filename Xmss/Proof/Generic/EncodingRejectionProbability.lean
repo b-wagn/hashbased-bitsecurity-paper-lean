@@ -56,7 +56,6 @@ theorem Code.probEvent_invalidDigest_uniformHashOutput :
     Pr{let output ← $ᵗ Digest}[¬ ValidDigest (output)] =
       1 - Code.acceptanceProbability := by
   have hvalid : Pr{let output ← $ᵗ Digest}[ValidDigest (output)] = Code.acceptanceProbability := by
-    change Pr{let x ← $ᵗ Digest}[ValidDigest x] = _
     exact Code.probEvent_validDigest_uniform
   apply ENNReal.eq_sub_of_add_eq Code.acceptanceProbability_ne_top
   rw [add_comm, ← hvalid, prEvent_add_prEvent_not_eq_prEvent_true, OracleComp.prEvent_true_eq_one]

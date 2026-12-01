@@ -43,7 +43,7 @@ theorem expectedDirectEncodingQueries_withForgedEncodingQuery (adversary : Adver
       by_cases hkey : key ∈ support ((simulateQ romImpl precomputedScheme.keygen).run ∅)
       · rw [expectedEncodingQueries_withForgedEncodingQuery_eq adversary key.1.1 key.1.2 key.2
           (Deciding.keygen_publicKey_parameter_eq key hkey)]
-      · rw [(prEvent_eq_zero_of_not_mem_support _) hkey, zero_mul, zero_mul]
+      · rw [prEvent_eq_zero_of_not_mem_support _ hkey, zero_mul, zero_mul]
     _ = _ := by simp only [mul_add, mul_one, tsum_add, OracleComp.tsum_prEvent_eq_one]
 
 theorem decidingSecondLane_probability_le_expected (adversary : Adversary) :

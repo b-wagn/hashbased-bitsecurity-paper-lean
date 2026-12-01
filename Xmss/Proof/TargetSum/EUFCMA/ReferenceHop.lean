@@ -72,16 +72,6 @@ theorem evalDistEq_tableGameAfterSecrets_memo (hash : QueryImpl HashSpec (StateT
     (sourceGame ⟨result.1.1, parameter⟩ (Seeded.memoAdversary adversary))
     (freshRequests_sourceGame_memo _ _) result.2
 
-theorem evalDist_tableGameAfterSecrets_memo [MeasurableSpace (Bool × State)]
-    (hash : QueryImpl HashSpec (StateT State ProbComp))
-    (adversary : Adversary) (parameter : PublicParameter) (outputs : Seeded.ChainSecrets) (state : State) :
-    𝒟[do
-      let randomizers ← Seeded.sampleRandomizerOutputs
-      (simulateQ (Seeded.worldHandler hash) (tableGameAfterSecrets (Seeded.memoAdversary adversary) parameter outputs randomizers)).run state] =
-      𝒟[(simulateQ (Seeded.worldHandler hash) (gameAfterSecrets (Seeded.memoAdversary adversary)
-        parameter outputs)).run state] :=
-  (evalDistEq_tableGameAfterSecrets_memo hash adversary parameter outputs state).evalDist_eq
-
 theorem evalDistEq_referenceOutputs (adversary : Adversary) :
     (do
       let parameterOutput ← ($ᵗ Digest : ProbComp Digest)
@@ -98,15 +88,6 @@ theorem evalDistEq_referenceOutputs (adversary : Adversary) :
   exact Seeded.evalDistEq_secrets_continuation fun secret =>
     (simulateQ romImpl (gameAfterSecrets adversary parameter secret)).run' ∅
 
-theorem evalDist_referenceOutputs (adversary : Adversary) :
-    𝒟[do
-      let parameterOutput ← ($ᵗ Digest : ProbComp Digest)
-      let outputs ← ($ᵗ Seeded.ChainSecrets)
-      (simulateQ romImpl (gameAfterSecrets adversary (parameterOutput)
-        (outputs))).run' ∅] =
-      𝒟[(simulateQ romImpl (EUFCMA.gameCore precomputedScheme adversary)).run' ∅] :=
-  (evalDistEq_referenceOutputs adversary).evalDist_eq
-
 theorem evalDistEq_independentTableGame_memo (adversary : Adversary) :
     independentTableGame (Seeded.memoAdversary adversary) =ᵈ
       (simulateQ romImpl (EUFCMA.gameCore precomputedScheme (Seeded.memoAdversary adversary))).run' ∅ := by
@@ -117,11 +98,6 @@ theorem evalDistEq_independentTableGame_memo (adversary : Adversary) :
   have h := evalDistEq_tableGameAfterSecrets_memo randomOracle adversary (parameterOutput) (outputs) ∅
   rw [Seeded.worldHandler_randomOracle] at h
   simpa only [StateT.run'_eq, map_bind] using h.map Prod.fst
-
-theorem evalDist_independentTableGame_memo (adversary : Adversary) :
-    𝒟[independentTableGame (Seeded.memoAdversary adversary)] =
-      𝒟[(simulateQ romImpl (EUFCMA.gameCore precomputedScheme (Seeded.memoAdversary adversary))).run' ∅] :=
-  (evalDistEq_independentTableGame_memo adversary).evalDist_eq
 
 theorem forgeAdvantage_deterministic_le_reference_direct (adversary : Adversary) (D : ℕ)
     (hD : Direct.IsDirectQueryBound adversary D) :

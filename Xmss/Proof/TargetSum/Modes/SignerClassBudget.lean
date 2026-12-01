@@ -41,7 +41,7 @@ theorem signer_expectedClassBudget (adversary : AdversaryBridge.StatementAdversa
         exact reference_expectedClassBudget keyResult.1.1 keyResult.1.2 keyResult.2 keyResult.2 q
           ((Seeded.memoAdversary (AdversaryBridge.embed adversary)).main keyResult.1.1)
           (signer_countedSourceBudget_after_keygen adversary q hsmall hbound keyResult hkey)
-      · rw [(prEvent_eq_zero_of_not_mem_support _) hkey, zero_mul, zero_mul]
+      · rw [prEvent_eq_zero_of_not_mem_support _ hkey, zero_mul, zero_mul]
     _ ≤ _ := by
       rw [ENNReal.tsum_mul_right]
       exact (mul_le_mul' (OracleComp.tsum_prEvent_le_one _) le_rfl).trans_eq (one_mul _)

@@ -105,7 +105,7 @@ theorem tsum_probOutput_mul_le_of_mem_support {β : Type} (computation : ProbCom
       by_cases hx : x ∈ support computation
       · gcongr
         exact h x hx
-      · rw [(prEvent_eq_zero_of_not_mem_support _) hx, zero_mul, zero_mul]
+      · rw [prEvent_eq_zero_of_not_mem_support _ hx, zero_mul, zero_mul]
     _ ≤ bound := Direct.tsum_probOutput_mul_le _ _ _ fun _ => le_rfl
 
 /-! ## The bound after key generation -/
@@ -145,8 +145,8 @@ theorem decidingSecondLane_afterKeygen_le (adversary : Adversary) (D : ℕ)
           (RandomOracle.IsRelevantHashQuery fun input =>
             decidingTargetInput keyResult.1.2 keyResult.2 leafIndex chain input ≠ input)
           (precomputedScheme.verify keyResult.1.1 leafIndex message signature) initialCache ≤ 48) :
-    Pr{let execution ← ((simulateQ romImpl (adversaryPhase adversary keyResult.1.1 keyResult.1.2 >>=
-        verificationPhase keyResult.1.1 keyResult.1.2)).run keyResult.2)}[execution.1.won = true ∧ ¬ OutcomeBadEventOccurs execution.2 execution.1 .encoding ∧
+    Pr{let execution ← (simulateQ romImpl (adversaryPhase adversary keyResult.1.1 keyResult.1.2 >>=
+        verificationPhase keyResult.1.1 keyResult.1.2)).run keyResult.2}[execution.1.won = true ∧ ¬ OutcomeBadEventOccurs execution.2 execution.1 .encoding ∧
           ¬ DecidingChainValueRevealed execution.2 execution.1] ≤
       (D : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞) +
         (48 : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞) := by
@@ -160,8 +160,8 @@ theorem decidingSecondLane_afterKeygen_le (adversary : Adversary) (D : ℕ)
   let adversaryRun := (simulateQ romImpl
     (adversaryPhase adversary keyResult.1.1 keyResult.1.2)).run keyResult.2
   have hpointwise : ∀ prefixResult ∈ support adversaryRun,
-      Pr{let x ← ((simulateQ romImpl
-          (verificationPhase keyResult.1.1 keyResult.1.2 prefixResult.1)).run prefixResult.2)}[event x] ≤
+      Pr{let x ← (simulateQ romImpl
+          (verificationPhase keyResult.1.1 keyResult.1.2 prefixResult.1)).run prefixResult.2}[event x] ≤
         (if collision prefixResult then 1 else 0) +
           (48 : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞) := by
     intro prefixResult hprefix
@@ -189,8 +189,8 @@ theorem decidingSecondLane_afterKeygen_le (adversary : Adversary) (D : ℕ)
   rw [simulateQ_bind, StateT.run_bind, OracleComp.prEvent_bind_eq_tsum]
   calc
     ∑' prefixResult, Pr{let x ← adversaryRun}[x = prefixResult] *
-        Pr{let x ← ((simulateQ romImpl
-          (verificationPhase keyResult.1.1 keyResult.1.2 prefixResult.1)).run prefixResult.2)}[event x] ≤
+        Pr{let x ← (simulateQ romImpl
+          (verificationPhase keyResult.1.1 keyResult.1.2 prefixResult.1)).run prefixResult.2}[event x] ≤
       ∑' prefixResult, Pr{let x ← adversaryRun}[x = prefixResult] *
         ((if collision prefixResult then 1 else 0) +
           (48 : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞)) := by
@@ -200,7 +200,7 @@ theorem decidingSecondLane_afterKeygen_le (adversary : Adversary) (D : ℕ)
       by_cases hprefix : prefixResult ∈ support adversaryRun
       · gcongr
         exact hpointwise prefixResult hprefix
-      · rw [(prEvent_eq_zero_of_not_mem_support _) hprefix, zero_mul, zero_mul]
+      · rw [prEvent_eq_zero_of_not_mem_support _ hprefix, zero_mul, zero_mul]
     _ = (∑' prefixResult, Pr{let x ← adversaryRun}[x = prefixResult] *
           (if collision prefixResult then 1 else 0)) +
         ∑' prefixResult, Pr{let x ← adversaryRun}[x = prefixResult] *

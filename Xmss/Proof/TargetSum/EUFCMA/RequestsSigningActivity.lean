@@ -75,13 +75,13 @@ theorem sourcePrefixProgram_signingActivity_probability_le (adversary : Adversar
   have hmean : (∑' key, Pr{let x ← CappedExecution.trajectoryProgrammedGlobalChainKeygen}[x = key] *
       credit (Keygen.materializeCachedKeyResult key.keyResult)) = expectedSigningRequests adversary := by
     calc
-      _ = ∑' keyResult, Pr{let x ← ((fun key : CappedExecution.ProgrammedGlobalChainKeygenView =>
-          Keygen.materializeCachedKeyResult key.keyResult) <$> CappedExecution.trajectoryProgrammedGlobalChainKeygen)}[x = keyResult] * credit keyResult := by
+      _ = ∑' keyResult, Pr{let x ← (fun key : CappedExecution.ProgrammedGlobalChainKeygenView =>
+          Keygen.materializeCachedKeyResult key.keyResult) <$> CappedExecution.trajectoryProgrammedGlobalChainKeygen}[x = keyResult] * credit keyResult := by
         rw [OracleComp.tsum_prEvent_map_mul]
       _ = _ := by
         unfold expectedSigningRequests
         refine tsum_congr fun keyResult => ?_
-        rw [CappedExecution.evalDist_materializedTrajectoryGlobalChainKeygen_eq_cappedKeygen.prEvent_eq
+        rw [CappedExecution.evalDistEq_materializedTrajectoryGlobalChainKeygen_cappedKeygen.prEvent_eq
           (· = keyResult)]
   unfold Deciding.sourcePrefixProgram
   rw [OracleComp.prEvent_bind_eq_tsum, ← hmean]

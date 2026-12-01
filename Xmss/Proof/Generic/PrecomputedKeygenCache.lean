@@ -203,12 +203,4 @@ theorem Keygen.evalDistEq_materialized_keygen_precomputedKeygen :
     materializePrecomputation keyResult.2 keyResult.1.2), keyResult.2) =ᵈ pure keyResult
   rw [← precomputedKeygen_support_secretKey_uses_finalCache keyResult hmem]
 
-/-- The output-measure form of `Keygen.evalDistEq_materialized_keygen_precomputedKeygen`. -/
-theorem Keygen.evalDist_materialized_keygen_eq_precomputedKeygen
-    {_ : MeasurableSpace ((PublicKey × SecretKey) × QueryCache HashSpec)} :
-    evalDist (materializeCachedKeyResult <$>
-      (simulateQ romImpl keygen).run ∅) =
-      evalDist ((simulateQ romImpl precomputedKeygen).run ∅) :=
-  evalDistEq_materialized_keygen_precomputedKeygen.evalDist_eq
-
 end Xmss.Generic

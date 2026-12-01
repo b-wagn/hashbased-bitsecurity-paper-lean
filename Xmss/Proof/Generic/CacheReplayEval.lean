@@ -30,8 +30,7 @@ omit [Code] in
 theorem eval_oracleHash (cache : QueryCache HashSpec) (input : HashInput) :
     evalWithAnswerFn (answerFn cache)
       (Hashing.oracleHash input : OracleComp HashSpec Digest) = answer cache input := by
-  simpa [Hashing.oracleHash, answerFn] using
-    evalWithAnswerFn_query (answerFn cache) input
+  simp [Hashing.oracleHash, answerFn]
 
 @[simp]
 theorem eval_tweakableHash (cache : QueryCache HashSpec)

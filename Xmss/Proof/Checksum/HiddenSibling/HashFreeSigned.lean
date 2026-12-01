@@ -62,8 +62,8 @@ theorem source_signed_verification_le_branches (adversary : Generic.Adversary)
       have hcollision := zeroHash_prefix_no_structural_collision adversary hzero keyResult.1.1
         keyResult.1.2 keyResult.2 ((before.2.1, before.2.2.2.toSigningLog), before.2.2.1.1.1) hphase
       refine (prEvent_mono _ _ _ fun _ h => h.1).trans ?_
-      change Pr{let result ← ((simulateQ romImpl (verificationPhase keyResult.1.1 keyResult.1.2
-          (before.2.1, before.2.2.2.toSigningLog))).run before.2.2.1.1.1)}[result.1.won = true] ≤ _
+      change Pr{let result ← (simulateQ romImpl (verificationPhase keyResult.1.1 keyResult.1.2
+          (before.2.1, before.2.2.2.toSigningLog))).run before.2.2.1.1.1}[result.1.won = true] ≤ _
       simpa only [div_eq_mul_inv] using reused_verification_probability_le adversary keyResult
         hkeygen ((before.2.1, before.2.2.2.toSigningLog), before.2.2.1.1.1) hphase
         hreuses.2 hreuses.1 hcached hcollision
@@ -98,7 +98,7 @@ theorem hashFree_signed_probability_le (adversary : Generic.Adversary)
       beta_reduce
       by_cases hbefore : before ∈ support (sourcePrefixProgram adversary)
       · exact mul_le_mul' le_rfl (source_signed_verification_le_branches adversary hzero before hbefore)
-      · rw [(prEvent_eq_zero_of_not_mem_support _) hbefore, zero_mul, zero_mul]
+      · rw [prEvent_eq_zero_of_not_mem_support _ hbefore, zero_mul, zero_mul]
     _ = cost * Pr{let x ← sourcePrefixProgram adversary}[CachedSourcePrefix x] +
         ∑' before, Pr{let x ← sourcePrefixProgram adversary}[x = before] *
           (if FreshSourcePrefix before then

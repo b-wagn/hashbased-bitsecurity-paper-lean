@@ -176,10 +176,9 @@ theorem Wots.allChainTrajectoriesFromCache_edgesMatch
   rw [hstepIndex] at hcached
   refine ⟨output, ?_, ?_⟩
   · convert hcached using 1
-    all_goals
-      simp [globalChainTableEdgeInput, globalKeygenChainValueTable,
-        keygenChainValueTable, chainStepDigit,
-        SecretKey.withoutPrecomputation]
+    simp [globalChainTableEdgeInput, globalKeygenChainValueTable,
+      keygenChainValueTable, chainStepDigit,
+      SecretKey.withoutPrecomputation]
   · let stepFunction :=
       CacheView.chainStep result.2 parameter leafIndex chain
     calc

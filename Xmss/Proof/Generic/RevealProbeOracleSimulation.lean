@@ -371,7 +371,7 @@ theorem uniformDigest_mem_finset_le (targets : Finset Digest) :
       rw [Finset.sum_const, nsmul_eq_mul]
 
 omit [Code] in
-theorem evalDistEq_uniformTable_eq_bind_update
+theorem evalDistEq_uniformTable_bind_update
     (index : Index) (continuation : (Index → Digest) → ProbComp α) :
     ($ᵗ (Index → Digest)) >>= continuation =ᵈ
       (do
@@ -383,22 +383,11 @@ theorem evalDistEq_uniformTable_eq_bind_update
       let base ← $ᵗ (Index → Digest)
       pure (Function.update base index value) : ProbComp (Index → Digest)) =ᵈ
         $ᵗ (Index → Digest) := by
-    let _ : MeasurableSpace Digest := ⊤
+    let : MeasurableSpace Digest := ⊤
     refine EvalDistEq.of_evalDist_eq ?_
     simpa using OracleComp.evalDist_uniformSample_bind_update_map
       SampleableType.evalDist_uniformSample SampleableType.evalDist_uniformSample index id
   simpa [bind_assoc] using (hupdate.bind_left continuation).symm
-
-omit [Code] in
-/-- `evalDistEq_uniformTable_eq_bind_update` on the output measures. -/
-theorem evalDist_uniformTable_eq_bind_update [MeasurableSpace α]
-    (index : Index) (continuation : (Index → Digest) → ProbComp α) :
-    𝒟[($ᵗ (Index → Digest)) >>= continuation] =
-      𝒟[do
-        let value ← $ᵗ Digest
-        let base ← $ᵗ (Index → Digest)
-        continuation (Function.update base index value)] :=
-  (evalDistEq_uniformTable_eq_bind_update index continuation).evalDist_eq
 
 set_option maxRecDepth 100000 in
 def observedProbeCount : ActionTrace Index → Nat

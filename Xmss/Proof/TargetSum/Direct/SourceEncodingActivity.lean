@@ -101,13 +101,13 @@ theorem sourceCountedPrefix_encodingActivity_probability_le (adversary : Adversa
       credit (Keygen.materializeCachedKeyResult key.keyResult)) =
       Direct.expectedDirectEncodingQueries adversary + Direct.expectedSourceSignerHashes adversary := by
     calc
-      _ = ∑' keyResult, Pr{let x ← ((fun key : CappedExecution.ProgrammedGlobalChainKeygenView =>
-          Keygen.materializeCachedKeyResult key.keyResult) <$> CappedExecution.trajectoryProgrammedGlobalChainKeygen)}[x = keyResult] *
+      _ = ∑' keyResult, Pr{let x ← (fun key : CappedExecution.ProgrammedGlobalChainKeygenView =>
+          Keygen.materializeCachedKeyResult key.keyResult) <$> CappedExecution.trajectoryProgrammedGlobalChainKeygen}[x = keyResult] *
           credit keyResult := by rw [OracleComp.tsum_prEvent_map_mul]
       _ = ∑' keyResult, Pr{let x ← (simulateQ romImpl precomputedScheme.keygen).run ∅}[x = keyResult] * credit keyResult := by
         apply tsum_congr
         intro keyResult
-        rw [CappedExecution.evalDist_materializedTrajectoryGlobalChainKeygen_eq_cappedKeygen.prEvent_eq
+        rw [CappedExecution.evalDistEq_materializedTrajectoryGlobalChainKeygen_cappedKeygen.prEvent_eq
           (· = keyResult)]
       _ = _ := by
         simp only [credit, mul_add, tsum_add]

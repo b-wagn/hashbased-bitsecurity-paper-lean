@@ -1023,11 +1023,4 @@ theorem evalDistEq_coupledWarmedFixedChainKeygen_programmed
     bind_assoc] using
       (evalDistEq_coupledWarmedKeygen_toProgrammedView parameter chain)
 
-/-- The output-measure form of `evalDistEq_coupledWarmedFixedChainKeygen_programmed`. -/
-theorem evalDist_coupledWarmedFixedChainKeygen_eq_programmed
-    [MeasurableSpace ProgrammedFixedChainKeygenView] (chain : ChainIndex) :
-    𝒟[coupledWarmedFixedChainKeygen chain] =
-      𝒟[programmedWarmedFixedChainKeygen chain] :=
-  (evalDistEq_coupledWarmedFixedChainKeygen_programmed chain).evalDist_eq
-
 end Xmss.Generic

@@ -205,7 +205,7 @@ theorem coupledGlobalChainKeygenWithBaseFull_support_keyView
     rw [hpureView, hpureTree]
   rw [hkeyView]
   rw [← OracleComp.support_eq_of_evalDistEq
-    evalDist_coupledGlobalChainKeygen_eq_trajectoryProgrammed]
+    evalDistEq_coupledGlobalChainKeygen_trajectoryProgrammed]
   exact hcoupled
 
 def ProgrammedGlobalChainKeygenBaseStableRelation
@@ -227,7 +227,7 @@ theorem relTriple_coupledGlobalChainKeygen_withBase_fullCacheStable :
   have hleftSupport : left ∈ support
       trajectoryProgrammedGlobalChainKeygen :=
     OracleComp.support_eq_of_evalDistEq
-      evalDist_coupledGlobalChainKeygen_eq_trajectoryProgrammed ▸
+      evalDistEq_coupledGlobalChainKeygen_trajectoryProgrammed ▸
         hleftCoupledSupport
   have hrightViewSupport : right.1 ∈ support
       trajectoryProgrammedGlobalChainKeygen :=
@@ -263,7 +263,7 @@ theorem relTriple_trajectoryProgrammedGlobalChainKeygen_withBase_stable :
       coupledGlobalChainKeygenWithBaseFull
       ProgrammedGlobalChainKeygenBaseStableRelation := by
   exact relTriple_of_evalDistEq_left
-    evalDist_coupledGlobalChainKeygen_eq_trajectoryProgrammed.symm
+    evalDistEq_coupledGlobalChainKeygen_trajectoryProgrammed.symm
     relTriple_coupledGlobalChainKeygen_withBase_fullCacheStable
 
 
@@ -1115,7 +1115,7 @@ theorem relTriple_programmed_globalFilteredCausalSigningQuery
   have hleftKey := trajectoryProgrammedGlobalChainKeygen_support_keyResult
     left hleftSupport
   apply relTriple_of_evalDistEq_left
-    (Signing.evalDist_precomputedCappedSign_materialized_eq_cappedSign
+    (Signing.evalDistEq_precomputedCappedSign_materialized_cappedSign
       left.keyResult hleftKey hrel.1.2.1 leftCache hstate.2.2.1
         request.epoch request.message)
   rw [Signing.cappedSign_eq]

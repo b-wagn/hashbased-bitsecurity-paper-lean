@@ -69,7 +69,7 @@ theorem wordCount_succ (radix length total : ℕ) :
     apply Fintype.card_congr
     exact Equiv.subtypeEquivRight (fun tail => by omega)
   · rw [ite_eq_right hle]
-    letI : IsEmpty {tail : Fin length → Fin radix // digit.val + ∑ i, (tail i).val = total} :=
+    let : IsEmpty {tail : Fin length → Fin radix // digit.val + ∑ i, (tail i).val = total} :=
       ⟨fun word => by have h := word.2; omega⟩
     exact Fintype.card_eq_zero
 

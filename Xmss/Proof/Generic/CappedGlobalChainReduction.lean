@@ -271,13 +271,6 @@ theorem map_globalMonitored_sign_erased_projection
 set_option maxRecDepth 1000000
 set_option maxHeartbeats 2000000
 
-omit [Code] in
-theorem evalDist_map_congr_of_evalDist_eq
-    (project : α → β) (left right : ProbComp α)
-    (hdist : left =ᵈ right) :
-    project <$> left =ᵈ project <$> right :=
-  hdist.map project
-
 abbrev GlobalDirectTracedState :=
   GlobalCausalHashState × AttackerActionTrace
 

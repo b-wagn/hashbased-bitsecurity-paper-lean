@@ -94,7 +94,7 @@ theorem freshSourceEncodingProbability_le_source_credit (adversary : Adversary) 
           exact sourcePrefixFinish_fresh_encoding_probability_le adversary key hkey prefixResult hprefix hfresh
         · simp only [hfresh, false_and, prEvent_false]
           exact zero_le
-      · rw [(prEvent_eq_zero_of_not_mem_support _) hpair, zero_mul, zero_mul]
+      · rw [prEvent_eq_zero_of_not_mem_support _ hpair, zero_mul, zero_mul]
     _ = Pr{let result ← Deciding.sourcePrefixProgram adversary}[HasAcceptedEncoding result.1.secretKey.parameter result.2.2.1.1.1] * rate := by
       rw [OracleComp.prEvent_eq_tsum_ite, ← ENNReal.tsum_mul_right]
       apply tsum_congr

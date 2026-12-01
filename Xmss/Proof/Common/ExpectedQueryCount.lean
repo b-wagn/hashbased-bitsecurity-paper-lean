@@ -77,7 +77,7 @@ theorem expectedSimulatedQueryCount_le_of_isQueryBoundP
                     rw [ENNReal.tsum_mul_right]
           _ ≤ 1 + 1 * (q - 1 : Nat) := by
                   gcongr
-                  exact (OracleComp.tsum_prEvent_le_one _)
+                  exact OracleComp.tsum_prEvent_le_one _
           _ = q := by
                   rw [one_mul, ← Nat.cast_one, ← Nat.cast_add,
                     Nat.add_sub_of_le hq]
@@ -98,7 +98,7 @@ theorem expectedSimulatedQueryCount_le_of_isQueryBoundP
                   rw [ENNReal.tsum_mul_right]
           _ ≤ 1 * q := by
                   gcongr
-                  exact (OracleComp.tsum_prEvent_le_one _)
+                  exact OracleComp.tsum_prEvent_le_one _
           _ = q := one_mul _
 
 /-- Enlarging the source predicate can only increase its expected simulated count. -/
@@ -230,14 +230,14 @@ theorem expectedResource_le_initial_add_expectedSimulatedQueryCount
               beta_reduce
               by_cases hresult : result ∈ support head
               · exact mul_le_mul_right (hstep input initialState result hresult) _
-              · rw [(prEvent_eq_zero_of_not_mem_support _) hresult]
+              · rw [prEvent_eq_zero_of_not_mem_support _ hresult]
                 simp
           _ = (∑' result, Pr{let x ← head}[x = result]) *
                 (resource initialState + indicator) :=
               ENNReal.tsum_mul_right
           _ ≤ 1 * (resource initialState + indicator) := by
               gcongr
-              exact (OracleComp.tsum_prEvent_le_one _)
+              exact OracleComp.tsum_prEvent_le_one _
           _ = resource initialState + indicator := one_mul _
       calc
         (∑' result, Pr{let x ← head}[x = result] *

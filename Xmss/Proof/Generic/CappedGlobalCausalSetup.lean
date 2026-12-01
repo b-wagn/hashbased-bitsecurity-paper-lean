@@ -21,11 +21,11 @@ noncomputable def trajectoryProgrammedGlobalChainKeygen :
     ProbComp ProgrammedGlobalChainKeygenView :=
   eraseAllChainTrajectories <$> programmedAllChainTrajectoryKeygen
 
-theorem evalDist_coupledGlobalChainKeygen_eq_trajectoryProgrammed :
+theorem evalDistEq_coupledGlobalChainKeygen_trajectoryProgrammed :
     coupledGlobalChainKeygen =ᵈ trajectoryProgrammedGlobalChainKeygen :=
   evalDistEq_coupledGlobalChainKeygen_programmedTrajectories
 
-theorem evalDist_actualGlobalChainKeygen_eq_trajectoryProgrammed :
+theorem evalDistEq_actualGlobalChainKeygen_trajectoryProgrammed :
     actualGlobalChainKeygen =ᵈ trajectoryProgrammedGlobalChainKeygen :=
   evalDistEq_actualGlobalChainKeygen_programmedAllChainTrajectories
 
@@ -34,7 +34,7 @@ theorem trajectoryProgrammedGlobalChainKeygen_support_table
     (hresult : result ∈ support trajectoryProgrammedGlobalChainKeygen) :
     globalKeygenChainValueTable result.cache result.secretKey = result.table := by
   apply actualGlobalChainKeygen_support_table result
-  rw [OracleComp.support_eq_of_evalDistEq evalDist_actualGlobalChainKeygen_eq_trajectoryProgrammed]
+  rw [OracleComp.support_eq_of_evalDistEq evalDistEq_actualGlobalChainKeygen_trajectoryProgrammed]
   exact hresult
 
 structure GlobalCausalHashState where
@@ -377,7 +377,7 @@ theorem trajectoryProgrammedGlobalChainKeygen_support_keyResult
     view.keyResult ∈ support
       ((simulateQ romImpl Keygen.keygen).run ∅) := by
   apply actualGlobalChainKeygen_support_keyResult view
-  rw [OracleComp.support_eq_of_evalDistEq evalDist_actualGlobalChainKeygen_eq_trajectoryProgrammed]
+  rw [OracleComp.support_eq_of_evalDistEq evalDistEq_actualGlobalChainKeygen_trajectoryProgrammed]
   exact hview
 
 theorem keygen_support_treeCacheStable

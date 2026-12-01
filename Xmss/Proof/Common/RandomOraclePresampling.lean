@@ -164,35 +164,4 @@ theorem evalDistEq_randomOracle_run_query_then_of_cached
   | some output =>
       rw [QueryImpl.withCaching_run_some _ htarget, pure_bind]
 
-/-- The output-measure form of `evalDistEq_randomOracle_run_presample_of_cached`. -/
-theorem evalDist_randomOracle_run_eq_presample_of_cached
-    {α : Type} [MeasurableSpace (α × (D →ₒ R).QueryCache)]
-    (computation : OracleComp (D →ₒ R) α)
-    (cache : (D →ₒ R).QueryCache) (target : D)
-    (habsent : cache target = none)
-    (hcached : ∀ result ∈ support
-      ((simulateQ randomOracle computation).run cache),
-      ∃ output, result.2 target = some output) :
-    𝒟[(simulateQ randomOracle computation).run cache] =
-      𝒟[do
-        let value ← $ᵗ R
-        (simulateQ randomOracle computation).run
-          (cache.cacheQuery target value)] :=
-  (evalDistEq_randomOracle_run_presample_of_cached computation cache target habsent
-    hcached).evalDist_eq
-
-/-- The output-measure form of `evalDistEq_randomOracle_run_query_then_of_cached`. -/
-theorem evalDist_randomOracle_run_eq_query_then_of_cached
-    {α : Type} [MeasurableSpace (α × (D →ₒ R).QueryCache)]
-    (computation : OracleComp (D →ₒ R) α)
-    (cache : (D →ₒ R).QueryCache) (target : D)
-    (hcached : ∀ result ∈ support
-      ((simulateQ randomOracle computation).run cache),
-      ∃ output, result.2 target = some output) :
-    𝒟[(simulateQ randomOracle computation).run cache] =
-      𝒟[(randomOracle (spec := D →ₒ R) target).run cache >>= fun queryResult =>
-        (simulateQ randomOracle computation).run queryResult.2] :=
-  (evalDistEq_randomOracle_run_query_then_of_cached computation cache target
-    hcached).evalDist_eq
-
 end OracleComp

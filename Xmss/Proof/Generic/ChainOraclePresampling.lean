@@ -473,7 +473,7 @@ theorem evalDistEq_extractFixedChainSeeds_uniform
       intro _hnodup
       simp only [extractFixedChainSeeds_nil, fixedChainSeedView, List.map_nil,
         map_eq_bind_pure_comp, Function.comp_def]
-      exact .rfl
+      exact EvalDistEq.rfl
   | cons leafIndex leafIndices ih =>
       intro hnodup
       obtain ⟨hnotMem, htailNodup⟩ := List.nodup_cons.mp hnodup
@@ -510,8 +510,8 @@ theorem evalDistEq_extractFixedChainSeeds_uniform
           simp [fixedChainSeedView, htailUpdate]
         _ =ᵈ fixedChainSeedView chain (leafIndex :: leafIndices) <$>
               ($ᵗ FlatSecret) := by
-          let _ : MeasurableSpace Digest := ⊤
-          let _ : MeasurableSpace (List Digest × FlatSecret) := ⊤
+          let : MeasurableSpace Digest := ⊤
+          let : MeasurableSpace (List Digest × FlatSecret) := ⊤
           refine EvalDistEq.of_evalDist_eq ?_
           rw [map_eq_bind_pure_comp]
           exact OracleComp.evalDist_uniformSample_bind_update_map
@@ -1214,12 +1214,5 @@ theorem evalDistEq_actualFixedChainKeygen_chronologicallyWarmed
     actualFixedChainKeygen chain =ᵈ chronologicallyWarmedExtractedFixedChainKeygen chain :=
   (evalDistEq_actualFixedChainKeygen_extracted chain).trans
     (evalDistEq_extractedFixedChainKeygen_chronologicallyWarmed chain)
-
-/-- The output-measure form of `evalDistEq_actualFixedChainKeygen_chronologicallyWarmed`. -/
-theorem evalDist_actualFixedChainKeygen_eq_chronologicallyWarmed
-    [MeasurableSpace ProgrammedFixedChainKeygenView] (chain : ChainIndex) :
-    𝒟[actualFixedChainKeygen chain] =
-      𝒟[chronologicallyWarmedExtractedFixedChainKeygen chain] :=
-  (evalDistEq_actualFixedChainKeygen_chronologicallyWarmed chain).evalDist_eq
 
 end Xmss.Generic

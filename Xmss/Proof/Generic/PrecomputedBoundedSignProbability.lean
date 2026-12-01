@@ -143,8 +143,8 @@ set_option linter.constructorNameAsVariable false in
 theorem Signing.precomputedCappedSign_encodingInput_initialCache_hit_le_cachedCount
     (secretKey : SecretKey)
     (leafIndex : LeafIndex) (message : Message) (cache : QueryCache HashSpec) :
-    Pr{let result ← ((simulateQ romImpl
-        (Signing.precomputedCappedSign secretKey leafIndex message)).run cache)}[∃ signature, result.1 = some signature ∧ ∃ output,
+    Pr{let result ← (simulateQ romImpl
+        (Signing.precomputedCappedSign secretKey leafIndex message)).run cache}[∃ signature, result.1 = some signature ∧ ∃ output,
         cache (CacheView.encodingInput secretKey.parameter leafIndex
           (message, signature.randomness)) = some output] ≤
       (Code.signingAttemptLimit : ℝ≥0∞) *

@@ -77,7 +77,7 @@ theorem sufCmaDirect_122 : SUFCMA.notionDirect.HasClassicalSecurityBits Generic.
   intro adversary D hD hbound
   by_cases hlarge : 2 ^ 127 ≤ D + 2
   · calc
-      _ ≤ 1 := (prEvent_le_one _)
+      _ ≤ 1 := prEvent_le_one _
       _ = ((2 ^ 122 : ℕ) : ℝ≥0∞) / ((2 ^ 122 : ℕ) : ℝ≥0∞) :=
         (ENNReal.div_self (by norm_num) (ENNReal.natCast_ne_top _)).symm
       _ ≤ _ := ENNReal.div_le_div (by exact_mod_cast (show 2 ^ 122 ≤ D by omega)) le_rfl

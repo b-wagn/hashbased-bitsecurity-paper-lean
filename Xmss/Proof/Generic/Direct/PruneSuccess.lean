@@ -18,11 +18,11 @@ theorem expected_pruneDirect_logged_ge {α : Type}
     (computation : OracleComp (OracleWorld + SigningSpec) α) (budget : ℕ)
     (cache : QueryCache HashSpec)
     (payoff : (α × QueryLog SigningSpec) × QueryCache HashSpec → ℝ≥0∞) :
-    (∑' result, Pr{let x ← ((simulateQ romImpl (simulateQ impl
-        (QueryCounting.counted IsDirectHashQuery computation)).run).run cache)}[x = result] *
+    (∑' result, Pr{let x ← (simulateQ romImpl (simulateQ impl
+        (QueryCounting.counted IsDirectHashQuery computation)).run).run cache}[x = result] *
       (if result.1.1.2 ≤ budget then payoff ((result.1.1.1, result.1.2), result.2) else 0)) ≤
-    ∑' result, Pr{let x ← ((simulateQ romImpl
-      (simulateQ impl (pruneDirect budget computation)).run).run cache)}[x = result] * payoff result := by
+    ∑' result, Pr{let x ← (simulateQ romImpl
+      (simulateQ impl (pruneDirect budget computation)).run).run cache}[x = result] * payoff result := by
   induction computation using OracleComp.inductionOn generalizing budget cache payoff with
   | pure value =>
       simp only [QueryCounting.counted_pure, pruneDirect_pure, simulateQ_pure,
@@ -97,13 +97,13 @@ theorem expected_logged_le_prune_of_zero_over_budget {α : Type}
     (hzero : ∀ result ∈ support ((simulateQ romImpl (simulateQ impl
         (QueryCounting.counted IsDirectHashQuery computation)).run).run cache),
       budget < result.1.1.2 → payoff ((result.1.1.1, result.1.2), result.2) = 0) :
-    (∑' result, Pr{let x ← ((simulateQ romImpl
-        (simulateQ impl computation).run).run cache)}[x = result] * payoff result) ≤
-      ∑' result, Pr{let x ← ((simulateQ romImpl
-        (simulateQ impl (pruneDirect budget computation)).run).run cache)}[x = result] * payoff result := by
+    (∑' result, Pr{let x ← (simulateQ romImpl
+        (simulateQ impl computation).run).run cache}[x = result] * payoff result) ≤
+      ∑' result, Pr{let x ← (simulateQ romImpl
+        (simulateQ impl (pruneDirect budget computation)).run).run cache}[x = result] * payoff result := by
   calc
-    _ = ∑' result, Pr{let x ← ((simulateQ romImpl (simulateQ impl
-          (QueryCounting.counted IsDirectHashQuery computation)).run).run cache)}[x = result] *
+    _ = ∑' result, Pr{let x ← (simulateQ romImpl (simulateQ impl
+          (QueryCounting.counted IsDirectHashQuery computation)).run).run cache}[x = result] *
         (if result.1.1.2 ≤ budget then payoff ((result.1.1.1, result.1.2), result.2) else 0) := by
       rw [← run_logged_counted_forget impl computation cache, OracleComp.tsum_prEvent_map_mul]
       apply tsum_congr
@@ -114,7 +114,7 @@ theorem expected_logged_le_prune_of_zero_over_budget {α : Type}
         by_cases hresult : result ∈ support ((simulateQ romImpl (simulateQ impl
             (QueryCounting.counted IsDirectHashQuery computation)).run).run cache)
         · rw [hzero result hresult (by omega)]
-        · rw [(prEvent_eq_zero_of_not_mem_support _) hresult, zero_mul, zero_mul]
+        · rw [prEvent_eq_zero_of_not_mem_support _ hresult, zero_mul, zero_mul]
     _ ≤ _ := expected_pruneDirect_logged_ge impl computation budget cache payoff
 
 end Xmss.Generic.Direct

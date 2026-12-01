@@ -32,7 +32,7 @@ theorem tsum_probOutput_mul_le {β : Type} (computation : ProbComp β) (f : β �
     _ ≤ ∑' x, Pr{let y ← computation}[y = x] * bound :=
       tsum_le_tsum fun x => by gcongr; exact h x
     _ = (∑' x, Pr{let y ← computation}[y = x]) * bound := ENNReal.tsum_mul_right
-    _ ≤ 1 * bound := by gcongr; exact (OracleComp.tsum_prEvent_le_one _)
+    _ ≤ 1 * bound := by gcongr; exact OracleComp.tsum_prEvent_le_one _
     _ = bound := one_mul _
 
 /-! ## The signer makes no structural query -/

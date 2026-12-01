@@ -79,18 +79,18 @@ theorem erases_deterministicGameAfterSecrets (known : QueryCache HashSpec) (seed
 
 attribute [local irreducible] deterministicGameAfterSecrets tableGameAfterSecrets signingDerivationCache
 
-theorem evalDist_deterministicGameAfterSecrets_prepared (adversary : Adversary) (seed : MasterSeed)
+theorem evalDistEq_deterministicGameAfterSecrets_prepared (adversary : Adversary) (seed : MasterSeed)
     (parameterOutput : Digest) (outputs : ChainSecrets) :
-    𝒟[(simulateQ romImpl (deterministicGameAfterSecrets adversary seed (parameterOutput)
-        (outputs))).run' (derivationCache seed parameterOutput outputs)] =
-      𝒟[do
+    (simulateQ romImpl (deterministicGameAfterSecrets adversary seed (parameterOutput)
+        (outputs))).run' (derivationCache seed parameterOutput outputs) =ᵈ
+      (do
         let randomizers ← sampleRandomizerOutputs
         (simulateQ romImpl (tableGameAfterSecrets adversary (parameterOutput)
             (outputs) randomizers)).run'
-          (signingDerivationCache seed parameterOutput outputs randomizers)] := by
-  refine EvalDistEq.evalDist_eq ((evalDistEq_presample_computation _
+          (signingDerivationCache seed parameterOutput outputs randomizers) : ProbComp Bool) := by
+  refine (evalDistEq_presample_computation _
     (liftM (prepareRandomizers (parameterOutput) seed) : OracleComp OracleWorld RandomizerOutputs)
-      _).trans ?_)
+      _).trans ?_
   rw [show simulateQ romImpl (liftM (prepareRandomizers (parameterOutput) seed) : OracleComp OracleWorld RandomizerOutputs) =
       simulateQ randomOracle (prepareRandomizers (parameterOutput) seed)
       from QueryImpl.simulateQ_add_liftM_right _ _ _]
@@ -111,10 +111,8 @@ noncomputable def programmedDeterministicGame (adversary : Adversary) : ProbComp
       (outputs) randomizers)).run'
     (signingDerivationCache seed parameterOutput outputs randomizers)
 
-theorem evalDist_gameCore_deterministic_programmed (adversary : Adversary) :
-    𝒟[(simulateQ romImpl (gameCore scheme adversary)).run' ∅] =
-      𝒟[programmedDeterministicGame adversary] := by
-  refine EvalDistEq.evalDist_eq ?_
+theorem evalDistEq_gameCore_deterministic_programmed (adversary : Adversary) :
+    (simulateQ romImpl (gameCore scheme adversary)).run' ∅ =ᵈ programmedDeterministicGame adversary := by
   rw [gameCore_deterministic_eq, run'_lift_sample_bind]
   unfold programmedDeterministicGame
   refine EvalDistEq.bind_right _ fun seed => ?_
@@ -122,7 +120,6 @@ theorem evalDist_gameCore_deterministic_programmed (adversary : Adversary) :
   refine ((evalDistEq_deriveParametersAndSecrets seed).bind_left _).trans ?_
   simp only [bind_assoc, pure_bind]
   refine EvalDistEq.bind_right _ fun parameterOutput => EvalDistEq.bind_right _ fun outputs => ?_
-  exact EvalDistEq.of_evalDist_eq
-    (evalDist_deterministicGameAfterSecrets_prepared adversary seed parameterOutput outputs)
+  exact evalDistEq_deterministicGameAfterSecrets_prepared adversary seed parameterOutput outputs
 
 end Xmss.Generic.Seeded

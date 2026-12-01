@@ -130,15 +130,6 @@ theorem Erases.evalDistEq_run {α : Type} {known : QueryCache HashSpec}
   | trans _ _ first second => exact (first cache hcache).trans (second cache hcache)
 
 omit [Code] in
-/-- The output-measure form of `Erases.evalDistEq_run`. -/
-theorem Erases.evalDist_run {α : Type} [MeasurableSpace (α × QueryCache HashSpec)]
-    {known : QueryCache HashSpec} {left right : OracleComp OracleWorld α}
-    (h : Erases (worldKnown known) left right) (cache : QueryCache HashSpec)
-    (hcache : known ≤ cache) :
-    𝒟[(simulateQ romImpl left).run cache] = 𝒟[(simulateQ romImpl right).run cache] :=
-  (h.evalDistEq_run cache hcache).evalDist_eq
-
-omit [Code] in
 theorem Erases.hashQueryBound {α : Type} {known : QueryCache HashSpec}
     {left right : OracleComp OracleWorld α} (h : Erases (worldKnown known) left right)
     (cache : QueryCache HashSpec) (hcache : known ≤ cache) (q : Nat)

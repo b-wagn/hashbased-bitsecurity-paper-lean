@@ -108,7 +108,7 @@ theorem chainMutationForgery_distinct_iff (signature : Signature) (choice : Chai
     (chainMutationForgery (some signature) choice).signature ≠ signature ↔
       choice.2 ≠ signature.chainValue choice.1 := by
   constructor
-  · contrapose!
+  · contrapose
     intro heq
     simp [chainMutationForgery, CappedExecution.replaceSignatureChainValue, heq]
   · intro hvalue heq

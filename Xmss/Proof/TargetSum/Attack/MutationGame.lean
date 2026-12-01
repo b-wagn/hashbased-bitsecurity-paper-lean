@@ -183,8 +183,8 @@ theorem mutationOutcomeRun_some_probability (publicKey : PublicKey) (signature :
 theorem signedMutationExperiment_le_referenceRest
     (keyResult : (PublicKey × Generic.SecretKey) × QueryCache HashSpec) :
     Pr{let x ← signedMutationExperiment keyResult Attack.mutationRequest}[x = true] ≤
-      Pr{let result ← ((simulateQ romImpl (Seeded.gameRest precomputedScheme Attack.chainMutationAdversary
-          keyResult.1.1 keyResult.1.2)).run keyResult.2)}[result.1 = true] := by
+      Pr{let result ← (simulateQ romImpl (Seeded.gameRest precomputedScheme Attack.chainMutationAdversary
+          keyResult.1.1 keyResult.1.2)).run keyResult.2}[result.1 = true] := by
   unfold signedMutationExperiment
   rw [OracleComp.prEvent_bind_eq_tsum, chainMutation_referenceRest_run, OracleComp.prEvent_bind_eq_tsum]
   refine tsum_le_tsum fun result => ?_
@@ -199,8 +199,8 @@ theorem chainMutation_referenceRest_lower
     (keyResult : (PublicKey × Generic.SecretKey) × QueryCache HashSpec)
     (hkey : keyResult ∈ support ((simulateQ romImpl precomputedScheme.keygen).run ∅)) :
     (31 / 32 : ℝ≥0∞) * ((1174 / ((2 ^ digestBits : ℕ) : ℝ≥0∞)) / numChains) ≤
-      Pr{let result ← ((simulateQ romImpl (Seeded.gameRest precomputedScheme Attack.chainMutationAdversary
-          keyResult.1.1 keyResult.1.2)).run keyResult.2)}[result.1 = true] :=
+      Pr{let result ← (simulateQ romImpl (Seeded.gameRest precomputedScheme Attack.chainMutationAdversary
+          keyResult.1.1 keyResult.1.2)).run keyResult.2}[result.1 = true] :=
   (signedMutationExperiment_probability_lower keyResult hkey Attack.mutationRequest).trans
     (signedMutationExperiment_le_referenceRest keyResult)
 
@@ -220,7 +220,7 @@ theorem chainMutation_reference_advantage_lower :
       refine tsum_le_tsum fun keyResult => ?_
       by_cases hkey : keyResult ∈ support keys
       · exact mul_le_mul_right (chainMutation_referenceRest_lower keyResult hkey) _
-      · have hzero := (prEvent_eq_zero_of_not_mem_support _) hkey
+      · have hzero := prEvent_eq_zero_of_not_mem_support _ hkey
         change _ ≤ Pr{let x ← keys}[x = keyResult] * _
         rw [hzero]
         simp

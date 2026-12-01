@@ -90,10 +90,10 @@ theorem successful_adversary_counted_bound
 
 noncomputable def verifierPayoff (publicKey : PublicKey)
     (result : (Forgery × QueryLog SigningSpec) × QueryCache HashSpec) : ℝ≥0∞ :=
-  Pr{let x ← ((simulateQ romImpl (do
+  Pr{let x ← (simulateQ romImpl (do
     let verified ← Generic.xmss.verify publicKey result.1.1.epoch result.1.1.message result.1.1.signature
     pure (decide (SigningTranscript.Valid result.1.2 ∧
-      ¬SigningTranscript.Contains result.1.2 result.1.1) && verified))).run' result.2)}[x = true]
+      ¬SigningTranscript.Contains result.1.2 result.1.1) && verified))).run' result.2}[x = true]
 
 theorem verifierPayoff_eq_zero_of_over_budget
     (adversary : AdversaryBridge.StatementAdversary) (q : ℕ)
@@ -137,17 +137,17 @@ theorem forgeAdvantage_le_prune_of_verifier_bound
     unfold Seeded.gameRest
     conv_lhs => rw [simulateQ_bind, StateT.run'_bind', OracleComp.prEvent_bind_eq_tsum]
     conv_rhs => rw [simulateQ_bind, StateT.run'_bind', OracleComp.prEvent_bind_eq_tsum]
-    change (∑' result, Pr{let x ← ((simulateQ romImpl
-        (simulateQ (AdversaryBridge.adversaryImpl secretKey) (adversary.main publicKey)).run).run cache)}[x = result] *
+    change (∑' result, Pr{let x ← (simulateQ romImpl
+        (simulateQ (AdversaryBridge.adversaryImpl secretKey) (adversary.main publicKey)).run).run cache}[x = result] *
         verifierPayoff publicKey result) ≤
-      ∑' result, Pr{let x ← ((simulateQ romImpl (simulateQ (AdversaryBridge.adversaryImpl secretKey)
-        (Direct.pruneDirect (q - Direct.verifierQueryBound) (adversary.main publicKey))).run).run cache)}[x = result] *
+      ∑' result, Pr{let x ← (simulateQ romImpl (simulateQ (AdversaryBridge.adversaryImpl secretKey)
+        (Direct.pruneDirect (q - Direct.verifierQueryBound) (adversary.main publicKey))).run).run cache}[x = result] *
         verifierPayoff publicKey result
     apply Direct.expected_logged_le_prune_of_zero_over_budget
     rintro ⟨⟨⟨forgery, charged⟩, log⟩, cache'⟩ hadversary hover
     exact verifierPayoff_eq_zero_of_over_budget adversary q hbound publicKey secretKey cache hkeys
       forgery charged log cache' hadversary (by dsimp only at hover; omega)
-  · rw [(prEvent_eq_zero_of_not_mem_support _) hkeys, zero_mul, zero_mul]
+  · rw [prEvent_eq_zero_of_not_mem_support _ hkeys, zero_mul, zero_mul]
 
 theorem forgeAdvantage_eq_zero_of_small_verifier_budget
     (adversary : AdversaryBridge.StatementAdversary) (q : ℕ)
@@ -165,8 +165,8 @@ theorem forgeAdvantage_eq_zero_of_small_verifier_budget
     dsimp only
     unfold Seeded.gameRest
     conv_lhs => rw [simulateQ_bind, StateT.run'_bind', OracleComp.prEvent_bind_eq_tsum]
-    change (∑' result, Pr{let x ← ((simulateQ romImpl
-      (simulateQ (AdversaryBridge.adversaryImpl secretKey) (adversary.main publicKey)).run).run cache)}[x = result] *
+    change (∑' result, Pr{let x ← (simulateQ romImpl
+      (simulateQ (AdversaryBridge.adversaryImpl secretKey) (adversary.main publicKey)).run).run cache}[x = result] *
       verifierPayoff publicKey result) = 0
     rw [← Direct.run_logged_counted_forget _ (adversary.main publicKey) cache,
       OracleComp.tsum_prEvent_map_mul]
@@ -177,8 +177,8 @@ theorem forgeAdvantage_eq_zero_of_small_verifier_budget
         (QueryCounting.counted Direct.IsDirectHashQuery (adversary.main publicKey))).run).run cache)
     · rw [verifierPayoff_eq_zero_of_over_budget adversary q hbound publicKey secretKey cache hkeys
         forgery charged log cache' hadversary (by omega), mul_zero]
-    · rw [(prEvent_eq_zero_of_not_mem_support _) hadversary, zero_mul]
-  · rw [(prEvent_eq_zero_of_not_mem_support _) hkeys, zero_mul]
+    · rw [prEvent_eq_zero_of_not_mem_support _ hadversary, zero_mul]
+  · rw [prEvent_eq_zero_of_not_mem_support _ hkeys, zero_mul]
 
 /-- Charging verification as well as the adversary's direct queries gives 127-bit security. -/
 theorem sufCmaVerifier_127 :
@@ -186,7 +186,7 @@ theorem sufCmaVerifier_127 :
   intro q _hq adversary hbound
   by_cases hlarge : 2 ^ 127 ≤ q
   · calc
-      _ ≤ 1 := (prEvent_le_one _)
+      _ ≤ 1 := prEvent_le_one _
       _ = ((2 ^ 127 : ℕ) : ℝ≥0∞) / ((2 ^ 127 : ℕ) : ℝ≥0∞) :=
         (ENNReal.div_self (by norm_num) (ENNReal.natCast_ne_top _)).symm
       _ ≤ _ := by gcongr

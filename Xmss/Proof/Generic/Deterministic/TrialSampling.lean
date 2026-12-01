@@ -42,10 +42,6 @@ theorem trialTableRun_eq (handler : QueryImpl OracleWorld (StateT State ProbComp
       | none => exact ih _
       | some result => rfl
 
-omit [Code] in
-theorem evalDist_randomizer : 𝒟[($ᵗ Digest : ProbComp Digest)] = 𝒟[Signing.signingRandomness] := by
-  rw [Signing.signingRandomness_eq]
-
 theorem run_freshTrialLoop_succ (hash : QueryImpl HashSpec (StateT State ProbComp))
     (secretKey : Xmss.Generic.SecretKey) (leafIndex : LeafIndex) (message : Message) (attempts trial : Nat) (state : State) :
     (freshRun (worldHandler hash) trialKernel (trialLoop secretKey leafIndex message (attempts + 1) trial)).run state = (do
@@ -110,16 +106,5 @@ theorem evalDistEq_tableSignFrom (hash : QueryImpl HashSpec (StateT State ProbCo
   exact ((freshRequests_trialLoop secretKey leafIndex message attempts trial hbound).evalDistEq_tableRun
     (worldHandler hash) trialKernel state).trans
       (evalDistEq_freshTrialLoop hash secretKey leafIndex message attempts trial state)
-
-theorem evalDist_tableSignFrom [MeasurableSpace (TrialResult × State)]
-    (hash : QueryImpl HashSpec (StateT State ProbComp))
-    (secretKey : Xmss.Generic.SecretKey) (leafIndex : LeafIndex) (message : Message) (attempts trial : Nat)
-    (hbound : trial + attempts ≤ 2 ^ 32) (state : State) :
-    𝒟[do
-      let tape ← sampleTrialTape
-      (simulateQ (worldHandler hash) (liftM (tableSignFrom (fun position => tape position.2)
-        secretKey leafIndex message attempts trial : OracleComp HashSpec TrialResult) : OracleComp OracleWorld TrialResult)).run state] =
-      𝒟[(simulateQ (worldHandler hash) (Signing.precomputedSignBoundedAttempts attempts secretKey leafIndex message)).run state] :=
-  (evalDistEq_tableSignFrom hash secretKey leafIndex message attempts trial hbound state).evalDist_eq
 
 end Xmss.Generic.Seeded

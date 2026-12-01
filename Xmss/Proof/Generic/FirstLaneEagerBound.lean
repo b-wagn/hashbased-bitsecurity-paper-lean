@@ -85,11 +85,11 @@ theorem evalDistEq_sample_applyEncodingRequest
         (EvalDistEq.bind_right _ fun output => ?_)
       cases happly : CappedEncodingMonitor.State.applyObserved state
         (request.observed output) with
-      | none => exact .rfl
+      | none => exact EvalDistEq.rfl
       | some result =>
           rcases result with ⟨nextState, hit⟩
           cases hit with
-          | false => exact .rfl
+          | false => exact EvalDistEq.rfl
           | true => exact OracleComp.EvalDistEq.bind_const sample (pure true)
 
 noncomputable def runEagerQuery
@@ -331,7 +331,7 @@ theorem evalDistEq_eagerTableSample_applyRevealRequest
                 (chainState.install index value) base)
               value (chainState.install index value) : ProbComp Bool) := by
         unfold RevealProbeOracleSimulation.eagerTableSample
-        refine (RevealProbeOracleSimulation.evalDistEq_uniformTable_eq_bind_update
+        refine (RevealProbeOracleSimulation.evalDistEq_uniformTable_bind_update
           index continuation).trans
           (EvalDistEq.bind_right _ fun value => EvalDistEq.bind_right _ fun base => ?_)
         simp only [continuation]
@@ -350,24 +350,7 @@ theorem evalDistEq_eagerTableSample_applyRevealRequest
       · simp only [hhit, ↓reduceIte]
         exact OracleComp.EvalDistEq.bind_const _ (pure true)
       · simp only [hhit, ↓reduceIte]
-        exact .rfl
-
-omit [Code] in
-theorem evalDist_eagerTableSample_applyRevealRequest
-    (chainState : AdaptiveRevealMonitor.State Index)
-    (index : Index) (hrevealed : chainState.revealed index = none)
-    (resume : (Index → Digest) → Digest →
-      AdaptiveRevealMonitor.State Index → ProbComp Bool) :
-    evalDist (RevealProbeOracleSimulation.eagerTableSample >>= fun base =>
-      let table := RevealProbeOracleSimulation.extendTable chainState base
-      let value := table index
-      if value ∈ chainState.pending index then pure true
-      else resume table value (chainState.install index value)) =
-      evalDist (applyRevealRequest chainState index fun value nextState =>
-        RevealProbeOracleSimulation.eagerTableSample >>= fun base =>
-          resume (RevealProbeOracleSimulation.extendTable nextState base)
-            value nextState) :=
-  (evalDistEq_eagerTableSample_applyRevealRequest chainState index hrevealed resume).evalDist_eq
+        exact EvalDistEq.rfl
 
 noncomputable def runObserved
     (table : Index → Digest) :
@@ -622,18 +605,6 @@ theorem evalDistEq_runObserved_eagerTrace_runStructural
                   ih (table index) encodingState
                     (chainState.install index (table index)) fuel
                     (by simpa [IsHazardQuery] using hbound.2 (table index))
-
-theorem evalDist_runObserved_eagerTrace_eq_runStructural
-    (table : Index → Digest)
-    (encodingState : Option EncodingMonitor.State)
-    (chainState : AdaptiveRevealMonitor.State Index)
-    (fuel : Nat) (computation : OracleComp (World Index) α)
-    (hbound : computation.IsQueryBoundP IsHazardQuery fuel) :
-    evalDist ((fun result => runObserved table encodingState chainState result.2) <$>
-      (simulateQ (eagerTraceImpl table) computation).run) =
-    evalDist (runStructural table encodingState chainState fuel computation) :=
-  (evalDistEq_runObserved_eagerTrace_runStructural table encodingState chainState fuel
-    computation hbound).evalDist_eq
 
 noncomputable def structuralExperiment
     (encodingState : Option EncodingMonitor.State)

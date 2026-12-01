@@ -129,8 +129,8 @@ theorem romImpl_forwardOracles_run (input : OracleWorld.Domain) (cache : QueryCa
 theorem probEvent_signingLog_ne_nil_le {α : Type} (publicKey : PublicKey)
     (secretKey : Generic.SecretKey) (computation : OracleComp (OracleWorld + SigningSpec) α)
     (cache : QueryCache HashSpec) :
-    Pr{let result ← ((simulateQ romImpl (simulateQ (forwardOracles + signingOracle precomputedScheme secretKey)
-        computation).run).run cache)}[result.1.2 ≠ []] ≤
+    Pr{let result ← (simulateQ romImpl (simulateQ (forwardOracles + signingOracle precomputedScheme secretKey)
+        computation).run).run cache}[result.1.2 ≠ []] ≤
       expectedSimulatedQueryCount (cappedUnloggedMappedAdversaryImpl publicKey secretKey)
         IsSignQuery computation cache := by
   induction computation using OracleComp.inductionOn generalizing cache with
@@ -298,7 +298,7 @@ theorem probEvent_realRun_sign_eq {α : Type} (secretKey : Generic.SecretKey) (s
           rw [prEvent_map, prEvent_map]
           simp only [hlog, List.nil_append]
           exact ih step.1.1 _ (h.2 step.1.1) (by simpa [actionWeight] using hbudget) step.2 _
-        · rw [(prEvent_eq_zero_of_not_mem_support _) hstep, zero_mul, zero_mul]
+        · rw [prEvent_eq_zero_of_not_mem_support _ hstep, zero_mul, zero_mul]
       · -- After a hash query no request follows: neither side signs.
         have hlow : budget - actionWeight signCost (.inl (.inr hashInput)) < signCost := by
           have := h.1

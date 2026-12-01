@@ -358,12 +358,12 @@ theorem goodSigningResult_lower
     (keyResult : (PublicKey × Generic.SecretKey) × QueryCache HashSpec)
     (hkey : keyResult ∈ support ((simulateQ romImpl precomputedScheme.keygen).run ∅))
     (request : SignRequest) :
-    (127 / 128 : ℝ≥0∞) ≤ Pr{let x ← ((simulateQ romImpl (Signing.precomputedCappedSign keyResult.1.2
-        request.epoch request.message)).run keyResult.2)}[(GoodSigningResult keyResult.1.2.parameter request) x] := by
+    (127 / 128 : ℝ≥0∞) ≤ Pr{let x ← (simulateQ romImpl (Signing.precomputedCappedSign keyResult.1.2
+        request.epoch request.message)).run keyResult.2}[(GoodSigningResult keyResult.1.2.parameter request) x] := by
   classical
   rw [Signing.precomputedCappedSign, code_signingAttemptLimit]
-  change _ ≤ Pr{let x ← ((simulateQ romImpl (Signing.precomputedSignBoundedAttempts (0 + 1)
-    keyResult.1.2 request.epoch request.message)).run keyResult.2)}[
+  change _ ≤ Pr{let x ← (simulateQ romImpl (Signing.precomputedSignBoundedAttempts (0 + 1)
+    keyResult.1.2 request.epoch request.message)).run keyResult.2}[
       GoodSigningResult keyResult.1.2.parameter request x]
   rw [Signing.precomputedSignBoundedAttempts_run_succ_eq, OracleComp.prEvent_bind_eq_tsum]
   have hmass : ∑' randomness : Randomness, Pr{let x ← $ᵗ Randomness}[x = randomness] = 1 :=

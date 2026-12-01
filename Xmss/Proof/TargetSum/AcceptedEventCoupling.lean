@@ -18,8 +18,8 @@ theorem accepted_event_weighted_probability_le_of_relTriple {α β : Type}
     Pr{let x ← source}[win x] + rate * Pr{let x ← target}[probe x] ≤
       rate * Pr{let x ← source}[accepted x] + Pr{let x ← target}[hit x] := by
   classical
-  let _ : MeasurableSpace α := ⊤
-  let _ : MeasurableSpace β := ⊤
+  let : MeasurableSpace α := ⊤
+  let : MeasurableSpace β := ⊤
   obtain ⟨coupling, hcoupling⟩ := relTriple_iff_relWP.1 hrel
   have hleft (event : α → Prop) :
       Pr{let x ← source}[event x] = coupling.joint (Prod.fst ⁻¹' {a | event a}) := by

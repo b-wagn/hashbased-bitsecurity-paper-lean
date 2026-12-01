@@ -40,7 +40,7 @@ theorem uniform_table_coordinate_probability (index : Index) (target : Digest) :
   have hmarginal :
       evaluate <$> ((fun table : Index → Digest => table ∘ embed) <$> ($ᵗ (Index → Digest))) =ᵈ
         ($ᵗ Digest : ProbComp Digest) := by
-    let _ : MeasurableSpace Digest := ⊤
+    let : MeasurableSpace Digest := ⊤
     have hrestrict :
         (fun table : Index → Digest => table ∘ embed) <$> ($ᵗ (Index → Digest)) =ᵈ
           ($ᵗ (Unit → Digest) : ProbComp (Unit → Digest)) :=

@@ -120,9 +120,9 @@ theorem checkTrials_run_of_fails :
 theorem probEvent_signingFails_le_check {α : Type} (computation : OracleComp OracleWorld α)
     (cache : QueryCache HashSpec) :
     Pr{let result ← (simulateQ romImpl computation).run cache}[SigningFails parameter seed leafIndex message result.2] ≤
-      Pr{let result ← ((simulateQ romImpl
+      Pr{let result ← (simulateQ romImpl
         (computation >>= fun _ =>
-          checkTrials parameter seed leafIndex message signingAttemptLimit 0)).run' cache)}[result = true] := by
+          checkTrials parameter seed leafIndex message signingAttemptLimit 0)).run' cache}[result = true] := by
   classical
   rw [simulateQ_bind, StateT.run'_eq, StateT.run_bind, prEvent_map, OracleComp.prEvent_bind_eq_tsum,
     OracleComp.prEvent_eq_tsum_ite]
@@ -331,7 +331,7 @@ theorem probEvent_signingFails_le_presampled {α : Type} (computation : OracleCo
       simpa using checkTrials_true_of_cached parameter seed leafIndex message signingAttemptLimit
         0 presampled middleCache (xmssRom_cache_le computation presampled _ hmiddle) hchain _
         hchecked htrue index hindex
-  · rw [(prEvent_eq_zero_of_not_mem_support _) hsupport, zero_mul]
+  · rw [prEvent_eq_zero_of_not_mem_support _ hsupport, zero_mul]
     exact zero_le
 
 /-! ### The presampled trials all fail with small probability -/

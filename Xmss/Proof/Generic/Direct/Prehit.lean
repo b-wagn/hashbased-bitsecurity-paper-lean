@@ -218,13 +218,6 @@ theorem cachedEncodingEntryCount_le_untraced
   exact ENat.toENNReal_mono (Set.encard_mono fun entry hentry =>
     ⟨hentry.1, leafIndex, hentry.2, hfresh⟩)
 
-omit [Code] in
-theorem probEvent_bind_le_of_forall {β γ : Type}
-    (head : ProbComp β) (continuation : β → ProbComp γ) (event : γ → Prop) (bound : ℝ≥0∞)
-    (h : ∀ middle ∈ support head, Pr{let x ← continuation middle}[event x] ≤ bound) :
-    Pr{let x ← head >>= continuation}[event x] ≤ bound :=
-  prEvent_bind_le_of_forall_le_of_support head continuation event h
-
 /-- The risk of a fresh-leaf prehit along the adversary's run is at most
 `signingAttemptLimit · (potential + n) / 2^digestBits`, for a program with at most `n` direct
 hash queries. -/
@@ -233,8 +226,8 @@ theorem cappedCacheTracedMappedAdversary_freshLeafPrehit_le
     (computation : OracleComp (OracleWorld + SigningSpec) α) (n : ℕ)
     (hbound : computation.IsQueryBoundP IsDirectHashQuery n)
     (initialCache : QueryCache HashSpec) (initialTrace : SigningCacheTrace) :
-    Pr{let result ← ((simulateQ (cappedCacheTracedMappedAdversaryImpl publicKey secretKey)
-        computation).run (initialCache, initialTrace))}[FreshLeafPrehit secretKey initialTrace result.2.2] ≤
+    Pr{let result ← (simulateQ (cappedCacheTracedMappedAdversaryImpl publicKey secretKey)
+        computation).run (initialCache, initialTrace)}[FreshLeafPrehit secretKey initialTrace result.2.2] ≤
       (Code.signingAttemptLimit : ℝ≥0∞) *
         (untracedEncodingEntryCount initialCache secretKey.parameter initialTrace + n) *
         ((2 ^ digestBits : Nat) : ℝ≥0∞)⁻¹ := by
@@ -267,7 +260,7 @@ theorem cappedCacheTracedMappedAdversary_freshLeafPrehit_le
       | inl worldInput =>
           cases worldInput with
           | inl uniformInput =>
-              apply probEvent_bind_le_of_forall
+              apply prEvent_bind_le_of_forall_le_of_support
               intro middle hmiddle
               have hmiddle' := hsupport middle hmiddle
               have htrace := cappedCacheTracedMappedAdversaryImpl_query_trace_update
@@ -285,7 +278,7 @@ theorem cappedCacheTracedMappedAdversary_freshLeafPrehit_le
               exact this
           | inr hashInput =>
               have hn : 0 < n := by simpa using hpos
-              apply probEvent_bind_le_of_forall
+              apply prEvent_bind_le_of_forall_le_of_support
               rintro ⟨answer, cache, trace⟩ hmiddle
               have hmiddle' := hsupport _ hmiddle
               have htrace := cappedCacheTracedMappedAdversaryImpl_query_trace_update
@@ -468,7 +461,7 @@ theorem winningEncodingPrehit_probability_le_direct (adversary : Adversary) (D :
       exact prEvent_mono _ _ _ fun execution h => h.hasEncodingInputPrehit
     _ ≤ _ := by
       unfold cappedDetailedGameWithSigningTrace
-      apply Direct.probEvent_bind_le_of_forall
+      apply prEvent_bind_le_of_forall_le_of_support
       intro keyResult hkeyResult
       exact Direct.cappedDetailedGameAfterKeygenWithSigningTrace_winning_prehit_le_direct
         adversary D hD keyResult hkeyResult

@@ -86,9 +86,8 @@ theorem freshMixedPrefixProbability_eq_prefix (adversary : Adversary) :
           pure (prefixPair, output))}[FreshMixedPrefixEvent pair.1.1 pair.1.2
         (Code.decodeDigest (pair.2))] := by
   unfold freshMixedPrefixProbability mixedEncodingPrefixProgram
-  apply CappedExecution.probEvent_eq_of_evalDist_eq
-  exact OracleComp.EvalDistEq.bind_bind_swap ($ᵗ Digest) (Deciding.sourcePrefixProgram adversary)
-    (fun output prefixPair => pure (prefixPair, output))
+  exact (OracleComp.EvalDistEq.bind_bind_swap ($ᵗ Digest) (Deciding.sourcePrefixProgram adversary)
+    (fun output prefixPair => pure (prefixPair, output))).prEvent_eq _
 
 theorem freshFirstLane_probability_le_mixed_add_encoding (adversary : Adversary) :
     Pr{let x ← cappedDetailedGameWithEncodingTrace adversary}[WinningFreshFirstLane x] ≤
@@ -108,7 +107,7 @@ theorem freshFirstLane_probability_le_mixed_add_encoding (adversary : Adversary)
     simp only [mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hpair
     obtain ⟨key, hkey, prefixResult, hprefix, rfl⟩ := hpair
     exact sourcePrefixFinish_freshFirstLane_probability_le_mixed_add_encoding adversary key hkey prefixResult hprefix
-  · rw [(prEvent_eq_zero_of_not_mem_support _) hpair, zero_mul, zero_mul]
+  · rw [prEvent_eq_zero_of_not_mem_support _ hpair, zero_mul, zero_mul]
 
 /-- info: 'Xmss.TargetSum.EUFCMA.freshFirstLane_probability_le_mixed_add_encoding' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in

@@ -63,12 +63,10 @@ theorem tableGameAfterSecrets_neighbor_noSeed (parameter : PublicParameter)
 theorem neighbor_seeded_advantage_eq_reference :
     forgeAdvantage Seeded.scheme neighborAdversary = forgeAdvantage precomputedScheme neighborAdversary := by
   unfold forgeAdvantage
-  refine (EvalDistEq.of_evalDist_eq ?_).prEvent_eq _
-  calc
-    _ = evalDist (Seeded.independentTableGame neighborAdversary) :=
-      Seeded.evalDist_deterministic_eq_table_of_noSeed neighborAdversary tableGameAfterSecrets_neighbor_noSeed
-    _ = _ := by
-      simpa only [memoAdversary_neighbor] using Seeded.evalDist_independentTableGame_memo neighborAdversary
+  refine ((Seeded.evalDistEq_deterministic_table_of_noSeed
+    neighborAdversary tableGameAfterSecrets_neighbor_noSeed).trans ?_).prEvent_eq _
+  simpa only [memoAdversary_neighbor] using
+    Seeded.evalDistEq_independentTableGame_memo neighborAdversary
 
 theorem neighbor_seeded_advantage_exceeds_nine_thirtyseconds :
     9 / 32 < forgeAdvantage Seeded.scheme neighborAdversary := by

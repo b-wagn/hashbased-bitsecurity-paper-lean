@@ -28,16 +28,6 @@ theorem evalDistEq_independent_uniform_pair
       pure (left, right)) =ᵈ ($ᵗ (α × β)) := by
   rw [SampleableType.uniformSample_prod_eq_bind]
 
-theorem evalDist_independent_uniform_pair
-    {α β : Type} [Fintype α] [Fintype β]
-    [SampleableType α] [SampleableType β] [MeasurableSpace (α × β)] :
-    𝒟[do
-      let left ← $ᵗ α
-      let right ← $ᵗ β
-      pure (left, right)] =
-    𝒟[$ᵗ (α × β)] :=
-  evalDistEq_independent_uniform_pair.evalDist_eq
-
 noncomputable def uniformSnocList
     (α : Type) [SampleableType α] : Nat → ProbComp (List α)
   | 0 => pure []
@@ -68,12 +58,6 @@ theorem evalDistEq_uniformSnocList_reverse_drawList
         _ = List.reverse <$> OracleComp.drawList ($ᵗ α) (count + 1) := by
           simp [OracleComp.drawList, map_eq_bind_pure_comp, bind_assoc]
 
-theorem evalDist_uniformSnocList_eq_reverse_drawList
-    (α : Type) [SampleableType α] (count : Nat) [MeasurableSpace (List α)] :
-    𝒟[uniformSnocList α count] =
-      𝒟[List.reverse <$> OracleComp.drawList ($ᵗ α) count] :=
-  (evalDistEq_uniformSnocList_reverse_drawList α count).evalDist_eq
-
 theorem evalDistEq_drawList_uniform_uniformFunction
     (α : Type) [Fintype α] [SampleableType α] (count : Nat) :
     OracleComp.drawList ($ᵗ α) count =ᵈ List.ofFn <$> ($ᵗ (Fin count → α)) := by
@@ -99,12 +83,6 @@ theorem evalDistEq_drawList_uniform_uniformFunction
           (SampleableType.evalDistEq_uniformSample_pair_of_bijective
             (f := fun first rest => finHeadTailEquiv α count (first, rest))
             (finHeadTailEquiv α count).bijective).map _
-
-theorem evalDist_drawList_uniform_eq_uniformFunction
-    (α : Type) [Fintype α] [SampleableType α] (count : Nat) [MeasurableSpace (List α)] :
-    𝒟[OracleComp.drawList ($ᵗ α) count] =
-      𝒟[List.ofFn <$> ($ᵗ (Fin count → α))] :=
-  (evalDistEq_drawList_uniform_uniformFunction α count).evalDist_eq
 
 noncomputable def finiteTableTapeEquiv
     {ι α : Type} [DecidableEq ι] (order : List ι)
