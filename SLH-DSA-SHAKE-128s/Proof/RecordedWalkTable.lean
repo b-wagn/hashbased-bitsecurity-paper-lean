@@ -32,13 +32,14 @@ noncomputable def recordedTableRun (adversary : Adversary) (prfSeed publicSeed :
 
 /-- **The recorded paired run draws its table.** -/
 theorem evalDist_recordedPairedRun (adversary : Adversary) :
-    𝒟[RandomiserRecord.recordedPairedRun adversary] =
-      𝒟[(do
+    RandomiserRecord.recordedPairedRun adversary =ᵈ
+      (do
         let prfSeed ← ($ᵗ Digest : ProbComp Digest)
         let publicSeed ← ($ᵗ Digest : ProbComp Digest)
-        recordedTableRun adversary prfSeed publicSeed)] := by
-  rw [RandomiserRecord.recordedPairedRun, evalDist_bind, evalDist_graphWalk, ← evalDist_bind,
-    tableWalk]
-  simp only [recordedTableRun, bind_assoc, pure_bind]
+        recordedTableRun adversary prfSeed publicSeed) := by
+  unfold RandomiserRecord.recordedPairedRun
+  refine (evalDist_graphWalk.bind_left _).trans ?_
+  simp only [tableWalk, recordedTableRun, bind_assoc, pure_bind]
+  exact EvalDistEq.rfl
 
 end SlhDsaSecurity.RecordedWalkTable

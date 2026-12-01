@@ -326,11 +326,12 @@ theorem goodEncoding_uniform_lower :
   have hbad : Pr{let digest ← $ᵗ Digest}[¬GoodEncoding (encode digest)] ≤
       2 ^ 63 / ((2 ^ digestBits : ℕ) : ℝ≥0∞) := by
     rw [SampleableType.prEvent_uniformSample]
-    simp only [card_bitVec]
+    simp only [Fintype.card_bitVec]
     apply ENNReal.div_le_div_right
     exact_mod_cast badEncoding_card_le
-  have hsum := probEvent_compl ($ᵗ Digest) (fun digest : Digest => GoodEncoding (encode digest))
-  simp only [probFailure_uniformSample, tsub_zero] at hsum
+  have hsum := (prEvent_add_prEvent_not_eq_prEvent_true ($ᵗ Digest)
+    (fun digest : Digest => GoodEncoding (encode digest))).trans
+      (OracleComp.prEvent_true_eq_one _)
   have hsmall : (2 ^ 63 : ℝ≥0∞) / ((2 ^ digestBits : ℕ) : ℝ≥0∞) ≤ 1 / 128 := by
     apply (ENNReal.toReal_le_toReal (by finiteness) (by finiteness)).mp
     norm_num [digestBits, ENNReal.toReal_div]
@@ -362,25 +363,23 @@ theorem goodSigningResult_lower
   classical
   rw [Signing.precomputedCappedSign, code_signingAttemptLimit]
   change _ ≤ Pr{let x ← ((simulateQ romImpl (Signing.precomputedSignBoundedAttempts (0 + 1)
-    keyResult.1.2 request.epoch request.message)).run keyResult.2)}[_ x]
+    keyResult.1.2 request.epoch request.message)).run keyResult.2)}[
+      GoodSigningResult keyResult.1.2.parameter request x]
   rw [Signing.precomputedSignBoundedAttempts_run_succ_eq, OracleComp.prEvent_bind_eq_tsum]
   have hmass : ∑' randomness : Randomness, Pr{let x ← $ᵗ Randomness}[x = randomness] = 1 :=
-    OracleComp.tsum_prEvent_eq_one (by simp)
+    OracleComp.tsum_prEvent_eq_one _
   calc
     _ = ∑' randomness : Randomness, Pr{let x ← $ᵗ Randomness}[x = randomness] * (127 / 128) := by
       rw [ENNReal.tsum_mul_right, hmass, one_mul]
     _ ≤ _ := by
-      apply ENNReal.tsum_le_tsum
-      intro randomness
-      apply mul_le_mul' le_rfl
+      refine tsum_le_tsum fun randomness => mul_le_mul' le_rfl ?_
       rw [Signing.precomputedSignAttempt_run_fresh _ _ _ _ _
         (Keygen.precomputedKeygen_cache_none_encodingInput keyResult hkey request.epoch _), bind_map_left]
       have hdecode : ∀ digest : Digest, Code.decodeDigest digest = some (encode digest) := fun _ => rfl
       simp only [hdecode, Option.map_some, Signing.precomputedSignBoundedAttemptsContinuation,
-        bind_pure_comp, prEvent_map, Function.comp_def]
+        bind_pure_comp, prEvent_map]
       refine goodEncoding_uniform_lower.trans (le_of_eq ?_)
-      apply probEvent_congr' _ rfl
-      intro digest _
+      refine prEvent_congr _ _ _ fun digest => ?_
       unfold GoodSigningResult
       have hcached := QueryCache.cacheQuery_self keyResult.2
         (CacheView.encodingInput keyResult.1.2.parameter request.epoch

@@ -6,7 +6,6 @@ import Xmss.Proof.TargetSum.EncodingProbability
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 1000
 
 open Xmss.Generic
@@ -51,7 +50,7 @@ theorem RiskState.expected_step_query_le (state : RiskState) (leafIndex : LeafIn
   | active state =>
       simp_rw [RiskState.resource_step_active]
       exact expected_observedRisk_query_le state leafIndex
-  | disabled => simp [RiskState.step, RiskState.resource]
+  | disabled => simp only [RiskState.step, RiskState.resource, mul_zero, tsum_zero, zero_le]
   | hit =>
       simp only [RiskState.step, RiskState.resource, mul_one]
       exact le_add_right (OracleComp.tsum_prEvent_le_one _)
@@ -63,9 +62,9 @@ theorem RiskState.expected_step_sign_le (state : RiskState) (leafIndex : LeafInd
   | active state =>
       simp_rw [RiskState.resource_step_active]
       exact expected_observedRisk_sign_le state leafIndex
-  | disabled => simp [RiskState.step, RiskState.resource]
+  | disabled => simp only [RiskState.step, RiskState.resource, mul_zero, tsum_zero, le_refl]
   | hit => simpa only [RiskState.step, RiskState.resource, mul_one] using
-      ((OracleComp.tsum_prEvent_le_one _) (mx := ($ᵗ Digest)))
+      OracleComp.tsum_prEvent_le_one ($ᵗ Digest)
 
 @[simp] theorem RiskState.run_disabled (actions : EncodingActionTrace) :
     RiskState.run .disabled actions = .disabled := by
@@ -132,13 +131,13 @@ theorem encodingRiskImpl_expected_step (table : Index → Digest)
   rw [OracleComp.tsum_prEvent_map_mul]
   cases input with
   | encodingQuery leafIndex =>
-      simpa only [encodingRiskStep, FirstLaneOracleSimulation.eagerImpl, uniformHashOutput, IsEncodingQuery, if_true] using
+      simpa only [encodingRiskStep, FirstLaneOracleSimulation.eagerImpl, uniformHashOutput, IsEncodingQuery, ↓reduceIte] using
         RiskState.expected_step_query_le state leafIndex
   | encodingSignAttempt leafIndex =>
-      simpa only [encodingRiskStep, FirstLaneOracleSimulation.eagerImpl, uniformHashOutput, IsEncodingQuery, if_false, add_zero]
+      simpa only [encodingRiskStep, FirstLaneOracleSimulation.eagerImpl, uniformHashOutput, IsEncodingQuery, ↓reduceIte, add_zero]
         using RiskState.expected_step_sign_le state leafIndex
   | uniform n =>
-      simp only [encodingRiskStep, IsEncodingQuery, if_false, add_zero]
+      simp only [encodingRiskStep, IsEncodingQuery, ↓reduceIte, add_zero]
       rw [ENNReal.tsum_mul_right]
       exact (mul_le_mul' (OracleComp.tsum_prEvent_le_one _) le_rfl).trans_eq (one_mul _)
   | probe index target => simp [encodingRiskStep, FirstLaneOracleSimulation.eagerImpl, IsEncodingQuery]
@@ -192,11 +191,11 @@ theorem encodingRisk_run_eq_trace (table : Index → Digest)
       change ((fun output => (output, encodingRiskStep state input output)) <$> FirstLaneOracleSimulation.eagerImpl table input >>=
           fun result => (simulateQ (encodingRiskImpl table) (next result.1)).run result.2) = _
       simp only [bind_map_left, map_bind, map_pure, ih]
-      apply bind_congr
-      intro output
-      congr 1
-      funext result
-      congr 1
+      refine bind_congr fun output => ?_
+      rw [map_eq_bind_pure_comp]
+      refine bind_congr fun result => ?_
+      simp only [Function.comp_apply]
+      congr 2
       cases input <;> simp [RiskState.run, FirstLaneOracleSimulation.ActionTrace.encodingActions, FirstLaneOracleSimulation.traceFragment, encodingRiskStep]
 
 omit [Fintype Index] in
@@ -234,7 +233,7 @@ theorem encodingFirstLane_eager_probability_le_expected
       intro table
       exact mul_le_mul' le_rfl (encodingFirstLane_probability_le_expected table computation)
     _ = _ := by
-      simp_rw [mul_left_comm (Pr{let x ← _}[x = _]) (((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹)]
+      simp_rw [mul_left_comm _ (((2 ^ digestBits : ℕ) : ℝ≥0∞)⁻¹)]
       rw [ENNReal.tsum_mul_left]
       rfl
 

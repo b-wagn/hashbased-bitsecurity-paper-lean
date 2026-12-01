@@ -42,8 +42,6 @@ the flag alone, so the weights are taken under the real run.
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
-
 namespace SlhDsaSecurity.BlindCharge
 
 open CanonicalGraph SensitiveQuery
@@ -76,7 +74,6 @@ theorem probEvent_proj (impl : QueryImpl spec (StateT σ ProbComp))
     Pr{let z ← (simulateQ impl oa).run s}[event (z.1, f z.2)] =
       Pr{let x ← (simulateQ impl' oa).run (f s)}[event x] := by
   rw [← run_simulateQ_map_proj impl impl' f h oa s, prEvent_map]
-  rfl
 
 /-- An expectation read through a projection is the expectation of the projected run. -/
 theorem expect_proj (impl : QueryImpl spec (StateT σ ProbComp))
@@ -173,7 +170,8 @@ theorem probEvent_record_eq_flag (charged : Bytes × K → Prop)
     {α : Type} (oa : OracleComp spec α) (s : σ) (hs : ¬ ∃ entry ∈ record s, charged entry) :
     Pr{let z ← (simulateQ impl oa).run s}[∃ entry ∈ record z.2, charged entry] =
       Pr{let z ← (simulateQ (flagged record charged impl) oa).run (s, false)}[z.2.2 = true] := by
-  rw [probEvent_congr' (fun z hz => flag_iff record now charged impl hfiles oa s hs z hz) rfl]
+  rw [prEvent_congr_of_support _ (fun z => z.2.2 = true) _
+    (fun z hz => flag_iff record now charged impl hfiles oa s hs z hz)]
   exact (probEvent_proj (flagged record charged impl) impl Prod.fst
     (fun t p => flagged_proj record charged impl t p) oa (s, false)
     (fun z => ∃ entry ∈ record z.2, charged entry)).symm
@@ -209,7 +207,8 @@ theorem stalled_flagged (charged : Bytes × K → Prop) (impl : QueryImpl spec (
     StalledRun.stalled (flagged record charged impl) Frozen stall =
       flagged record charged (stalledFree impl Frozen stall) := by
   classical
-  funext t p
+  refine QueryImpl.ext fun t => ?_
+  funext p
   show (StalledRun.stalled (flagged record charged impl) Frozen stall t).run p =
     ((flagged record charged (stalledFree impl Frozen stall)) t).run p
   by_cases hp : Frozen p.1
@@ -313,7 +312,7 @@ theorem ex_map {β γ : Type} (mx : ProbComp β) (g : β → γ) (f : γ → ℝ
 
 theorem ex_mono {β : Type} (mx : ProbComp β) {f g : β → ℝ≥0∞} (h : ∀ x, f x ≤ g x) :
     ex mx f ≤ ex mx g :=
-  ENNReal.tsum_le_tsum fun x => mul_le_mul' le_rfl (h x)
+  tsum_le_tsum fun x => mul_le_mul' le_rfl (h x)
 
 theorem ex_congr {β : Type} (mx : ProbComp β) {f g : β → ℝ≥0∞} (h : ∀ x, f x = g x) :
     ex mx f = ex mx g :=
@@ -350,7 +349,6 @@ theorem probEvent_experiment (auxiliary : ProbComp Aux) (run : Cells → Aux →
   rw [probEvent_eq_ex_bind]
   refine ex_congr _ fun aux => ?_
   rw [bind_pure_comp, prEvent_map]
-  rfl
 
 theorem ex_experiment (auxiliary : ProbComp Aux) (run : Cells → Aux → ProbComp (α × σ))
     (f : (α × σ) × Cells × Aux → ℝ≥0∞) :
@@ -396,7 +394,7 @@ theorem prob_chargedAt_le (unavail : K → Index → Prop) (index : Index) (entr
   classical
   by_cases h : ∃ value, ChargedAt stakes unavail index value entry
   · obtain ⟨value, node, -, -, hvalue⟩ := h
-    refine le_of_le_of_eq (prEvent_mono (q := fun cell : Cell => value = cell) ?_)
+    refine le_of_le_of_eq (prEvent_mono_of_support _ _ (fun cell : Cell => value = cell) ?_)
       (SecretGuessCharge.prob_single_guess value)
     rintro cell - ⟨other, -, -, hcell⟩
     have hsame : other = node := by
@@ -405,7 +403,8 @@ theorem prob_chargedAt_le (unavail : K → Index → Prop) (index : Index) (entr
       exact Option.some.inj (hleft.symm.trans hright)
     subst hsame
     exact stakes.inputOf_injective other (hvalue.trans hcell.symm)
-  · refine le_of_eq_of_le (b := 0) (probEvent_eq_zero fun cell _ hcharged => h ⟨cell, hcharged⟩)
+  · refine le_of_eq_of_le (b := 0) (prEvent_eq_zero_of_forall_mem_support _ _
+      fun cell _ hcharged => h ⟨cell, hcharged⟩)
       (by simp)
 
 open scoped Classical in
@@ -416,13 +415,13 @@ theorem prob_list_chargedAt_le (unavail : K → Index → Prop) (index : Index)
       ((entries.countP fun entry => decide (AimsAt stakes unavail index entry) : Nat) : ℝ≥0∞) /
         ((2 ^ 128 : Nat) : ℝ≥0∞) := by
   classical
-  refine le_trans (prEvent_mono (q := fun cell : Cell =>
+  refine le_trans (prEvent_mono_of_support _ _ (fun cell : Cell =>
     ∃ entry ∈ (entries.filter fun entry => decide (AimsAt stakes unavail index entry)).toFinset,
       ChargedAt stakes unavail index cell entry) ?_) ?_
   · rintro cell - ⟨entry, hentry, hcharged⟩
     refine ⟨entry, List.mem_toFinset.mpr (List.mem_filter.mpr ⟨hentry, ?_⟩), hcharged⟩
     exact decide_eq_true (aimsAt_of_chargedAt stakes unavail index cell entry hcharged)
-  refine le_trans (probEvent_exists_finset_le_sum _ _ _) ?_
+  refine le_trans (prEvent_exists_finset_le _ _ _) ?_
   refine le_trans (Finset.sum_le_sum fun entry _ => prob_chargedAt_le stakes unavail index entry) ?_
   rw [Finset.sum_const, nsmul_eq_mul, mul_one_div]
   refine ENNReal.div_le_div_right (Nat.cast_le.mpr ?_) _
@@ -456,7 +455,7 @@ theorem prob_index_le (auxiliary : ProbComp Aux)
     (hmono : ∀ cells aux t s, ¬ unavail cells aux (now s) index →
       ∀ z ∈ support ((impl cells aux t).run s), ¬ unavail cells aux (now z.2) index)
     (hblind : ∀ cells other aux, AgreeOff index cells other → ∀ t s,
-      unavail cells aux (now s) index → 𝒟[(impl cells aux t).run s] = 𝒟[(impl other aux t).run s])
+      unavail cells aux (now s) index → (impl cells aux t).run s =ᵈ (impl other aux t).run s)
     (hunavail : ∀ cells other aux, AgreeOff index cells other → ∀ k,
       unavail cells aux k index ↔ unavail other aux k index)
     (hcomp : ∀ cells other aux, AgreeOff index cells other → comp cells aux = comp other aux) :
@@ -508,22 +507,22 @@ theorem prob_index_le (auxiliary : ProbComp Aux)
   -- The stalled run is blind to the cell.
   have hcongr : ∀ (cells other : Cells) (aux : Aux),
       (∀ node, node ≠ index → cells node = other node) →
-        𝒟[run' cells aux] = 𝒟[run' other aux] := by
+        run' cells aux =ᵈ run' other aux := by
     intro cells other aux hagree
     have hU : (fun k => unavail cells aux k index) = (fun k => unavail other aux k index) :=
       funext fun k => propext (hunavail cells other aux hagree k)
-    have hrun : 𝒟[stalledRun cells aux] = 𝒟[stalledRun other aux] := by
-      show 𝒟[(simulateQ (stalledFree (impl cells aux) (Frozen cells aux) stall)
-          (comp cells aux)).run start] =
-        𝒟[(simulateQ (stalledFree (impl other aux) (Frozen other aux) stall)
-          (comp other aux)).run start]
+    have hrun : stalledRun cells aux =ᵈ stalledRun other aux := by
+      show (simulateQ (stalledFree (impl cells aux) (Frozen cells aux) stall)
+          (comp cells aux)).run start =ᵈ
+        (simulateQ (stalledFree (impl other aux) (Frozen other aux) stall)
+          (comp other aux)).run start
       rw [hcomp cells other aux hagree]
       refine TableBlind.evalDist_run_congr_of_step
         (fun table => stalledFree (impl table aux) (Frozen table aux) stall)
         (fun left right => AgreeOff index left right) (fun t st left right hlr => ?_)
         (comp other aux) cells other hagree start
-      show 𝒟[((stalledFree (impl left aux) (Frozen left aux) stall) t).run st] =
-        𝒟[((stalledFree (impl right aux) (Frozen right aux) stall) t).run st]
+      show ((stalledFree (impl left aux) (Frozen left aux) stall) t).run st =ᵈ
+        ((stalledFree (impl right aux) (Frozen right aux) stall) t).run st
       rw [stalledFree_run, stalledFree_run]
       have hiff : Frozen left aux st ↔ Frozen right aux st :=
         not_congr (hunavail left right aux hlr (now st))
@@ -531,12 +530,15 @@ theorem prob_index_le (auxiliary : ProbComp Aux)
       · rw [if_pos hfrozen, if_pos (hiff.mp hfrozen)]
       · rw [if_neg hfrozen, if_neg (fun h => hfrozen (hiff.mpr h))]
         exact hblind left right aux hlr t st (not_not.mp hfrozen)
-    show 𝒟[(fun z => (z, fun k => unavail cells aux k index)) <$> stalledRun cells aux] =
-      𝒟[(fun z => (z, fun k => unavail other aux k index)) <$> stalledRun other aux]
-    rw [hU, evalDist_map, evalDist_map, hrun]
+    show (fun z => (z, fun k => unavail cells aux k index)) <$> stalledRun cells aux =ᵈ
+      (fun z => (z, fun k => unavail other aux k index)) <$> stalledRun other aux
+    rw [hU]
+    exact hrun.map _
   -- Redraw the cell after the run, and charge each aiming entry once.
-  rw [hstalled, hredrawForm, probEvent_congr' (fun _ _ => Iff.rfl)
-    (RedrawCell.evalDist_redraw_coordinate index auxiliary run' hcongr)]
+  let _ : MeasurableSpace (((α × σ) × (K → Prop)) × Cell) := ⊤
+  rw [hstalled, hredrawForm, (EvalDistEq.of_evalDist_eq
+    (RedrawCell.evalDist_redraw_coordinate index auxiliary run' hcongr)).prEvent_eq
+      (fun x => event' x)]
   have hbound : Pr{let x ← (do
         let cells ← ($ᵗ Cells : ProbComp Cells)
         let aux ← auxiliary
@@ -563,7 +565,7 @@ theorem prob_index_le (auxiliary : ProbComp Aux)
   rw [← ex_div_const]
   refine ex_congr _ fun aux => ?_
   rw [ex_div_const]
-  congr 1
+  refine congrArg (· / ((2 ^ 128 : Nat) : ℝ≥0∞)) ?_
   exact (expect_count_stalled record now
     (fun entry => AimsAt stakes (unavail cells aux) index entry) (impl cells aux)
     (hfail cells aux) (hfiles cells aux) (Frozen cells aux) stall
@@ -633,7 +635,7 @@ theorem prob_sensitive_le (auxiliary : ProbComp Aux)
       ∀ z ∈ support ((impl cells aux t).run s), ¬ unavail cells aux (now z.2) index)
     (hblind : ∀ index, Chargeable index → ∀ cells other aux, AgreeOff index cells other →
       ∀ t s, unavail cells aux (now s) index →
-        𝒟[(impl cells aux t).run s] = 𝒟[(impl other aux t).run s])
+        (impl cells aux t).run s =ᵈ (impl other aux t).run s)
     (hunavail : ∀ index, Chargeable index → ∀ cells other aux, AgreeOff index cells other →
       ∀ k, unavail cells aux k index ↔ unavail other aux k index)
     (hcomp : ∀ index, Chargeable index → ∀ cells other aux, AgreeOff index cells other →
@@ -646,13 +648,13 @@ theorem prob_sensitive_le (auxiliary : ProbComp Aux)
           (stakes.locate entry.1).isSome : Nat) : ℝ≥0∞)) /
         ((2 ^ 128 : Nat) : ℝ≥0∞) := by
   classical
-  refine le_trans (prEvent_mono (q := fun w => ∃ index ∈ (Finset.univ : Finset Node),
+  refine le_trans (prEvent_mono_of_support _ _ (fun w => ∃ index ∈ (Finset.univ : Finset Node),
     ∃ entry ∈ record w.1.2, ChargedAt stakes (unavail w.2.1 w.2.2) index (w.2.1 index) entry)
     ?_) ?_
   · rintro w - ⟨entry, hentry, node, hunavailable, hinput⟩
     refine ⟨stakes.stake node, ?_, entry, hentry, node, rfl, hunavailable, hinput⟩
     simp
-  refine le_trans (probEvent_exists_finset_le_sum _ _ _) ?_
+  refine le_trans (prEvent_exists_finset_le _ _ _) ?_
   have hindex : ∀ index : Node,
       Pr{let w ← (experiment auxiliary fun cells aux =>
           (simulateQ (impl cells aux) (comp cells aux)).run start)}[∃ entry ∈ record w.1.2,
@@ -665,7 +667,7 @@ theorem prob_sensitive_le (auxiliary : ProbComp Aux)
     by_cases hc : Chargeable index
     · exact prob_index_le stakes record now auxiliary impl comp start hstart unavail index stall
         hfail hfiles (hmono index hc) (hblind index hc) (hunavail index hc) (hcomp index hc)
-    · refine le_trans (le_of_eq (probEvent_eq_zero ?_)) (by simp)
+    · refine le_trans (le_of_eq (prEvent_eq_zero_of_forall_mem_support _ _ ?_)) (by simp)
       rintro w - ⟨entry, -, node, -, hunavailable, -⟩
       exact hc (hcharge _ _ _ _ hunavailable)
   refine le_trans (Finset.sum_le_sum fun index _ => hindex index) ?_
@@ -673,7 +675,7 @@ theorem prob_sensitive_le (auxiliary : ProbComp Aux)
   refine mul_le_mul' ?_ le_rfl
   unfold ex
   rw [ChargedProbe.sum_tsum_comm]
-  refine ENNReal.tsum_le_tsum fun w => ?_
+  refine tsum_le_tsum fun w => ?_
   rw [← Finset.mul_sum]
   refine mul_le_mul' le_rfl ?_
   rw [← Nat.cast_sum]

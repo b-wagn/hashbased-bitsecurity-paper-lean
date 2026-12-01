@@ -106,7 +106,7 @@ theorem decidingSecondLane_afterKeygen_le_expected_accepted (adversary : Adversa
                 result.1.1.epoch result.1.1.message result.1.1.signature _ result.2
     · have hzero : Pr{let x ← ((simulateQ romImpl
           (Deciding.verificationPhase keyResult.1.1 keyResult.1.2 result.1)).run result.2)}[event x] = 0 := by
-        apply probEvent_eq_zero
+        apply prEvent_eq_zero_of_forall_mem_support
         intro execution hexecution hwin
         exact haccepted (winning_verification_hasAcceptedEncoding_at_prefix adversary keyResult
           hkey result hresult (hcached result hresult) execution hexecution hwin.1)

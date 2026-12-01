@@ -8,8 +8,6 @@ cache and trace constructions can be reused without changing their executions. -
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.TargetSum.EUFCMA
@@ -58,8 +56,7 @@ theorem forgeAdvantage_eq_detailedGameWithCache (scheme : Scheme Generic.SecretK
       Pr{let outcome ← detailedGameWithCache scheme adversary}[standardWon outcome.1 = true] := by
   unfold forgeAdvantage detailedGameWithCache
   rw [gameCore_eq_map_detailedGameCore, simulateQ_map, StateT.run'_eq, StateT.run_map,
-    Functor.map_map, ← probEvent_eq_eq_probOutput, prEvent_map]
-  rfl
+    Functor.map_map, prEvent_map]
 
 theorem game_embed (adversary : AdversaryBridge.StatementAdversary) :
     gameCore Seeded.scheme (AdversaryBridge.embed adversary) = game Generic.xmss adversary := by

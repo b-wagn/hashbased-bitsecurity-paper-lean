@@ -14,8 +14,6 @@ at most `D` inputs to the cache (`exists_list_of_forwardPhase`).
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.Checksum.HiddenSibling
@@ -64,8 +62,9 @@ theorem simulateQ_run_eq_forwardOnly {Key α : Type} (scheme : Scheme Key) (secr
       · have hnext : ∀ answer, (next answer).IsQueryBoundP IsSignQuery 0 := fun answer => by
           simpa [IsSignQuery] using hcomputation.2 answer
         simp only [simulateQ_bind, simulateQ_spec_query, QueryImpl.add_apply_inl,
-          WriterT.run_bind, forwardOracles, forwardOnly, forwardWorld, map_bind]
-        simp only [ih _ (hnext _), Functor.map_map]
+          WriterT.run_bind, map_bind, ih _ (hnext _), Functor.map_map]
+        simp only [forwardOracles, forwardOnly, forwardWorld, QueryImpl.add_apply_inl,
+          QueryImpl.mk_apply, List.append_nil]
         rfl
       · simp [IsSignQuery] at hcomputation
 
@@ -133,8 +132,7 @@ theorem exists_list_of_isQueryBoundP {α : Type} (computation : OracleComp Oracl
       · have hcache : first.2 = cache := by
           change first ∈ support ((simulateQ romImpl
             (liftM (OracleWorld.query (.inl uniformIndex)))).run cache) at hfirst
-          simp [romImpl, unifFwdImpl, QueryImpl.liftTarget_apply,
-            HasQuery.toQueryImpl_apply] at hfirst
+          simp [Generic.romImpl, unifFwdImpl, QueryImpl.liftTarget_apply] at hfirst
           obtain ⟨_, rfl⟩ := hfirst
           rfl
         rw [hcache] at hrest
@@ -149,7 +147,7 @@ theorem exists_list_of_isQueryBoundP {α : Type} (computation : OracleComp Oracl
           · exact Or.inr (by simp [heq])
           · left
             have hquery : first ∈ support ((randomOracle (spec := HashSpec) hashInput).run cache) := by
-              simpa [romImpl] using hfirst
+              simpa [Generic.romImpl] using hfirst
             cases hnone : cache hashInput with
             | some output =>
                 rw [QueryImpl.withCaching_run_some _ hnone] at hquery
