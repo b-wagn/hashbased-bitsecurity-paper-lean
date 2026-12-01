@@ -110,11 +110,9 @@ def PrfClass (prfSeed : Digest) (input : Bytes) : Prop :=
 /-- **A fresh answer truncates to a fixed digest with probability `2 ^ -128`.** -/
 theorem prob_truncate_eq (target : Digest) :
     Pr{let answer ← ($ᵗ HashOutput : ProbComp HashOutput)}[Hashing.truncate answer = target] = 1 / ((2 ^ 128 : Nat) : ℝ≥0∞) := by
-  rw [show (fun answer : HashOutput => Hashing.truncate answer = target) =
-      (fun value : Digest => value = target) ∘ Hashing.truncate from rfl, ← prEvent_map,
-    probEvent_congr' (fun _ _ => Iff.rfl) KeygenUniform.truncate_uniform,
-    show (fun value : Digest => value = target) = (fun value : Digest => target = value) from by
-      funext value; exact propext ⟨Eq.symm, Eq.symm⟩]
+  have h := KeygenUniform.truncate_uniform.prEvent_eq (fun value => target = value)
+  rw [prEvent_map] at h
+  rw [prEvent_congr _ _ _ fun _ => eq_comm, h]
   exact SecretGuessCharge.prob_single_guess target
 
 end SlhDsaSecurity.RandomizerGate

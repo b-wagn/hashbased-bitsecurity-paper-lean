@@ -92,7 +92,7 @@ theorem run_unchargedPhase_inr (signer : Message → OracleComp OracleWorld (Opt
 theorem phase_eq (signer : Message → OracleComp OracleWorld (Option Bytes)) :
     recordedAdversaryImpl + recordedSigningOracle signer =
       (unchargedPhase signer).withAddCost phaseCost := by
-  funext queried
+  ext queried : 1
   cases queried with
   | inl input => rfl
   | inr request =>
