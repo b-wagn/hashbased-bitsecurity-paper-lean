@@ -152,14 +152,14 @@ theorem Signing.precomputedSignAttempt_materialized_run_eq_signAttempt
       keyResult.1.2.chainStart keyResult.2)
     (largerCache : QueryCache HashSpec) (hle : keyResult.2 ≤ largerCache)
     (leafIndex : LeafIndex) (message : Message) (randomness : Randomness) :
-    evalDist ((simulateQ randomOracle
+    (simulateQ randomOracle
       (Signing.precomputedSignAttempt
         (Keygen.materializePrecomputation keyResult.2 keyResult.1.2)
           leafIndex message randomness : OracleComp HashSpec (Option Signature))).run
-        largerCache) =
-      evalDist ((simulateQ randomOracle
+        largerCache =ᵈ
+      (simulateQ randomOracle
         (Signing.signAttempt keyResult.1.2 leafIndex message randomness :
-          OracleComp HashSpec (Option Signature))).run largerCache) := by
+          OracleComp HashSpec (Option Signature))).run largerCache := by
   have hmaterialized :=
     Keygen.oldKeygen_support_materializedPrecomputedKeygen keyResult hkeyResult
   have hconsistent := Keygen.precomputedKeygen_support_consistent
@@ -168,15 +168,14 @@ theorem Signing.precomputedSignAttempt_materialized_run_eq_signAttempt
   unfold Signing.precomputedSignAttempt Signing.signAttempt
   rw [simulateQ_bind, StateT.run_bind, simulateQ_bind, StateT.run_bind]
   simp only [Keygen.materializePrecomputation_parameter]
-  apply evalDist_bind_congr
-  intro digestResult hdigestResult
+  refine EvalDistEq.bind_congr_of_support _ fun digestResult hdigestResult => ?_
   have hdigestLe := CacheReplay.randomOracle_cache_le
     (Hashing.encodingHash keyResult.1.2.parameter leafIndex message randomness)
       largerCache digestResult (by
         simpa [Keygen.materializePrecomputation] using hdigestResult)
   cases hdecode : Code.decodeDigest digestResult.1 with
   | none =>
-    simp only
+    exact EvalDistEq.rfl
   | some encoding =>
     simp only
     rw [simulateQ_map, StateT.run_map]
@@ -195,7 +194,7 @@ theorem Signing.precomputedSignAttempt_materialized_run_eq_signAttempt
         (Keygen.materializePrecomputation_parameter _ _)
         (Keygen.materializePrecomputation_chainStart _ _) _ _ _)
     rw [hsignature']
-    rfl
+    exact EvalDistEq.rfl
 
 set_option linter.constructorNameAsVariable false in
 set_option maxRecDepth 100000 in
@@ -208,45 +207,43 @@ theorem Signing.evalDist_precomputedSignBoundedAttempts_materialized_eq
       keyResult.1.2.chainStart keyResult.2)
     (largerCache : QueryCache HashSpec) (hle : keyResult.2 ≤ largerCache)
     (leafIndex : LeafIndex) (message : Message) :
-    evalDist ((simulateQ romImpl
+    (simulateQ romImpl
       (Signing.precomputedSignBoundedAttempts attempts
         (Keygen.materializePrecomputation keyResult.2 keyResult.1.2)
-          leafIndex message)).run largerCache) =
-      evalDist ((simulateQ romImpl
+          leafIndex message)).run largerCache =ᵈ
+      (simulateQ romImpl
         (Signing.signBoundedAttempts attempts keyResult.1.2 leafIndex message)).run
-          largerCache) := by
+          largerCache := by
   induction attempts generalizing largerCache with
-  | zero => rfl
+  | zero => exact EvalDistEq.rfl
   | succ attempts ih =>
       rw [Signing.precomputedSignBoundedAttempts_run_succ_eq,
         Signing.signBoundedAttempts_run_succ_eq]
-      apply evalDist_bind_congr
-      intro randomness _hrandomness
+      refine EvalDistEq.bind_right _ fun randomness => ?_
       calc
-        evalDist ((simulateQ randomOracle
+        ((simulateQ randomOracle
               (Signing.precomputedSignAttempt
                 (Keygen.materializePrecomputation keyResult.2 keyResult.1.2)
                   leafIndex message randomness :
                     OracleComp HashSpec (Option Signature))).run largerCache >>=
             Signing.precomputedSignBoundedAttemptsContinuation attempts
               (Keygen.materializePrecomputation keyResult.2 keyResult.1.2)
-                leafIndex message) =
-            evalDist ((simulateQ randomOracle
+                leafIndex message : ProbComp _) =ᵈ
+            ((simulateQ randomOracle
               (Signing.signAttempt keyResult.1.2 leafIndex message randomness :
                 OracleComp HashSpec (Option Signature))).run largerCache >>=
               Signing.precomputedSignBoundedAttemptsContinuation attempts
                 (Keygen.materializePrecomputation keyResult.2 keyResult.1.2)
-                  leafIndex message) := by
-          rw [evalDist_bind, evalDist_bind,
-            Signing.precomputedSignAttempt_materialized_run_eq_signAttempt
-              keyResult hkeyResult hstable largerCache hle leafIndex message randomness]
-        _ = evalDist ((simulateQ randomOracle
+                  leafIndex message : ProbComp _) :=
+          (Signing.precomputedSignAttempt_materialized_run_eq_signAttempt
+            keyResult hkeyResult hstable largerCache hle leafIndex message
+              randomness).bind_left _
+        _ =ᵈ ((simulateQ randomOracle
               (Signing.signAttempt keyResult.1.2 leafIndex message randomness :
                 OracleComp HashSpec (Option Signature))).run largerCache >>=
               Signing.signBoundedAttemptsContinuation attempts keyResult.1.2
-                leafIndex message) := by
-          apply evalDist_bind_congr
-          intro result hresult
+                leafIndex message : ProbComp _) := by
+          refine EvalDistEq.bind_congr_of_support _ fun result hresult => ?_
           cases hoption : result.1 with
           | none =>
               simp only [Signing.precomputedSignBoundedAttemptsContinuation,
@@ -269,13 +266,13 @@ theorem Signing.evalDist_precomputedCappedSign_materialized_eq_cappedSign
       keyResult.1.2.chainStart keyResult.2)
     (largerCache : QueryCache HashSpec) (hle : keyResult.2 ≤ largerCache)
     (leafIndex : LeafIndex) (message : Message) :
-    evalDist ((simulateQ romImpl
+    (simulateQ romImpl
       (Signing.precomputedCappedSign
         (Keygen.materializePrecomputation keyResult.2 keyResult.1.2)
-          leafIndex message)).run largerCache) =
-      evalDist ((simulateQ romImpl
+          leafIndex message)).run largerCache =ᵈ
+      (simulateQ romImpl
         (Signing.cappedSign keyResult.1.2 leafIndex message)).run
-          largerCache) := by
+          largerCache := by
   rw [Signing.precomputedCappedSign, Signing.cappedSign_eq]
   exact Signing.evalDist_precomputedSignBoundedAttempts_materialized_eq
     Code.signingAttemptLimit keyResult hkeyResult hstable largerCache hle leafIndex message

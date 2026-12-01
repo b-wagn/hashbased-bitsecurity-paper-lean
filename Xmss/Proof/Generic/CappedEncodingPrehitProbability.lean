@@ -67,8 +67,9 @@ theorem cappedCacheTracedSigningQuery_encodingInputPrehit_probability_le_cachedC
     (publicKey : PublicKey) (secretKey : SecretKey)
     (request : SignRequest) (initialCache : QueryCache HashSpec)
     (initialTrace : SigningCacheTrace) :
-    Pr{let result ← (>.EncodingInputPrehit secretKey |
-      cappedCacheTracedSigningQuery publicKey secretKey request initialCache initialTrace)}[(SigningCacheEntry.mk request result.1 initialCache result.2.1)] ≤
+    Pr{let result ← cappedCacheTracedSigningQuery publicKey secretKey request initialCache
+        initialTrace}[(SigningCacheEntry.mk request result.1 initialCache result.2.1)
+          |>.EncodingInputPrehit secretKey] ≤
       (Code.signingAttemptLimit : ℝ≥0∞) *
         cachedEncodingEntryCount initialCache secretKey.parameter request.epoch *
         ((2 ^ digestBits : Nat) : ℝ≥0∞)⁻¹ := by
@@ -86,16 +87,16 @@ theorem cappedCacheTracedSigningQuery_encodingInputPrehit_probability_le_cachedC
             request.message)).run initialCache >>= _) = _
     simp
   calc
-    _ = Pr{let result ← (>.EncodingInputPrehit secretKey |
-        Prod.map id Prod.fst <$>
+    _ = Pr{let result ← Prod.map id Prod.fst <$>
           cappedCacheTracedSigningQuery publicKey secretKey request initialCache
-            initialTrace)}[(SigningCacheEntry.mk request result.1 initialCache result.2)] := by
+            initialTrace}[(SigningCacheEntry.mk request result.1 initialCache result.2)
+          |>.EncodingInputPrehit secretKey] := by
       rw [prEvent_map]
       rfl
-    _ = Pr{let result ← (>.EncodingInputPrehit secretKey |
-        (simulateQ romImpl
+    _ = Pr{let result ← (simulateQ romImpl
           (Signing.precomputedCappedSign secretKey request.epoch
-            request.message)).run initialCache)}[(SigningCacheEntry.mk request result.1 initialCache result.2)] := by rw [hprojection]
+            request.message)).run initialCache}[(SigningCacheEntry.mk request result.1 initialCache
+              result.2) |>.EncodingInputPrehit secretKey] := by rw [hprojection]
     _ ≤ _ := by
       simpa [SigningCacheEntry.EncodingInputPrehit] using
         Signing.precomputedCappedSign_encodingInput_initialCache_hit_le_cachedCount
