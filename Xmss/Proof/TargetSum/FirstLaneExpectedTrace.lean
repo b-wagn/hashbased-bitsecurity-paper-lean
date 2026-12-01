@@ -7,7 +7,6 @@ hazards. These identities let the expected first-lane bound pass through existin
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 1000
 
 open Xmss.Generic
@@ -33,7 +32,9 @@ theorem expectedHazardQueries_eq_trace (table : Index → Digest)
       ∑' result, Pr{let x ← (simulateQ (FirstLaneOracleSimulation.eagerTraceImpl table) computation).run}[x = result] *
         (FirstLaneOracleSimulation.hazardCount result.2 : ℝ≥0∞) := by
   induction computation using OracleComp.inductionOn with
-  | pure value => simp [FirstLaneOracleSimulation.hazardCount, simulateQ_pure]
+  | pure value =>
+      simp only [simulateQ_pure, WriterT.run_pure, OracleComp.tsum_prEvent_pure_mul]
+      simp [FirstLaneOracleSimulation.hazardCount]
   | query_bind input next ih =>
       rw [expected_eagerUnit_query_bind, FirstLaneOracleSimulation.eagerTrace_query_bind_run, OracleComp.tsum_prEvent_bind_mul]
       simp only [bind_pure_comp, OracleComp.tsum_prEvent_map_mul, FirstLaneOracleSimulation.hazardCount_append,

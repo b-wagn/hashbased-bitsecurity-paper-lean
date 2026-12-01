@@ -8,8 +8,6 @@ fresh message. Verification supplies the fallback encoding query. -/
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.TargetSum.EUFCMA
@@ -36,7 +34,7 @@ theorem replayFallbackScore_average (target : Digest) :
       replayFallbackRate := by
   classical
   simp_rw [mul_add]
-  rw [ENNReal.tsum_add, replayScore_average]
+  rw [tsum_add, replayScore_average]
   unfold replayFallbackRate
   congr 1
   rw [← code_acceptanceProbability, ← Code.probEvent_invalidDigest_uniformHashOutput,
@@ -44,7 +42,9 @@ theorem replayFallbackScore_average (target : Digest) :
     ← ENNReal.tsum_mul_right]
   apply tsum_congr
   intro output
-  by_cases hvalid : Code.ValidDigest (output) <;> simp [hvalid]
+  by_cases hvalid : Code.ValidDigest (output)
+  · simp only [hvalid, not_true_eq_false, ↓reduceIte, mul_zero, zero_mul]
+  · simp only [hvalid, not_false_eq_true, ↓reduceIte]
 
 theorem replayFallbackExperiment_lower
     (keyResult : (PublicKey × Generic.SecretKey) × QueryCache HashSpec)
@@ -67,10 +67,9 @@ theorem replayFallbackExperiment_lower
   change replayFallbackRate ≤ Pr{let x ← ((randomOracle (CacheView.encodingInput keyResult.1.1.parameter
     leafIndex (candidate, randomness))).run cache >>= _)}[x = true]
   rw [hparameter, randomOracle_run_none_eq_uniformHashOutput _ _ hcandidate,
-    uniformHashOutput, bind_map_left, ← probEvent_eq_eq_probOutput, OracleComp.prEvent_bind_eq_tsum,
+    uniformHashOutput, bind_map_left, OracleComp.prEvent_bind_eq_tsum,
     ← replayFallbackScore_average (digestOfEncoding encoding)]
-  apply ENNReal.tsum_le_tsum
-  intro output
+  refine tsum_le_tsum fun output => ?_
   apply mul_le_mul' le_rfl
   simp only [bind_pure_comp, prEvent_map, Function.comp_def]
   by_cases haccepted : Code.ValidDigest (output)
@@ -133,8 +132,7 @@ theorem signedReplayFallbackExperiment_lower
       rw [OracleComp.prEvent_eq_tsum_ite, ← ENNReal.tsum_mul_right]
       unfold signedReplayFallbackExperiment
       rw [OracleComp.prEvent_bind_eq_tsum]
-      apply ENNReal.tsum_le_tsum
-      rintro ⟨answer, signCache⟩
+      refine tsum_le_tsum fun ⟨answer, signCache⟩ => ?_
       by_cases hmem : (answer, signCache) ∈ support signing
       · cases answer with
         | none => simp

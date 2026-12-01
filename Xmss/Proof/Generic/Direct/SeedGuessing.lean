@@ -15,8 +15,6 @@ game the only `MaySeedHit` queries are the adversary's direct hash queries. This
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
-
 namespace Xmss.Generic
 
 variable [Code]
@@ -336,9 +334,9 @@ theorem probEvent_traceHits_derivationHit_le (inputs : List HashInput) :
     Pr{let seed ← sampleMasterSeed}[TraceHits (DerivationHit seed) inputs] ≤
       (inputs.filter (fun input => decide (MaySeedHit input))).length /
         ((2 ^ 256 : Nat) : ℝ≥0∞) := by
-  refine (prEvent_mono ?_).trans
+  refine (prEvent_mono _ _ _ ?_).trans
     (probEvent_seedHitLog_le (inputs.filter (fun input => decide (MaySeedHit input))))
-  rintro seed _ ⟨input, hinput, hseed, hmay⟩
+  rintro seed ⟨input, hinput, hseed, hmay⟩
   exact ⟨input, List.mem_filter.mpr ⟨hinput, by simpa using hmay⟩, hseed⟩
 
 open scoped Classical in
@@ -359,13 +357,13 @@ theorem probOutput_stopBefore_derivationHit_le {α : Type} (computation : Oracle
       rfl
     _ = Pr{let x ← (trace >>= fun result =>
         (fun seed => decide (TraceHits (DerivationHit seed) result.2)) <$> sampleMasterSeed)}[x = true] := by
-      simp only [← bind_pure_comp]
-      exact OracleComp.prEvent_bind_bind_swap _ _ _ _
+      have hswap := OracleComp.EvalDistEq.bind_bind_swap sampleMasterSeed trace fun seed result =>
+        (pure (decide (TraceHits (DerivationHit seed) result.2)) : ProbComp Bool)
+      simp only [bind_pure_comp] at hswap
+      exact hswap.prEvent_eq (fun x => x = true)
     _ ≤ _ := by
-      rw [← probEvent_eq_eq_probOutput]
-      apply prEvent_bind_le_of_forall_le
-      intro result hresult
-      simp only [prEvent_map, Function.comp_def, decide_eq_true_eq]
+      refine prEvent_bind_le_of_forall_le_of_support _ _ _ fun result hresult => ?_
+      simp only [prEvent_map, decide_eq_true_eq]
       exact (probEvent_traceHits_derivationHit_le result.2).trans
         (ENNReal.div_le_div
           (by exact_mod_cast traceHashes_filter_length_le computation cache D hbound result hresult)
@@ -386,36 +384,44 @@ theorem probEvent_random_cache_change_derivationHit_le {α : Type}
   calc
     _ ≤ Pr{let x ← sampleMasterSeed >>= fun _ => (simulateQ romImpl computation).run' cache}[event x] +
         Pr{let x ← sampleMasterSeed >>= stopped}[x = none] := by
-      simp only [OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_bind_eq_tsum, ← ENNReal.tsum_add]
-      exact ENNReal.tsum_le_tsum fun seed =>
+      simp only [OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_bind_eq_tsum, ← tsum_add]
+      exact tsum_le_tsum fun seed =>
         (mul_le_mul' le_rfl (probEvent_cache_change_le (DerivationHit seed)
           computation (initial seed) cache (hagree seed) event)).trans_eq (mul_add ..)
     _ ≤ _ := by
       simpa [stopped] using add_le_add (le_refl (Pr{let x ← (simulateQ romImpl computation).run' cache}[event x]))
         (probOutput_stopBefore_derivationHit_le computation cache D hbound)
 
+omit [Code] in
+/-- A pointwise bound up to an additive constant survives a common draw. -/
+theorem prEvent_bind_le_bind_add {α β : Type} (mx : ProbComp α) (f g : α → ProbComp β)
+    (q : β → Prop) (ε : ℝ≥0∞) (h : ∀ a, Pr{let y ← f a}[q y] ≤ Pr{let y ← g a}[q y] + ε) :
+    Pr{let y ← mx >>= f}[q y] ≤ Pr{let y ← mx >>= g}[q y] + ε := by
+  let : MeasurableSpace α := ⊤
+  rw [prEvent_bind_eq_lintegral_of_discrete, prEvent_bind_eq_lintegral_of_discrete]
+  calc _ ≤ ∫⁻ a, (Pr{let y ← g a}[q y] + ε) ∂𝒟[mx] := MeasureTheory.lintegral_mono h
+    _ ≤ _ := by
+      rw [MeasureTheory.lintegral_add_right _ measurable_const, MeasureTheory.lintegral_const]
+      exact add_le_add le_rfl (mul_le_of_le_one_right' MeasureTheory.prob_le_one)
+
 theorem signingDerivationCache_agreeOutside_derivationHit (seed : MasterSeed)
     (parameterOutput : Digest) (outputs : ChainSecrets) (randomizers : RandomizerOutputs) :
     AgreeOutside (DerivationHit seed)
       (signingDerivationCache seed parameterOutput outputs randomizers) ∅ := by
   intro input hinput
-  unfold signingDerivationCache
-  rw [cacheTable_apply_of_not_mem]
-  · unfold derivationCache
-    rw [cacheRows_apply_of_not_mem]
-    · apply QueryCache.cacheQuery_of_ne
-      intro h
-      exact hinput (h.symm ▸ ⟨derivationSeedHit_keygen 0 .parameter seed,
-        maySeedHit_keygenHashInput 0 .parameter seed⟩)
-    · intro leafIndex chain h
-      exact hinput (h.symm ▸ ⟨derivationSeedHit_keygen (parameterOutput)
+  rw [signingDerivationCache, cacheTable_apply_of_not_mem _ (randomizerInputs parameterOutput seed) _
+      input fun position heq => hinput (heq.symm ▸ ⟨derivationSeedHit_randomizer (parameterOutput)
+        seed position.1.epoch position.1.message position.2,
+        maySeedHit_randomizerHashInput (parameterOutput) seed
+          position.1.epoch position.1.message position.2⟩),
+    derivationCache, cacheRows_apply_of_not_mem _ (chainInputs parameterOutput seed) _ input
+      fun leafIndex chain h => hinput (h.symm ▸ ⟨derivationSeedHit_keygen (parameterOutput)
         (.chain leafIndex chain) seed,
-        maySeedHit_keygenHashInput (parameterOutput) (.chain leafIndex chain) seed⟩)
-  · intro position heq
-    exact hinput (heq.symm ▸ ⟨derivationSeedHit_randomizer (parameterOutput) seed
-      position.1.epoch position.1.message position.2,
-      maySeedHit_randomizerHashInput (parameterOutput) seed
-        position.1.epoch position.1.message position.2⟩)
+        maySeedHit_keygenHashInput (parameterOutput) (.chain leafIndex chain) seed⟩)]
+  apply QueryCache.cacheQuery_of_ne
+  intro h
+  exact hinput (h.symm ▸ ⟨derivationSeedHit_keygen 0 .parameter seed,
+    maySeedHit_keygenHashInput 0 .parameter seed⟩)
 
 theorem forgeAdvantage_deterministic_le_table_direct (adversary : Adversary) (D : ℕ)
     (hD : Direct.IsDirectQueryBound adversary D) :
@@ -423,18 +429,9 @@ theorem forgeAdvantage_deterministic_le_table_direct (adversary : Adversary) (D 
       D / ((2 ^ 256 : Nat) : ℝ≥0∞) := by
   classical
   unfold forgeAdvantage independentTableGame
-  simp only [prEvent_eq_evalDist_singleton, evalDist_gameCore_deterministic_programmed,
-    evalDist_programmedDeterministicGame_seed_last]
-  change Pr{let x ← (drawSigningMaterial >>= fun material => sampleMasterSeed >>= fun seed =>
-      (simulateQ romImpl (tableGameAfterSecrets adversary (material.1)
-        (material.2.1) material.2.2)).run'
-        (signingDerivationCache seed material.1 material.2.1 material.2.2))}[x = true] ≤
-    Pr{let x ← (drawSigningMaterial >>= fun material =>
-      (simulateQ romImpl (tableGameAfterSecrets adversary (material.1)
-        (material.2.1) material.2.2)).run' ∅)}[x = true] + _
-  rw [← probEvent_eq_eq_probOutput, ← probEvent_eq_eq_probOutput]
-  apply probEvent_bind_congr_le_add
-  intro material _
+  refine ((EvalDistEq.of_evalDist_eq ((evalDist_gameCore_deterministic_programmed adversary).trans
+    (evalDist_programmedDeterministicGame_seed_last adversary))).prEvent_eq (· = true)).trans_le ?_
+  refine prEvent_bind_le_bind_add _ _ _ _ _ fun material => ?_
   exact probEvent_random_cache_change_derivationHit_le _
     (fun seed => signingDerivationCache seed material.1 material.2.1 material.2.2) ∅
     (fun seed => signingDerivationCache_agreeOutside_derivationHit seed _ _ _) D
@@ -444,8 +441,8 @@ theorem forgeAdvantage_deterministic_le_reference_direct (adversary : Adversary)
     (hD : Direct.IsDirectQueryBound adversary D) :
     forgeAdvantage scheme adversary ≤ forgeAdvantage precomputedScheme (memoAdversary adversary) +
       D / ((2 ^ 256 : Nat) : ℝ≥0∞) := by
-  have hmemo := prob_independentTableGame_le_memo adversary
-  rw [probOutput_congr rfl (evalDist_independentTableGame_memo adversary)] at hmemo
+  have hmemo := (prob_independentTableGame_le_memo adversary).trans_eq
+    ((evalDistEq_independentTableGame_memo adversary).prEvent_eq (· = true))
   exact (forgeAdvantage_deterministic_le_table_direct adversary D hD).trans (add_le_add hmemo le_rfl)
 
 end Xmss.Generic.Seeded

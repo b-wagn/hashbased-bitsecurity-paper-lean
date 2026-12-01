@@ -22,22 +22,20 @@ noncomputable def trajectoryProgrammedGlobalChainKeygen :
   eraseAllChainTrajectories <$> programmedAllChainTrajectoryKeygen
 
 theorem evalDist_coupledGlobalChainKeygen_eq_trajectoryProgrammed :
-    evalDist coupledGlobalChainKeygen =
-      evalDist trajectoryProgrammedGlobalChainKeygen :=
-  evalDist_coupledGlobalChainKeygen_eq_programmedTrajectories
+    coupledGlobalChainKeygen =ᵈ trajectoryProgrammedGlobalChainKeygen :=
+  evalDistEq_coupledGlobalChainKeygen_programmedTrajectories
 
 theorem evalDist_actualGlobalChainKeygen_eq_trajectoryProgrammed :
-    evalDist actualGlobalChainKeygen =
-      evalDist trajectoryProgrammedGlobalChainKeygen :=
-  evalDist_actualGlobalChainKeygen_eq_programmedAllChainTrajectories
+    actualGlobalChainKeygen =ᵈ trajectoryProgrammedGlobalChainKeygen :=
+  evalDistEq_actualGlobalChainKeygen_programmedAllChainTrajectories
 
 theorem trajectoryProgrammedGlobalChainKeygen_support_table
     (result : ProgrammedGlobalChainKeygenView)
     (hresult : result ∈ support trajectoryProgrammedGlobalChainKeygen) :
     globalKeygenChainValueTable result.cache result.secretKey = result.table := by
   apply actualGlobalChainKeygen_support_table result
-  exact (mem_support_iff_of_evalDist_eq
-    evalDist_actualGlobalChainKeygen_eq_trajectoryProgrammed result).mpr hresult
+  rw [OracleComp.support_eq_of_evalDistEq evalDist_actualGlobalChainKeygen_eq_trajectoryProgrammed]
+  exact hresult
 
 structure GlobalCausalHashState where
   cache : QueryCache HashSpec
@@ -141,8 +139,8 @@ def globalCausalUniformImpl :
       (StateT GlobalCausalHashState
         (OracleComp
           (RevealProbeOracleSimulation.World GlobalChainValueIndex))) :=
-  fun n => liftM (RevealProbeOracleSimulation.uniformQuery
-    (Index := GlobalChainValueIndex) n)
+  ⟨fun n => liftM (RevealProbeOracleSimulation.uniformQuery
+    (Index := GlobalChainValueIndex) n)⟩
 
 noncomputable def revealGlobalSignatureChains
     (request : SignRequest) (encoding : ChainIndex → Digit) :
@@ -379,8 +377,8 @@ theorem trajectoryProgrammedGlobalChainKeygen_support_keyResult
     view.keyResult ∈ support
       ((simulateQ romImpl Keygen.keygen).run ∅) := by
   apply actualGlobalChainKeygen_support_keyResult view
-  exact (mem_support_iff_of_evalDist_eq
-    evalDist_actualGlobalChainKeygen_eq_trajectoryProgrammed view).mpr hview
+  rw [OracleComp.support_eq_of_evalDistEq evalDist_actualGlobalChainKeygen_eq_trajectoryProgrammed]
+  exact hview
 
 theorem keygen_support_treeCacheStable
     (keyResult : (PublicKey × SecretKey) × QueryCache HashSpec)

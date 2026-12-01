@@ -7,7 +7,6 @@ import Xmss.Proof.TargetSum.EncodingProbability
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 1000
 
 open Xmss.Generic
@@ -60,7 +59,7 @@ noncomputable def neighborAfterSigning (publicKey : PublicKey) : Option Generic.
 
 def liftWorldToAdversary {α : Type} (computation : OracleComp OracleWorld α) :
     OracleComp (OracleWorld + SigningSpec) α :=
-  simulateQ (fun input => liftM ((OracleWorld + SigningSpec).query (.inl input))) computation
+  simulateQ ⟨fun input => liftM ((OracleWorld + SigningSpec).query (.inl input))⟩ computation
 
 theorem liftWorldToAdversary_queryBound {α : Type} (computation : OracleComp OracleWorld α)
     (source : OracleWorld.Domain → Prop) [DecidablePred source]

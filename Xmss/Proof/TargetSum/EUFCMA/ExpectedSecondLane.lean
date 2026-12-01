@@ -8,8 +8,6 @@ query and preserves the complete final execution. -/
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.TargetSum.EUFCMA
@@ -30,7 +28,7 @@ theorem expectedEncodingQueries_withForgedEncodingQuery_eq (adversary : Adversar
   simp only [expectedSimulatedQueryCount_query_bind, expectedSimulatedQueryCount_pure,
     mul_zero, tsum_zero, add_zero, Direct.IsDirectEncodingQuery, hparameter,
     encodingInputLeafIndex?_encodingInput, Option.isSome_some, if_true,
-    mul_one, OracleComp.tsum_prEvent_eq_one (probFailure_of_liftM_PMF _)]
+    mul_one, OracleComp.tsum_prEvent_eq_one]
 
 theorem expectedDirectEncodingQueries_withForgedEncodingQuery (adversary : Adversary) :
     Direct.expectedDirectEncodingQueries (Direct.withForgedEncodingQuery adversary) =
@@ -46,7 +44,7 @@ theorem expectedDirectEncodingQueries_withForgedEncodingQuery (adversary : Adver
       · rw [expectedEncodingQueries_withForgedEncodingQuery_eq adversary key.1.1 key.1.2 key.2
           (Deciding.keygen_publicKey_parameter_eq key hkey)]
       · rw [(prEvent_eq_zero_of_not_mem_support _) hkey, zero_mul, zero_mul]
-    _ = _ := by simp only [mul_add, mul_one, ENNReal.tsum_add, OracleComp.tsum_prEvent_eq_one (probFailure_of_liftM_PMF _)]
+    _ = _ := by simp only [mul_add, mul_one, tsum_add, OracleComp.tsum_prEvent_eq_one]
 
 theorem decidingSecondLane_probability_le_expected (adversary : Adversary) :
     Pr{let execution ← detailedGameWithCache precomputedScheme adversary}[standardWon execution.1 = true ∧

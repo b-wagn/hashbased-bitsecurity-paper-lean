@@ -4,7 +4,6 @@ import Xmss.Proof.Generic.Direct.SeedGuessing
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 1000
 
 namespace Xmss.Generic.Seeded
@@ -59,9 +58,9 @@ theorem evalDist_deterministic_eq_table_of_noSeed (adversary : Adversary)
     evalDist ((simulateQ romImpl (gameCore scheme adversary)).run' ∅) =
       evalDist (independentTableGame adversary) := by
   rw [evalDist_gameCore_deterministic_programmed, evalDist_programmedDeterministicGame_seed_last]
+  refine EvalDistEq.evalDist_eq ?_
   unfold independentTableGame
-  apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-  intro material
+  refine EvalDistEq.bind_right _ fun material => ?_
   have hrun : ∀ seed,
       (simulateQ romImpl (tableGameAfterSecrets adversary (material.1)
         (material.2.1) material.2.2)).run'
@@ -76,9 +75,7 @@ theorem evalDist_deterministic_eq_table_of_noSeed (adversary : Adversary)
       exact hinput hhit.2
     · exact hbound _ _ _
   simp_rw [hrun]
-  apply evalDist_ext
-  intro result
-  simp
+  exact OracleComp.EvalDistEq.bind_const _ _
 
 theorem evalDist_deterministic_eq_table_of_direct_zero (adversary : Adversary)
     (hbound : Direct.IsDirectQueryBound adversary 0) :
