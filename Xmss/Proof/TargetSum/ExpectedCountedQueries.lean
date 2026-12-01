@@ -7,8 +7,6 @@ import Xmss.Proof.TargetSum.EncodingProbability
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
-
 namespace Xmss.TargetSum
 
 variable [Generic.Code]
@@ -23,7 +21,9 @@ theorem expectedSimulatedQueryCount_eq_counted
       ∑' result, Pr{let x ← (simulateQ implementation (QueryCounting.counted predicate computation)).run initialState}[x = result] *
           (result.1.2 : ℝ≥0∞) := by
   induction computation using OracleComp.inductionOn generalizing initialState with
-  | pure value => simp [QueryCounting.counted_pure, simulateQ_pure]
+  | pure value =>
+      simp only [expectedSimulatedQueryCount_pure, QueryCounting.counted_pure, simulateQ_pure,
+        StateT.run_pure, OracleComp.tsum_prEvent_pure_mul, Nat.cast_zero]
   | query_bind input next ih =>
       rw [expectedSimulatedQueryCount_query_bind, QueryCounting.counted_query_bind,
         simulateQ_bind, StateT.run_bind, simulateQ_spec_query, OracleComp.tsum_prEvent_bind_mul]
@@ -38,10 +38,10 @@ theorem expectedSimulatedQueryCount_eq_counted
         rw [ih middle.1 middle.2]
         push_cast
         simp_rw [mul_add]
-        rw [ENNReal.tsum_add, ENNReal.tsum_mul_right,
-          OracleComp.tsum_prEvent_eq_one (probFailure_of_liftM_PMF _), one_mul]
+        rw [tsum_add, ENNReal.tsum_mul_right,
+          OracleComp.tsum_prEvent_eq_one _, one_mul]
       simp_rw [htail, mul_add]
-      rw [ENNReal.tsum_add, ENNReal.tsum_mul_right,
-        OracleComp.tsum_prEvent_eq_one (probFailure_of_liftM_PMF _), one_mul]
+      rw [tsum_add, ENNReal.tsum_mul_right,
+        OracleComp.tsum_prEvent_eq_one _, one_mul]
 
 end Xmss.TargetSum

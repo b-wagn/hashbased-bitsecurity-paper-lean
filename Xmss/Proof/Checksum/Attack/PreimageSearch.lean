@@ -159,14 +159,11 @@ theorem randomDigestPreimage_success (input : Digest → HashInput) (hinj : Func
       _ = 3 / 5 := by
         apply (ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness)).mp
         norm_num [ENNReal.toReal_mul, ENNReal.toReal_div]
-  have hsum := probEvent_compl (randomDigestPreimage input target cache) (fun result => result.2.1 = none)
-  rw [probFailure_of_liftM_PMF, tsub_zero] at hsum
-  have hr := congrArg ENNReal.toReal hsum
-  rw [ENNReal.toReal_add (prEvent_ne_top _) (prEvent_ne_top _), ENNReal.toReal_one] at hr
-  have hf := (ENNReal.toReal_le_toReal (prEvent_ne_top _) (by finiteness)).mpr hfailure
-  apply (ENNReal.toReal_le_toReal (by finiteness) (prEvent_ne_top _)).mp
-  norm_num [ENNReal.toReal_div] at hf ⊢
-  linarith
+  rw [OracleComp.prEvent_not_eq_one_sub (randomDigestPreimage input target cache)
+    (fun result => result.2.1 = none)]
+  refine ENNReal.le_sub_of_add_le_left (prEvent_ne_top _) ((add_le_add_left hfailure _).trans ?_)
+  rw [ENNReal.div_add_div_same]
+  exact ENNReal.div_le_of_le_mul (by norm_num)
 
 /-- info: 'Xmss.Checksum.Attack.randomDigestPreimage_failure' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in

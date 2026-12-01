@@ -6,7 +6,6 @@ only a repeated randomizer can make it fail. -/
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 1000
 
 open Xmss.Generic
@@ -51,8 +50,7 @@ theorem Signing.precomputedCappedSign_success_gt
   have hfailure := precomputedCappedSign_failure_lt secretKey leafIndex message cache hcache
   have hsum : Pr{let result ← computation}[result.1 = none] +
       Pr{let result ← computation}[result.1 ≠ none] = 1 := by
-    simpa only [probFailure_of_liftM_PMF, tsub_zero] using
-      probEvent_compl computation (fun result => result.1 = none)
+    rw [prEvent_add_prEvent_not_eq_prEvent_true, OracleComp.prEvent_true_eq_one]
   have hsumReal := congrArg ENNReal.toReal hsum
   rw [ENNReal.toReal_add (prEvent_ne_top _) (prEvent_ne_top _), ENNReal.toReal_one] at hsumReal
   have hfailureReal := (ENNReal.toReal_lt_toReal (prEvent_ne_top _) (by finiteness)).mpr hfailure

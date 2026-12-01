@@ -53,8 +53,8 @@ theorem signing_success_gt_131071_over_131072
   have hfailure := signing_failure_lt_one_over_131072 keyResult hkey leafIndex message
   have hsum : Pr{let result ← computation}[result.1 = none] +
       Pr{let result ← computation}[result.1 ≠ none] = 1 := by
-    simpa only [probFailure_of_liftM_PMF, tsub_zero] using
-      probEvent_compl computation (fun result => result.1 = none)
+    exact (prEvent_add_prEvent_not_eq_prEvent_true computation
+      (fun result => result.1 = none)).trans (OracleComp.prEvent_true_eq_one _)
   have hsumReal := congrArg ENNReal.toReal hsum
   rw [ENNReal.toReal_add (prEvent_ne_top _) (prEvent_ne_top _), ENNReal.toReal_one] at hsumReal
   have hfailureReal := (ENNReal.toReal_lt_toReal (prEvent_ne_top _) (by finiteness)).mpr hfailure

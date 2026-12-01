@@ -153,7 +153,7 @@ theorem probEvent_length_setGe_fused (leftKeep rightKeep : Bytes → σ → Prop
     (hgrow : ∀ (z : α × (ω × Security.SigningLog × SplitTapeState σ))
         (w : γ), w ∈ support (cont z) ->
       (rightOf z.2.2.2).length ≤ (finalRight w).length)
-    (hfail : ∀ z, prFail (cont z) = 0)
+    (_hfail : ∀ z, prFail (cont z) = 0)
     (hcont : ∀ (index cell : Nat), index ≤ cell → ∀ (newValue : HashOutput)
         (z : α × (ω × Security.SigningLog × SplitTapeState σ)),
       Pr{let w ← cont z}[(rightOf z.2.2.2).length + index < (finalRight w).length] =
@@ -194,9 +194,7 @@ theorem probEvent_length_setGe_fused (leftKeep rightKeep : Bytes → σ → Prop
           obtain ⟨r, hr, hw2⟩ := hw
           exact le_trans (fusedRightOf_prefix leftKeep rightKeep inner before afterMap _
             (accumulated * z.1.1.2, z.1.2, z.2) r hr).length_le (hgrow r w hw2))
-        (fun z => probFailure_bind_eq_zero_iff _ _ |>.mpr
-          ⟨fusedSplitTapeRun_neverFails leftKeep rightKeep inner before afterMap _ _,
-            fun r _ => hfail r⟩)
+        (fun z => OracleComp.prFail_eq_zero _)
         (fun idx c hc v z => ih z.1.1.1 idx c hc v (accumulated * z.1.1.2) z.1.2 z.2.1
           z.2.2.1.1 z.2.2.1.2 z.2.2.2.1 z.2.2.2.2)
         index cell hle newValue cache leftTape rightTape leftRecord rightRecord
@@ -213,9 +211,7 @@ theorem probEvent_length_setGe_fused (leftKeep rightKeep : Bytes → σ → Prop
           exact le_trans (fusedRightOf_prefix leftKeep rightKeep inner before afterMap _
             (accumulated * z.1.1.2, z.1.2, onCarrierTape afterMap z.2) r hr).length_le
             (hgrow r w hw2))
-        (fun z => probFailure_bind_eq_zero_iff _ _ |>.mpr
-          ⟨fusedSplitTapeRun_neverFails leftKeep rightKeep inner before afterMap _ _,
-            fun r _ => hfail r⟩)
+        (fun z => OracleComp.prFail_eq_zero _)
         (fun idx c hc v z => ih z.1.1.1 idx c hc v (accumulated * z.1.1.2) z.1.2
           (afterMap z.2.1) z.2.2.1.1 z.2.2.1.2 z.2.2.2.1 z.2.2.2.2)
         index cell hle newValue (before request cache) leftTape rightTape leftRecord rightRecord
@@ -260,12 +256,7 @@ theorem probEvent_length_setGe_threeStage (leftKeep rightKeep : Bytes → σ →
     refine le_trans (fusedRightOf_prefix leftKeep rightKeep (inner z.1) before afterMap _
       (1, [], z.2) middle hmiddle).length_le ?_
     exact (noticingRightOf_prefix leftKeep rightKeep _ middle.2.2.2 final hfinal).length_le
-  · intro z
-    refine probFailure_bind_eq_zero_iff _ _ |>.mpr
-      ⟨fusedSplitTapeRun_neverFails leftKeep rightKeep (inner z.1) before afterMap _ _,
-        fun middle _ => ?_⟩
-    exact probFailure_bind_eq_zero_iff _ _ |>.mpr
-      ⟨noticingSplitTapeRun_neverFails leftKeep rightKeep _ _, fun _ _ => by simp⟩
+  · exact fun z => OracleComp.prFail_eq_zero _
   · intro idx c hc v z
     refine probEvent_length_setGe_fused leftKeep rightKeep (inner z.1) before afterMap
       (phase z.1)
@@ -283,9 +274,7 @@ theorem probEvent_length_setGe_threeStage (leftKeep rightKeep : Bytes → σ →
       rw [support_pure, Set.mem_singleton_iff] at hpure
       rw [hpure]
       exact (noticingRightOf_prefix leftKeep rightKeep _ y.2.2.2 final hfinal).length_le
-    · intro y
-      exact probFailure_bind_eq_zero_iff _ _ |>.mpr
-        ⟨noticingSplitTapeRun_neverFails leftKeep rightKeep _ _, fun _ _ => by simp⟩
+    · exact fun y => OracleComp.prFail_eq_zero _
     · intro idx2 c2 hc2 v2 y
       refine probEvent_length_setGe_cont leftKeep rightKeep (last z.1 y.1)
         (fun final => (pure (value z.1 y.1 y.2.1 y.2.2.1 final.1 final.2.1,

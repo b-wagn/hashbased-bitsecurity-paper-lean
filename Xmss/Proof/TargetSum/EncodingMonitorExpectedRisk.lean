@@ -7,7 +7,6 @@ import Xmss.Proof.TargetSum.EncodingProbability
 
 open OracleComp ENNReal
 
-set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 1000
 
 open Xmss.Generic
@@ -71,9 +70,9 @@ theorem expected_queryDigestRisk_le (state : EncodingMonitor.State) (leafIndex :
         _ = _ := by
           simp_rw [mul_add]
           rw [ENNReal.tsum_add, ENNReal.tsum_mul_right,
-            OracleComp.tsum_prEvent_eq_one (probFailure_of_liftM_PMF _), one_mul]
+            OracleComp.tsum_prEvent_eq_one ($ᵗ Digest), one_mul]
           congr 1
-          simp only [mul_ite, mul_one, mul_zero, tsum_ite_eq, probOutput_uniformSample]
+          simp only [mul_ite, mul_one, mul_zero, tsum_ite_eq, SampleableType.prEvent_uniformSample_eq_singleton]
   | none =>
       calc
         _ ≤ ∑' digest, Pr{let x ← $ᵗ Digest}[x = digest] *
@@ -89,7 +88,7 @@ theorem expected_queryDigestRisk_le (state : EncodingMonitor.State) (leafIndex :
         _ = _ := by
           simp_rw [mul_add]
           rw [ENNReal.tsum_add, ENNReal.tsum_mul_right,
-            OracleComp.tsum_prEvent_eq_one (probFailure_of_liftM_PMF _), one_mul, tsum_fintype,
+            OracleComp.tsum_prEvent_eq_one ($ᵗ Digest), one_mul, tsum_fintype,
             CappedEncodingMonitor.uniformDigest_valid_bonus_sum_eq]
 
 theorem expected_signDigestRisk_le (state : EncodingMonitor.State) (leafIndex : LeafIndex) :
@@ -106,7 +105,7 @@ theorem expected_signDigestRisk_le (state : EncodingMonitor.State) (leafIndex : 
           by_cases hvalid : Code.ValidDigest digest <;>
             simp [signDigestRisk, hsigned, hvalid]
         _ = _ := by
-          rw [ENNReal.tsum_mul_right, OracleComp.tsum_prEvent_eq_one (probFailure_of_liftM_PMF _), one_mul]
+          rw [ENNReal.tsum_mul_right, OracleComp.tsum_prEvent_eq_one ($ᵗ Digest), one_mul]
   | none =>
       let remaining := CappedEncodingMonitor.State.pendingRisk (state.install leafIndex 0)
       let removed := ((state.pending leafIndex).card : ℝ≥0∞) *
@@ -133,7 +132,7 @@ theorem expected_signDigestRisk_le (state : EncodingMonitor.State) (leafIndex : 
               if digest ∈ state.pending leafIndex then 1 else 0 else removed) := by
           simp_rw [mul_add]
           rw [ENNReal.tsum_add, ENNReal.tsum_mul_right,
-            OracleComp.tsum_prEvent_eq_one (probFailure_of_liftM_PMF _), one_mul]
+            OracleComp.tsum_prEvent_eq_one ($ᵗ Digest), one_mul]
         _ ≤ remaining + removed := by
           apply add_le_add le_rfl
           rw [tsum_fintype]

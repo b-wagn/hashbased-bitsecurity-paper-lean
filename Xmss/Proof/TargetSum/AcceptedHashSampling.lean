@@ -8,7 +8,6 @@ that rejects invalid encodings factors by the exact ordinary acceptance probabil
 open OracleComp OracleSpec ENNReal
 open scoped Classical
 
-set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 1000
 
 open Xmss.Generic
@@ -24,7 +23,8 @@ instance acceptedHashOutputNonempty : Nonempty AcceptedHashOutput := by
   have hpositive : 0 < Pr{let output ← $ᵗ Digest}[Code.ValidDigest (output)] := by
     rw [TargetSum.probEvent_validDigest_uniform]
     exact acceptanceProbability_pos
-  obtain ⟨output, _hsupport, hvalid⟩ := probEvent_pos_iff.mp hpositive
+  obtain ⟨output, _hsupport, hvalid⟩ :=
+    (OracleComp.prEvent_pos_iff _ _).mp hpositive
   exact ⟨⟨output, hvalid⟩⟩
 
 noncomputable instance acceptedHashOutputSampleable : SampleableType AcceptedHashOutput :=
