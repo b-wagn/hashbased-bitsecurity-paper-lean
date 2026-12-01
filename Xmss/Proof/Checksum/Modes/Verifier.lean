@@ -8,7 +8,6 @@ import Xmss.Proof.Checksum.EncodingProbability
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 1000
 
 open Xmss.Generic
@@ -104,9 +103,7 @@ theorem verifierPayoff_eq_zero_of_over_budget
     (hover : q < charged + Direct.verifierAcceptedMinimum) :
     verifierPayoff publicKey ((forgery, log), cache') = 0 := by
   unfold verifierPayoff
-  rw [← probEvent_eq_eq_probOutput]
-  apply probEvent_eq_zero
-  intro result hresult htrue
+  refine prEvent_eq_zero_of_forall_mem_support _ _ fun result hresult htrue => ?_
   simp only [simulateQ_bind, StateT.run'_bind', mem_support_bind_iff] at hresult
   obtain ⟨verification, hverification, hfinal⟩ := hresult
   simp only [simulateQ_pure, StateT.run'_eq, StateT.run_pure, map_pure,
@@ -181,7 +178,7 @@ theorem forgeAdvantage_eq_zero_of_small_verifier_budget
 /-- Charging verification as well as the adversary's direct queries gives 127-bit security. -/
 theorem sufCmaVerifier_127 :
     (SUFCMA.notion ⟨false, false, true, false⟩).HasClassicalSecurityBits Generic.xmss 127 := by
-  intro q _hq adversary hbound
+  intro q _hq (adversary : AdversaryBridge.StatementAdversary) hbound
   by_cases hlarge : 2 ^ 127 ≤ q
   · calc
       _ ≤ 1 := (prEvent_le_one _)

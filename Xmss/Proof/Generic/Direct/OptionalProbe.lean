@@ -142,14 +142,12 @@ theorem sampledProbe_hit_probability_le
   calc
     _ ≤ Pr{let result ← coupledFirstLaneProgram (sampledProbeExecution body choose)}[CombinedHit result.1.2 (enforceHazardTrace 1 result.2.2)] := by
       rw [coupled_sampledProbe_eq, prEvent_map]
-      apply prEvent_mono
-      intro sample hsample hhit
+      refine prEvent_mono_of_support _ _ _ fun sample hsample hhit => ?_
       obtain ⟨index, target, hchoice, hvalue, hhidden⟩ := hhit
       have hbefore := sampledPrefixProgram_support_prefix body sample hsample
       have hcount : hazardCount (appendSampledProbe choose sample).2.2 ≤ 1 := by
         simp [appendSampledProbe, hchoice, hazardCount_append, hzero _ hbefore,
           probeTrace, hazardCount]
-      dsimp only [Function.comp_apply]
       rw [enforceHazardTrace_eq_self_of_count_le _ _ hcount]
       change CombinedHit sample.1.1.2
         (sample.1.2.2 ++ probeTrace (choose sample.1.1.1 sample.1.2.1 sample.2))
@@ -173,7 +171,7 @@ theorem zeroHash_public_prefix_hazards (adversary : Adversary)
         intro right left hrel hbad
         exact hbad hrel.hazards
       _ = 0 := by simp
-  exact Classical.not_not.mp (probEvent_eq_zero_iff.mp hprob before hbefore)
+  exact Classical.not_not.mp ((OracleComp.prEvent_eq_zero_iff _ _).mp hprob before hbefore)
 
 noncomputable def sourceSampledPrefixProgram (adversary : Adversary) :
     ProbComp (SourcePrefixResult × Digest) := do

@@ -8,7 +8,6 @@ couplings, up to the original winning event in the reference game. -/
 open OracleComp OracleSpec ENNReal
 open OracleComp.ProgramLogic.Relational
 
-set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 1000
 
 open Xmss.Generic
@@ -53,7 +52,7 @@ theorem expectedCoupledHazards_eq_public (fuel : ℕ)
     _ = _ := by
       apply tsum_congr
       intro result
-      rw [probOutput_congr rfl (Deciding.evalDist_coupledFirstLaneProgram_projection body)]
+      rw [(Deciding.evalDistEq_coupledFirstLaneProgram_projection body).prEvent_eq (· = result)]
 
 theorem expectedCoupledHazards_le (fuel : ℕ)
     (body : CappedExecution.ProgrammedGlobalChainKeygenView →
@@ -61,8 +60,7 @@ theorem expectedCoupledHazards_le (fuel : ℕ)
   unfold expectedCoupledHazards
   calc
     _ ≤ ∑' result, Pr{let x ← Deciding.coupledFirstLaneProgram body}[x = result] * (fuel : ℝ≥0∞) := by
-      apply ENNReal.tsum_le_tsum
-      intro result
+      refine ENNReal.tsum_le_tsum fun result => ?_
       gcongr
       exact min_le_left _ _
     _ ≤ _ := by
@@ -80,7 +78,7 @@ theorem coupled_enforcedHit_probability_le_expected (fuel : ℕ)
       rw [prEvent_map]
       rfl
     _ = Pr{let result ← FirstLaneOracleSimulation.eagerExperiment (Deciding.publicFirstLaneProgram body)}[FirstLaneOracleSimulation.CombinedHit result.1 (FirstLaneOracleSimulation.enforceHazardTrace fuel result.2.2)] :=
-      CappedExecution.probEvent_eq_of_evalDist_eq _ (Deciding.evalDist_coupledFirstLaneProgram_projection body)
+      (Deciding.evalDistEq_coupledFirstLaneProgram_projection body).prEvent_eq _
     _ ≤ _ := eager_enforcedHit_probability_le_expected fuel (Deciding.publicFirstLaneProgram body)
 
 end Xmss.TargetSum.Deciding

@@ -5,8 +5,6 @@ import Xmss.Proof.Generic.Direct.DecidingFirstLaneBridge
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
-
 namespace Xmss.Generic.Deciding
 
 variable [Code]
@@ -41,10 +39,10 @@ theorem probEvent_game_eq_source_prefix (adversary : Adversary)
     calc
       _ = Pr{let result ← cappedDetailedGameWithEncodingTrace adversary}[event (result.1, result.2.1.1)] := by
         rw [← cappedDetailedGameWithEncodingTrace_cache_projection, prEvent_map]
-        rfl
       _ = Pr{let x ← cappedDetailedGameWithKeygenCacheAndBothTraces adversary}[((fun result : CappedEncodingTraceExecution => event (result.1, result.2.1.1)) ∘
           cappedBothEncodingProjection) x] := by
         rw [← cappedDetailedGameWithKeygenCacheAndBothTraces_encodingProjection_eq, prEvent_map]
+        rfl
       _ = Pr{let x ← sourceGlobalExactProgramResult <$> sourceGlobalExactTracedProgram adversary}[((fun result : CappedEncodingTraceExecution => event (result.1, result.2.1.1)) ∘
           cappedBothEncodingProjection) x] :=
         probEvent_eq_of_evalDist_eq _ (evalDist_sourceGlobalExact_eq_cappedBothTraces adversary).symm
@@ -62,8 +60,7 @@ theorem probEvent_game_eq_source_prefix (adversary : Adversary)
     unfold sourcePrefixVerification verificationPhase
     rw [simulateQ_bind, StateT.run_bind]
     simp only [simulateQ_pure, StateT.run_pure, bind_pure_comp, prEvent_map]
-    apply probEvent_congr' _ rfl
-    intro result _
+    refine prEvent_congr _ _ _ fun result => ?_
     simp only [Function.comp_def, project, cappedBothEncodingProjection,
       sourceGlobalExactProgramResult, sourceGlobalExactExecutionResult, hlogs]
   · simp [(prEvent_eq_zero_of_not_mem_support _) hbefore]
@@ -77,8 +74,9 @@ theorem probEvent_verificationPhase_log (publicKey : PublicKey) (secretKey : Sec
   unfold verificationPhase
   simp only [
     bind_pure_comp, simulateQ_map, StateT.run_map, prEvent_map, Function.comp_def]
-  rw [probEvent_const]
-  simp
+  split_ifs with h
+  · exact prEvent_const_of_lossless _ (OracleComp.prEvent_true_eq_one _) h
+  · exact prEvent_const_of_not _ h
 
 theorem probEvent_game_log_eq_source (adversary : Adversary)
     (predicate : QueryLog SigningSpec → Prop) :

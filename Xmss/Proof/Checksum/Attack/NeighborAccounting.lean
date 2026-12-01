@@ -75,7 +75,8 @@ theorem signingOracleCounted_run {Key : Type} (scheme : EpochBasedSignature Orac
   simp only [Unforgeability.signingOracleCounted, Modes.charge_hashCost_eq_countHashQueries,
     WriterT.run_bind, WriterT.run_monadLift, Modes.run_run_liftM, WriterT.run_pure,
     WriterT.run_tell, AddWriterT.run_addTell, pure_bind, bind_map_left, map_bind,
-    map_pure, mul_one, one_mul]
+    map_pure, mul_one, one_mul, List.empty_eq, List.nil_append, List.append_nil]
+  rw [map_eq_bind_pure_comp]
   rfl
 
 theorem neighborMain_counted {Key : Type} (scheme : EpochBasedSignature OracleWorld PublicKey Key Message Generic.Signature lifetime) (secretKey : Key) (publicKey : PublicKey) :

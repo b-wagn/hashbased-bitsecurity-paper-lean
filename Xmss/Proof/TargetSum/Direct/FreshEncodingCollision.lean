@@ -67,7 +67,7 @@ theorem verificationPhase_fresh_encoding_probability_le (publicKey : PublicKey) 
   cases hreturned : Deciding.returnedAt prefixResult.2 prefixResult.1.epoch with
   | none =>
       apply le_of_eq_of_le _ zero_le
-      apply probEvent_eq_zero
+      refine prEvent_eq_zero_of_forall_mem_support _ _ ?_
       intro result hresult hevent
       obtain ⟨_hpk, _hsk, hforgery, hsigningLog, _⟩ := Deciding.verificationPhase_support _ _ _ _ _ hresult
       obtain ⟨request, signature, htarget, _⟩ := winning_encoding_event_signed_target _ _ hevent
@@ -82,10 +82,10 @@ theorem verificationPhase_fresh_encoding_probability_le (publicKey : PublicKey) 
         (pair.1.message, pair.2.randomness)
       calc
         _ ≤ Pr{let output ← $ᵗ Digest}[output = target] := by
-          apply probEvent_bind_le_probEvent
+          refine prEvent_bind_le_prEvent_of_support _ _ (fun output => output = target) _ ?_
           intro output _houtput hmiss
           simp only [bind_pure_comp, prEvent_map]
-          apply probEvent_eq_zero
+          refine prEvent_eq_zero_of_forall_mem_support _ _ ?_
           intro result hresult hevent
           have hcacheLe := CacheReplay.randomOracle_cache_le _ _ result hresult
           have hinitialLe : cache ≤ result.2 := (QueryCache.le_cacheQuery cache hfresh).trans hcacheLe

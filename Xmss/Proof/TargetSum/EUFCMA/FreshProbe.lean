@@ -57,15 +57,13 @@ theorem publicFreshPrefixProbeExecution_eager (fuel : ℕ) (adversary : Adversar
   simp only [simulateQ_bind, WriterT.run_bind']
   rw [FirstLaneOracleSimulation.simulate_eagerTrace_enforceHazardBound]
   simp only [bind_map_left]
-  apply bind_congr
-  intro result
+  rw [map_eq_bind_pure_comp]
+  refine bind_congr fun result => ?_
   by_cases haccepted : PublicFreshAccepted key result.1
   · simp only [haccepted, if_true, simulateQ_bind, WriterT.run_bind', Deciding.publicDecidingProbe_eager,
       pure_bind, simulateQ_pure, WriterT.run_pure', map_pure]
     simp [appendFreshPrefixProbe, haccepted, Deciding.appendPrefixProbe, Deciding.prefixProbeResult, Prod.map]
-    rfl
   · simp [haccepted, appendFreshPrefixProbe, simulateQ_pure, Prod.map]
-    rfl
 
 theorem hazardCount_appendFreshPrefixProbe (fuel : ℕ) (base : CappedExecution.GlobalChainValueIndex → Digest)
     (key : CappedExecution.ProgrammedGlobalChainKeygenView)
@@ -131,8 +129,7 @@ theorem coupledFreshProbedHit_probability_le (adversary : Adversary) (D : ℕ) :
   have hhit : Pr{let x ← Deciding.coupledFirstLaneProgram (Deciding.publicPrefixExecution adversary)}[(CoupledFreshProbedHit D) x] =
       Pr{let result ← Deciding.coupledFirstLaneProgram (publicFreshPrefixProbeExecution D adversary)}[FirstLaneOracleSimulation.CombinedHit result.1.2 (FirstLaneOracleSimulation.enforceHazardTrace (D + 1) result.2.2)] := by
     rw [coupledFreshPrefixProbe_eq_map, prEvent_map]
-    apply probEvent_congr' (fun result _ => ?_) rfl
-    simp only [Function.comp_def]
+    refine prEvent_congr _ _ _ fun result => ?_
     rw [FirstLaneOracleSimulation.enforceHazardTrace_eq_self_of_count_le _ _ (hazardCount_appendFreshPrefixProbe_le D _ _ _)]
     rfl
   rw [hhit]

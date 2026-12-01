@@ -9,8 +9,6 @@ the same encoding cache. This remains true when the call triggers a monitored co
 open OracleComp OracleSpec
 open OracleComp.ProgramLogic.Relational
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.TargetSum
@@ -19,19 +17,14 @@ theorem exists_left_of_relTriple_support {α β : Type} {left : ProbComp α} {ri
     {relation : α → β → Prop} (hrel : RelTriple left right relation)
     (result : β) (hresult : result ∈ support right) :
     ∃ source ∈ support left, relation source result := by
-  rw [relTriple_iff_relWP, relWP_iff_couplingPost] at hrel
-  obtain ⟨coupling, hcoupling⟩ := hrel
-  have hright : result ∈ support 𝒟[right] := by
-    rw [mem_support_iff_evalDist_apply_ne_zero] at hresult ⊢
-    simpa using hresult
-  rw [← coupling.2.map_snd, support_map] at hright
-  obtain ⟨pair, hpair, rfl⟩ := hright
-  have hleft : pair.1 ∈ support 𝒟[left] := by
-    rw [← coupling.2.map_fst, support_map]
-    exact ⟨pair, hpair, rfl⟩
-  refine ⟨pair.1, ?_, hcoupling pair hpair⟩
-  rw [mem_support_iff_evalDist_apply_ne_zero] at hleft ⊢
-  simpa using hleft
+  by_contra hnone
+  push_neg at hnone
+  have hle := prEvent_le_of_relTriple (relTriple_symm (relTriple_with_support hrel))
+    (p := fun output => output = result) (q := fun _ => False)
+    fun output source hpair houtput => hnone source hpair.2.1 (houtput ▸ hpair.1)
+  rw [prEvent_false] at hle
+  exact ((OracleComp.prEvent_pos_iff right (fun output => output = result)).mpr
+    ⟨result, hresult, rfl⟩).ne' (le_antisymm hle zero_le')
 
 namespace CappedExecution
 
