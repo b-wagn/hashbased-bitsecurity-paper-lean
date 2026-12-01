@@ -94,10 +94,12 @@ theorem exists_recordedTail_of_linked (adversary : Adversary) (prfSeed publicSee
   classical
   have hpos : Pr{let result ← linkedRun adversary prfSeed publicSeed table}[(LinkedGame.outcomeOf result.1, result.2) =
       (LinkedGame.outcomeOf r.1, r.2)] ≠ 0 :=
-    probEvent_ne_zero_iff.mpr ⟨r, hr, rfl⟩
+    ((OracleComp.prEvent_pos_iff _ (fun result =>
+      (LinkedGame.outcomeOf result.1, result.2) = (LinkedGame.outcomeOf r.1, r.2))).mpr
+        ⟨r, hr, rfl⟩).ne'
   rw [← probEvent_recordedTail_linked adversary prfSeed publicSeed table
     (fun x => x = (LinkedGame.outcomeOf r.1, r.2))] at hpos
-  obtain ⟨result, hresult, heq⟩ := probEvent_ne_zero_iff.mp hpos
+  obtain ⟨result, hresult, heq⟩ := (OracleComp.prEvent_pos_iff _ _).mp (pos_iff_ne_zero.mpr hpos)
   exact ⟨result, hresult, congrArg Prod.fst heq, congrArg Prod.snd heq⟩
 
 end SlhDsaSecurity.ShareRealCap

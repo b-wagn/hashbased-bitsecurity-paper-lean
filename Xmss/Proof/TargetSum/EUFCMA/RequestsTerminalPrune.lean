@@ -9,8 +9,6 @@ shared budget leaves no opportunity to create activity. -/
 open OracleComp OracleSpec ENNReal
 open scoped Classical
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.TargetSum.EUFCMA.Requests
@@ -64,14 +62,15 @@ theorem zero_budget_preserves_activity {α State : Type}
     active result.2 = active state := by
   induction computation using OracleComp.inductionOn generalizing state result with
   | pure value =>
-      simpa only [simulateQ_pure, StateT.run_pure, support_pure, Set.mem_singleton_iff] using hresult ▸ rfl
+      rw [simulateQ_pure, StateT.run_pure, mem_support_pure_iff] at hresult
+      rw [hresult]
   | query_bind input next ih =>
       rw [isQueryBoundP_query_bind_iff] at hbound
       have hnot : ¬IsCharged input := hbound.1.resolve_right (by omega)
       have hinactive : activity input = false := Bool.eq_false_iff.mpr (fun h => hnot (hcharged input h))
       rw [Direct.run_simulateQ_query_bind, mem_support_bind_iff] at hresult
       obtain ⟨head, hhead, htail⟩ := hresult
-      rw [ih head.1 head.2 (by simpa only [if_neg hnot, Nat.sub_zero] using hbound.2 head.1) result htail,
+      rw [ih head.1 head.2 (by simpa only [ite_eq_right hnot, Nat.sub_zero] using hbound.2 head.1) result htail,
         hstep input state head hhead, hinactive, Bool.or_false]
 
 theorem probEvent_stopInactive_eq {α State : Type}
@@ -96,18 +95,16 @@ theorem probEvent_stopInactive_eq {α State : Type}
         obtain ⟨rfl, hinactive, hinput, hactivity⟩ := hcut
         have hzero : Pr{let x ← ((simulateQ impl
             (liftM ((OracleWorld + SigningSpec).query input) >>= next)).run state)}[event x] = 0 := by
-          apply probEvent_eq_zero
-          intro result hresult hevent
+          refine prEvent_eq_zero_of_forall_mem_support _ _ fun result hresult hevent => ?_
           rw [Direct.run_simulateQ_query_bind, mem_support_bind_iff] at hresult
           obtain ⟨head, hhead, htail⟩ := hresult
           have hfinal := zero_budget_preserves_activity impl activity hcharged active hstep (next head.1) head.2
-            (by simpa only [if_pos hinput, Nat.sub_self] using hbound.2 head.1) result htail
+            (by simpa only [ite_eq_left hinput, Nat.sub_self] using hbound.2 head.1) result htail
           rw [hstep input state head hhead, hinactive, hactivity] at hfinal
           have := hgate result hevent
           simp_all
         rw [hzero]
-        apply probEvent_eq_zero
-        intro result hresult hevent
+        refine prEvent_eq_zero_of_forall_mem_support _ _ fun result hresult hevent => ?_
         simp only [simulateQ_pure, StateT.run_pure, support_pure, Set.mem_singleton_iff] at hresult
         subst result
         have := hgate (fallback, state) hevent

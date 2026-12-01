@@ -15,7 +15,6 @@ open Xmss.EUFCMA
 
 open Xmss.Generic.Seeded DeterministicSigning
 
-set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 4096
 
 variable {State : Type}
@@ -53,25 +52,51 @@ theorem runWorldSigning_sourceGame (secretKey : Generic.SecretKey)
   unfold Seeded.loggedRun EUFCMA.gameRest finishGame transcriptWin
   rfl
 
-theorem evalDist_tableGameAfterSecrets_memo (hash : QueryImpl HashSpec (StateT State ProbComp))
+theorem evalDistEq_tableGameAfterSecrets_memo (hash : QueryImpl HashSpec (StateT State ProbComp))
+    (adversary : Adversary) (parameter : PublicParameter) (outputs : Seeded.ChainSecrets) (state : State) :
+    (do
+      let randomizers ← Seeded.sampleRandomizerOutputs
+      (simulateQ (Seeded.worldHandler hash) (tableGameAfterSecrets (Seeded.memoAdversary adversary) parameter
+        outputs randomizers)).run state : ProbComp (Bool × State)) =ᵈ
+      (simulateQ (Seeded.worldHandler hash) (gameAfterSecrets (Seeded.memoAdversary adversary)
+        parameter outputs)).run state := by
+  unfold tableGameAfterSecrets gameAfterSecrets
+  simp only [simulateQ_bind, StateT.run_bind]
+  refine (OracleComp.EvalDistEq.bind_bind_swap _ _ _).trans
+    (EvalDistEq.bind_right _ fun result => ?_)
+  have hleft (randomizers) := runSigning_sourceGame randomizers (Generic.Keygen.precomputedSecretKey parameter outputs (Generic.hashCacheOfLog result.1.2))
+    ⟨result.1.1, parameter⟩ (Seeded.memoAdversary adversary)
+  simp_rw [← hleft]
+  rw [← runWorldSigning_sourceGame, Seeded.simulateQ_runWorldSigning]
+  exact Seeded.evalDistEq_tableRequests hash (Generic.Keygen.precomputedSecretKey parameter outputs (Generic.hashCacheOfLog result.1.2))
+    (sourceGame ⟨result.1.1, parameter⟩ (Seeded.memoAdversary adversary))
+    (freshRequests_sourceGame_memo _ _) result.2
+
+theorem evalDist_tableGameAfterSecrets_memo [MeasurableSpace (Bool × State)]
+    (hash : QueryImpl HashSpec (StateT State ProbComp))
     (adversary : Adversary) (parameter : PublicParameter) (outputs : Seeded.ChainSecrets) (state : State) :
     𝒟[do
       let randomizers ← Seeded.sampleRandomizerOutputs
       (simulateQ (Seeded.worldHandler hash) (tableGameAfterSecrets (Seeded.memoAdversary adversary) parameter outputs randomizers)).run state] =
       𝒟[(simulateQ (Seeded.worldHandler hash) (gameAfterSecrets (Seeded.memoAdversary adversary)
-        parameter outputs)).run state] := by
-  unfold tableGameAfterSecrets gameAfterSecrets
-  simp only [simulateQ_bind, StateT.run_bind]
-  rw [evalDist_bind_bind_swap]
-  apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-  intro result
-  have hleft (randomizers) := runSigning_sourceGame randomizers (Generic.Keygen.precomputedSecretKey parameter outputs (Generic.hashCacheOfLog result.1.2))
-    ⟨result.1.1, parameter⟩ (Seeded.memoAdversary adversary)
-  simp_rw [← hleft]
-  rw [← runWorldSigning_sourceGame, Seeded.simulateQ_runWorldSigning]
-  exact Seeded.evalDist_tableRequests hash (Generic.Keygen.precomputedSecretKey parameter outputs (Generic.hashCacheOfLog result.1.2))
-    (sourceGame ⟨result.1.1, parameter⟩ (Seeded.memoAdversary adversary))
-    (freshRequests_sourceGame_memo _ _) result.2
+        parameter outputs)).run state] :=
+  (evalDistEq_tableGameAfterSecrets_memo hash adversary parameter outputs state).evalDist_eq
+
+theorem evalDistEq_referenceOutputs (adversary : Adversary) :
+    (do
+      let parameterOutput ← ($ᵗ Digest : ProbComp Digest)
+      let outputs ← ($ᵗ Seeded.ChainSecrets)
+      (simulateQ romImpl (gameAfterSecrets adversary (parameterOutput)
+        (outputs))).run' ∅) =ᵈ
+      (simulateQ romImpl (EUFCMA.gameCore precomputedScheme adversary)).run' ∅ := by
+  rw [gameCore_independent_eq, Seeded.run'_lift_sample_bind]
+  refine (Seeded.evalDistEq_parameter_continuation fun parameter => do
+      let outputs ← ($ᵗ Seeded.ChainSecrets)
+      (simulateQ romImpl (gameAfterSecrets adversary parameter (outputs))).run' ∅).trans
+    (EvalDistEq.bind_right _ fun parameter => ?_)
+  rw [Seeded.run'_lift_sample_bind]
+  exact Seeded.evalDistEq_secrets_continuation fun secret =>
+    (simulateQ romImpl (gameAfterSecrets adversary parameter secret)).run' ∅
 
 theorem evalDist_referenceOutputs (adversary : Adversary) :
     𝒟[do
@@ -79,43 +104,32 @@ theorem evalDist_referenceOutputs (adversary : Adversary) :
       let outputs ← ($ᵗ Seeded.ChainSecrets)
       (simulateQ romImpl (gameAfterSecrets adversary (parameterOutput)
         (outputs))).run' ∅] =
-      𝒟[(simulateQ romImpl (EUFCMA.gameCore precomputedScheme adversary)).run' ∅] := by
-  rw [gameCore_independent_eq, Seeded.run'_lift_sample_bind]
-  trans 𝒟[do
-    let parameter ← Keygen.samplePublicParameter
-    let outputs ← ($ᵗ Seeded.ChainSecrets)
-    (simulateQ romImpl (gameAfterSecrets adversary parameter (outputs))).run' ∅]
-  · exact Seeded.evalDist_parameter_continuation fun parameter => do
-      let outputs ← ($ᵗ Seeded.ChainSecrets)
-      (simulateQ romImpl (gameAfterSecrets adversary parameter (outputs))).run' ∅
-  apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-  intro parameter
-  rw [Seeded.run'_lift_sample_bind]
-  exact Seeded.evalDist_secrets_continuation fun secret =>
-    (simulateQ romImpl (gameAfterSecrets adversary parameter secret)).run' ∅
+      𝒟[(simulateQ romImpl (EUFCMA.gameCore precomputedScheme adversary)).run' ∅] :=
+  (evalDistEq_referenceOutputs adversary).evalDist_eq
+
+theorem evalDistEq_independentTableGame_memo (adversary : Adversary) :
+    independentTableGame (Seeded.memoAdversary adversary) =ᵈ
+      (simulateQ romImpl (EUFCMA.gameCore precomputedScheme (Seeded.memoAdversary adversary))).run' ∅ := by
+  refine EvalDistEq.trans ?_ (evalDistEq_referenceOutputs _)
+  unfold independentTableGame Seeded.drawSigningMaterial
+  simp only [bind_assoc, pure_bind]
+  refine EvalDistEq.bind_right _ fun parameterOutput => EvalDistEq.bind_right _ fun outputs => ?_
+  have h := evalDistEq_tableGameAfterSecrets_memo randomOracle adversary (parameterOutput) (outputs) ∅
+  rw [Seeded.worldHandler_randomOracle] at h
+  simpa only [StateT.run'_eq, map_bind] using h.map Prod.fst
 
 theorem evalDist_independentTableGame_memo (adversary : Adversary) :
     𝒟[independentTableGame (Seeded.memoAdversary adversary)] =
-      𝒟[(simulateQ romImpl (EUFCMA.gameCore precomputedScheme (Seeded.memoAdversary adversary))).run' ∅] := by
-  rw [← evalDist_referenceOutputs]
-  unfold independentTableGame Seeded.drawSigningMaterial
-  simp only [bind_assoc, pure_bind]
-  apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-  intro parameterOutput
-  apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-  intro outputs
-  have h := evalDist_tableGameAfterSecrets_memo randomOracle adversary (parameterOutput) (outputs) ∅
-  rw [Seeded.worldHandler_randomOracle] at h
-  have heq := congrArg (fun distribution => Prod.fst <$> distribution) h
-  simpa only [StateT.run'_eq, evalDist_map, evalDist_bind, map_bind] using heq
+      𝒟[(simulateQ romImpl (EUFCMA.gameCore precomputedScheme (Seeded.memoAdversary adversary))).run' ∅] :=
+  (evalDistEq_independentTableGame_memo adversary).evalDist_eq
 
 theorem forgeAdvantage_deterministic_le_reference_direct (adversary : Adversary) (D : ℕ)
     (hD : Direct.IsDirectQueryBound adversary D) :
     EUFCMA.forgeAdvantage Seeded.scheme adversary ≤
       EUFCMA.forgeAdvantage precomputedScheme (Seeded.memoAdversary adversary) +
         D / ((2 ^ 256 : Nat) : ℝ≥0∞) := by
-  have hmemo := prob_independentTableGame_le_memo adversary
-  rw [probOutput_congr rfl (evalDist_independentTableGame_memo adversary)] at hmemo
+  have hmemo := (prob_independentTableGame_le_memo adversary).trans_eq
+    ((evalDistEq_independentTableGame_memo adversary).prEvent_eq (· = true))
   exact (forgeAdvantage_deterministic_le_table_direct adversary D hD).trans (add_le_add hmemo le_rfl)
 
 /-- info: 'Xmss.TargetSum.EUFCMA.Seeded.forgeAdvantage_deterministic_le_reference_direct' depends on axioms: [propext, Classical.choice, Quot.sound] -/

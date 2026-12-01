@@ -63,7 +63,7 @@ theorem tableGameAfterSecrets_neighbor_noSeed (parameter : PublicParameter)
 theorem neighbor_seeded_advantage_eq_reference :
     forgeAdvantage Seeded.scheme neighborAdversary = forgeAdvantage precomputedScheme neighborAdversary := by
   unfold forgeAdvantage
-  apply probOutput_congr rfl
+  refine (EvalDistEq.of_evalDist_eq ?_).prEvent_eq _
   calc
     _ = evalDist (Seeded.independentTableGame neighborAdversary) :=
       Seeded.evalDist_deterministic_eq_table_of_noSeed neighborAdversary tableGameAfterSecrets_neighbor_noSeed

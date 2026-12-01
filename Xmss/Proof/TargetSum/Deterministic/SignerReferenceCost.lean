@@ -7,8 +7,6 @@ and each reference signing attempt costs two. -/
 
 open OracleComp OracleSpec
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.TargetSum.Seeded
@@ -77,11 +75,12 @@ theorem tableRun_separate_lift_requests {α Tape State : Type}
     (computation : OracleComp (OracleWorld + SigningSpec) α) :
     DeterministicSigning.tableRun base (fun request tape => simulateQ handler
       (liftM (kernel request tape) : OracleComp OracleWorld (Option Generic.Signature))) tapes computation =
-      simulateQ (base + fun request => simulateQ handler
-        (liftM (signing request) : OracleComp OracleWorld (Option Generic.Signature))) computation := by
+      simulateQ (base + (⟨fun request => simulateQ handler
+        (liftM (signing request) : OracleComp OracleWorld (Option Generic.Signature))⟩ :
+          QueryImpl SigningSpec (StateT State ProbComp))) computation := by
   unfold DeterministicSigning.tableRun
   apply congrArg (fun implementation => simulateQ implementation computation)
-  funext input
+  ext input : 1
   cases input with
   | inl input => rfl
   | inr request =>
@@ -94,10 +93,11 @@ theorem tableRun_separate_requests {α State : Type}
     (secretKey : Generic.SecretKey) (tapes : Seeded.RequestTapes)
     (computation : OracleComp (OracleWorld + SigningSpec) α) :
     DeterministicSigning.tableRun base (Seeded.requestKernel hash secretKey) tapes computation =
-      simulateQ (base + fun (request : SignRequest) =>
+      simulateQ (base + (⟨fun (request : SignRequest) =>
         simulateQ (Seeded.worldHandler hash)
           (liftM (Seeded.tableSign (Function.uncurry tapes) secretKey request.epoch request.message :
-            OracleComp HashSpec (Option Generic.Signature)) : OracleComp OracleWorld _)) computation := by
+            OracleComp HashSpec (Option Generic.Signature)) : OracleComp OracleWorld _)⟩ :
+          QueryImpl SigningSpec (StateT State ProbComp))) computation := by
   exact tableRun_separate_lift_requests base (Seeded.worldHandler hash)
     (fun (request : SignRequest) tape => Seeded.tableSign (fun position => tape position.2)
       secretKey request.epoch request.message)
@@ -108,47 +108,52 @@ theorem tableRun_separate_requests {α State : Type}
 
 /-- The base oracle and the signer can use different state handlers, including different
 cost rates, when replacing a table of randomizers by fresh sampling. -/
-theorem evalDist_tableRequests_separateHandlers {α State : Type} {used : Set SignRequest}
+theorem evalDistEq_tableRequests_separateHandlers {α State : Type} {used : Set SignRequest}
     (base : QueryImpl OracleWorld (StateT State ProbComp))
     (hash : QueryImpl HashSpec (StateT State ProbComp))
     (secretKey : Generic.SecretKey)
     (computation : OracleComp (OracleWorld + SigningSpec) α)
     (hfresh : DeterministicSigning.FreshRequests used computation) (state : State) :
-    𝒟[do
+    (do
       let randomizers ← Seeded.sampleRandomizerOutputs
-      (simulateQ (base + fun (request : SignRequest) =>
+      (simulateQ (base + (⟨fun (request : SignRequest) =>
         simulateQ (Seeded.worldHandler hash)
           (liftM (Seeded.tableSign randomizers secretKey request.epoch request.message :
-            OracleComp HashSpec (Option Generic.Signature)) : OracleComp OracleWorld _))
-        computation).run state] =
-      𝒟[(simulateQ (base + fun (request : SignRequest) =>
+            OracleComp HashSpec (Option Generic.Signature)) : OracleComp OracleWorld _)⟩ :
+          QueryImpl SigningSpec (StateT State ProbComp)))
+        computation).run state : ProbComp (α × State)) =ᵈ
+      (simulateQ (base + (⟨fun (request : SignRequest) =>
         simulateQ (Seeded.worldHandler hash)
-          (Signing.precomputedCappedSign secretKey request.epoch request.message))
-        computation).run state] := by
-  conv_lhs => rw [evalDist_bind, ← Seeded.evalDist_uncurry_tapes, ← evalDist_bind, bind_map_left]
+          (Signing.precomputedCappedSign secretKey request.epoch request.message)⟩ :
+          QueryImpl SigningSpec (StateT State ProbComp)))
+        computation).run state := by
+  refine (Seeded.evalDistEq_uncurry_tapes.symm.bind_left _).trans ?_
+  rw [bind_map_left]
   simp_rw [← tableRun_separate_requests base hash secretKey]
-  exact (hfresh.evalDist_tableRun base (Seeded.requestKernel hash secretKey) state).trans
-    (Seeded.evalDist_freshRun_of_kernel base (Seeded.requestKernel hash secretKey)
+  exact (hfresh.evalDistEq_tableRun base (Seeded.requestKernel hash secretKey) state).trans
+    (Seeded.evalDistEq_freshRun_of_kernel base (Seeded.requestKernel hash secretKey)
       (fun request => simulateQ (Seeded.worldHandler hash)
         (Signing.precomputedCappedSign secretKey request.epoch request.message))
-      (fun request state => Seeded.evalDist_tableSign hash secretKey request.epoch request.message state)
+      (fun request state => Seeded.evalDistEq_tableSign hash secretKey request.epoch request.message state)
       computation state)
 
 noncomputable def referencePhaseCostImpl (secretKey : Generic.SecretKey) :
     QueryImpl (OracleWorld + SigningSpec) (StateT Seeded.CostState ProbComp) :=
-  Seeded.worldHandler Seeded.costHash + fun (request : SignRequest) =>
-    chargedSigning 2 (Signing.precomputedCappedSign secretKey request.epoch request.message)
+  Seeded.worldHandler Seeded.costHash + (⟨fun (request : SignRequest) =>
+    chargedSigning 2 (Signing.precomputedCappedSign secretKey request.epoch request.message)⟩ :
+      QueryImpl SigningSpec (StateT Seeded.CostState ProbComp))
 
 theorem evalDist_tablePhaseCost_eq_reference {α : Type} {used : Set SignRequest}
     (secretKey : Generic.SecretKey)
     (computation : OracleComp (OracleWorld + SigningSpec) α)
     (hfresh : DeterministicSigning.FreshRequests used computation) (state : Seeded.CostState) :
-    𝒟[do
+    (do
       let randomizers ← Seeded.sampleRandomizerOutputs
-      (simulateQ (tablePhaseCostImpl randomizers secretKey) computation).run state] =
-      𝒟[(simulateQ (referencePhaseCostImpl secretKey) computation).run state] := by
+      (simulateQ (tablePhaseCostImpl randomizers secretKey) computation).run state :
+        ProbComp (α × Seeded.CostState)) =ᵈ
+      (simulateQ (referencePhaseCostImpl secretKey) computation).run state := by
   simp only [tablePhaseCostImpl, referencePhaseCostImpl, chargedSigning_eq_weightedCostWorld]
-  exact evalDist_tableRequests_separateHandlers (Seeded.worldHandler Seeded.costHash) (weightedCostHash 2)
+  exact evalDistEq_tableRequests_separateHandlers (Seeded.worldHandler Seeded.costHash) (weightedCostHash 2)
     secretKey computation hfresh state
 
 theorem referencePhaseCost_le_of_table {α : Type} {used : Set SignRequest}
@@ -162,7 +167,7 @@ theorem referencePhaseCost_le_of_table {α : Type} {used : Set SignRequest}
     (hresult : result ∈ support
       ((simulateQ (referencePhaseCostImpl secretKey) computation).run state)) :
     result.2.2 ≤ q := by
-  rw [← mem_support_iff_of_evalDist_eq
+  rw [← OracleComp.support_eq_of_evalDistEq
     (evalDist_tablePhaseCost_eq_reference secretKey computation hfresh state),
     mem_support_bind_iff] at hresult
   obtain ⟨randomizers, _, hresult⟩ := hresult

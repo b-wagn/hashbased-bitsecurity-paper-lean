@@ -13,8 +13,6 @@ the root (`topFresh_le`).
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.Checksum.HiddenSibling
@@ -43,16 +41,15 @@ theorem hiddenSibling_scheme_le (adversary : Adversary) (D : ℕ)
       Pr{let prefixResult ← ((simulateQ romImpl (Deciding.adversaryPhase adversary keyResult.1.1 keyResult.1.2)).run
           keyResult.2)}[HiddenSiblingGuessed keyResult.2 keyResult.1.2 prefixResult.1.1] ≤
       ((D + 1 : ℕ) : ℝ≥0∞) * digestInverse := by
-  have hdist : 𝒟[(simulateQ romImpl precomputedScheme.keygen).run ∅] =
-      𝒟[Keygen.materializeCachedKeyResult <$> (simulateQ romImpl Keygen.keygen).run ∅] := by
-    rw [Keygen.evalDist_materialized_keygen_eq_precomputedKeygen]
-    rfl
+  have hdist : (simulateQ romImpl precomputedScheme.keygen).run ∅ =ᵈ
+      Keygen.materializeCachedKeyResult <$> (simulateQ romImpl Keygen.keygen).run ∅ :=
+    Keygen.evalDistEq_materialized_keygen_precomputedKeygen.symm
   calc
     _ = ∑' keyResult, Pr{let x ← (Keygen.materializeCachedKeyResult <$>
             (simulateQ romImpl Keygen.keygen).run ∅)}[x = keyResult] *
           Pr{let prefixResult ← ((simulateQ romImpl (Deciding.adversaryPhase adversary keyResult.1.1
               keyResult.1.2)).run keyResult.2)}[HiddenSiblingGuessed keyResult.2 keyResult.1.2 prefixResult.1.1] :=
-      tsum_congr fun keyResult => by rw [probOutput_congr rfl hdist]
+      tsum_congr fun keyResult => by rw [hdist.prEvent_eq (· = keyResult)]
     _ = ∑' keyResult, Pr{let x ← (simulateQ romImpl Keygen.keygen).run ∅}[x = keyResult] *
           Pr{let prefixResult ← ((simulateQ romImpl (Deciding.adversaryPhase adversary keyResult.1.1
               keyResult.1.2)).run keyResult.2)}[HiddenSiblingGuessed keyResult.2 keyResult.1.2 prefixResult.1.1] := by
@@ -99,7 +96,7 @@ theorem forgeAdvantage_le_of_noSignQueries (adversary : Adversary) (D : ℕ)
         _ ≤ Pr{let execution ← rest keyResult}[HiddenSiblingGuessed keyResult.2 keyResult.1.2 execution.1.forgery ∨
                 RandomOracle.AdaptiveFreshDigestCollisionWith keyResult.2 execution.2
                   (topTarget keyResult.1.2 keyResult.2)] := by
-          refine prEvent_mono fun execution hexecution hwin => ?_
+          refine prEvent_mono_of_support _ _ _ fun execution hexecution hwin => ?_
           change execution ∈ support (rest keyResult) at hexecution
           rw [hrest, mem_support_bind_iff] at hexecution
           obtain ⟨prefixResult, hprefix, hafter⟩ := hexecution
