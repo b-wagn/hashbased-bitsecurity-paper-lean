@@ -86,7 +86,7 @@ theorem hasFreshAcceptedEncoding_query_le (publicKey : PublicKey) (secretKey : G
   rcases input with (uniformInput | hashInput) | request
   · rw [if_neg (by simp [IsDirectEncodingQuery, Generic.CappedEncodingMonitor.IsEncodingHashQuery])]
     apply le_of_eq
-    apply probEvent_eq_zero
+    apply prEvent_eq_zero_of_forall_mem_support
     intro result hresult hevent
     rw [Generic.CappedExecution.sourceDirectTracedMappedAdversaryImpl, Generic.CappedExecution.actionTracedStateImpl, StateT.run_mk,
       mem_support_bind_iff] at hresult
@@ -116,17 +116,17 @@ theorem hasFreshAcceptedEncoding_query_le (publicKey : PublicKey) (secretKey : G
         by_cases hencoding : (Generic.encodingInputLeafIndex? secretKey.parameter hashInput).isSome
         · rw [if_pos (by exact hencoding)]
           apply le_trans _ TargetSum.probEvent_validDigest_uniform.le
-          apply probEvent_mono''
+          apply prEvent_mono
           intro output hnew
           exact (hasFreshAcceptedEncoding_cacheQuery _ _ _ _ _ hstate hnew).2
         · rw [if_neg (by exact hencoding)]
           apply le_of_eq
-          apply probEvent_eq_zero
+          apply prEvent_eq_zero_of_forall_mem_support
           intro output _ hnew
           exact hencoding (hasFreshAcceptedEncoding_cacheQuery _ _ _ _ _ hstate hnew).1
   · rw [if_neg (by simp [IsDirectEncodingQuery])]
     apply le_of_eq
-    apply probEvent_eq_zero
+    apply prEvent_eq_zero_of_forall_mem_support
     intro result hresult hevent
     rw [Generic.CappedExecution.sourceDirectTracedMappedAdversaryImpl, Generic.CappedExecution.actionTracedStateImpl, StateT.run_mk,
       mem_support_bind_iff] at hresult

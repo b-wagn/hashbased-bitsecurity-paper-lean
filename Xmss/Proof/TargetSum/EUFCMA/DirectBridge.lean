@@ -7,8 +7,6 @@ the standard-forgery probability. Subsequent bounds may use syntactic adversarie
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.TargetSum.EUFCMA
@@ -29,7 +27,7 @@ theorem forgeAdvantage_prune_eq (adversary : AdversaryBridge.StatementAdversary)
       forgeAdvantage Seeded.scheme (Direct.pruneAdversary D (AdversaryBridge.embed adversary)) := by
   have hstrong := (direct_queryBound_iff_strong_legacy adversary D).1 hD
   unfold forgeAdvantage
-  refine congrArg (fun computation => Pr{let x ← computation}[x = true]) ?_
+  refine congrArg (fun computation : ProbComp Bool => Pr{let x ← computation}[x = true]) ?_
   unfold gameCore
   simp only [simulateQ_bind, StateT.run'_bind']
   refine bind_congr_of_forall_mem_support _ fun keys hkeys => ?_
@@ -50,7 +48,7 @@ theorem direct_security_of_isDirectQueryBound (bits : ℕ)
     (h : ∀ (adversary : Adversary) (D : ℕ), 1 ≤ D → Direct.IsDirectQueryBound adversary D →
       forgeAdvantage Seeded.scheme adversary ≤ D / ((2 ^ bits : ℕ) : ℝ≥0∞)) :
     (notion Unforgeability.CountingMode.direct).HasClassicalSecurityBits Generic.xmss bits := by
-  intro D hD adversary hbound
+  intro D hD (adversary : AdversaryBridge.StatementAdversary) hbound
   rw [notion_advantage_eq, forgeAdvantage_prune_eq adversary D hbound]
   exact h _ D hD (Direct.pruneAdversary_isDirectQueryBound D (AdversaryBridge.embed adversary))
 

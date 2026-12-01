@@ -15,8 +15,6 @@ with a request, it is the run of its hash-free pruning (`probEvent_adversaryPhas
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.Checksum.HiddenSibling
@@ -147,7 +145,7 @@ theorem probEvent_signingLog_ne_nil_le {α : Type} (publicKey : PublicKey)
           OracleComp.tsum_prEvent_map_mul]
         refine ENNReal.tsum_le_tsum fun result => mul_le_mul' le_rfl ?_
         rw [prEvent_map]
-        refine (prEvent_mono fun outcome _ houtcome => ?_).trans (ih result.1 result.2)
+        refine (prEvent_mono _ _ _ fun outcome houtcome => ?_).trans (ih result.1 result.2)
         simpa using houtcome
       · simp only [IsSignQuery, if_true]
         exact (prEvent_le_one _).trans le_self_add
@@ -163,9 +161,11 @@ noncomputable abbrev realRun {α : Type} (secretKey : Generic.SecretKey)
 
 theorem withLogging_run_eq (signer : SignRequest → OracleComp OracleWorld (Option Generic.Signature))
     (request : SignRequest) :
-    (QueryImpl.withLogging signer request).run =
+    (QueryImpl.withLogging (⟨signer⟩ : QueryImpl SigningSpec (OracleComp OracleWorld))
+        request).run =
       (fun answer => (answer, [⟨request, answer⟩])) <$> signer request := by
-  simp [QueryImpl.withLogging_apply, WriterT.run_bind, WriterT.run_tell]
+  rw [QueryImpl.run_withLogging_apply, map_eq_bind_pure_comp]
+  rfl
 
 theorem signingOracle_run_log (secretKey : Generic.SecretKey) (request : SignRequest)
     (cache : QueryCache HashSpec)
@@ -237,9 +237,9 @@ theorem probEvent_realRun_noSign_le {α : Type} (secretKey : Generic.SecretKey)
           OracleComp.tsum_prEvent_map_mul, hforward, OracleComp.prEvent_bind_eq_tsum]
         refine ENNReal.tsum_le_tsum fun result => mul_le_mul' le_rfl ?_
         rw [prEvent_map]
-        refine (prEvent_mono fun outcome _ houtcome => ?_).trans (ih result.1 result.2)
+        refine (prEvent_mono _ _ _ fun outcome houtcome => ?_).trans (ih result.1 result.2)
         simpa using houtcome
-      · rw [probEvent_eq_zero fun outcome houtcome hevent => ?_]
+      · rw [prEvent_eq_zero_of_forall_mem_support _ _ fun outcome houtcome hevent => ?_]
         · exact zero_le
         rw [mem_support_bind_iff] at houtcome
         obtain ⟨step, hstep, hrest⟩ := houtcome
@@ -310,9 +310,9 @@ theorem probEvent_realRun_sign_eq {α : Type} (secretKey : Generic.SecretKey) (s
           exact ⟨Or.inl (by simp [IsSignQuery]), fun answer => by
             simpa [IsSignQuery] using (h.2 answer).noSign hlow⟩
         rw [Direct.pruneDirect_hash_bind, if_pos rfl,
-          probEvent_eq_zero fun result hresult hevent =>
+          prEvent_eq_zero_of_forall_mem_support _ _ fun result hresult hevent =>
             hevent.2 (realRun_log_eq_nil secretKey _ hnone cache result hresult),
-          probEvent_eq_zero fun result hresult hevent =>
+          prEvent_eq_zero_of_forall_mem_support _ _ fun result hresult hevent =>
             hevent.2 (realRun_log_eq_nil secretKey _
               ((pruneDirect_zero_isWeightedBound signCost _ _ (h.2 default)).noSign hlow)
               cache result hresult)]

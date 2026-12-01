@@ -157,34 +157,13 @@ noncomputable def independentGlobalChainTableMaterial :
   Prod.mk <$> ($ᵗ (LeafIndex → ChainIndex → Digest)) <*>
     ($ᵗ (GlobalChainEdgeIndex → Digest))
 
-theorem evalDist_split_uniformGlobalChainTable_eq_independent :
-    𝒟[globalChainTableMaterialEquiv <$>
-        ($ᵗ (GlobalChainValueIndex → Digest))] =
-      𝒟[independentGlobalChainTableMaterial] := by
-  apply SPMF.ext
-  intro target
-  change Pr{let x ← (globalChainTableMaterialEquiv <$>
-      ($ᵗ (GlobalChainValueIndex → Digest)))}[x = target] =
-    Pr{let x ← independentGlobalChainTableMaterial}[x = target]
-  rw [probOutput_map_bijective_uniform_cross
-    (α := GlobalChainValueIndex → Digest)
-    (β := (LeafIndex → ChainIndex → Digest) ×
-      (GlobalChainEdgeIndex → Digest))
-    globalChainTableMaterialEquiv globalChainTableMaterialEquiv.bijective]
-  calc
-    Pr{let x ← ($ᵗ ((LeafIndex → ChainIndex → Digest) ×
-        (GlobalChainEdgeIndex → Digest)))}[x = target] =
-        Pr{let x ← $ᵗ (LeafIndex → ChainIndex → Digest)}[x = target.1] *
-          Pr{let x ← $ᵗ (GlobalChainEdgeIndex → Digest)}[x = target.2] := by
-      rw [probOutput_uniformSample, probOutput_uniformSample,
-        probOutput_uniformSample, Fintype.card_prod, Nat.cast_mul,
-        ENNReal.mul_inv]
-      · exact Or.inr (ENNReal.natCast_ne_top _)
-      · exact Or.inl (ENNReal.natCast_ne_top _)
-    _ = Pr{let x ← independentGlobalChainTableMaterial}[x = target] := by
-      symm
-      rw [independentGlobalChainTableMaterial]
-      rw [probOutput_seq_map_prod_mk_eq_mul]
+theorem evalDistEq_split_uniformGlobalChainTable_independent :
+    globalChainTableMaterialEquiv <$>
+        ($ᵗ (GlobalChainValueIndex → Digest)) =ᵈ
+      independentGlobalChainTableMaterial := by
+  rw [independentGlobalChainTableMaterial, ← _root_.uniformSample_prod]
+  exact SampleableType.map_uniformSample_evalDistEq_of_bijective
+    globalChainTableMaterialEquiv.bijective
 
 noncomputable def allChains : List ChainIndex :=
   Finset.univ.toList
@@ -231,9 +210,8 @@ noncomputable def explicitGlobalChainKeygen :
     table := globalKeygenChainValueTable rootResult.2 secretKey
   }
 
-theorem evalDist_actualGlobalChainKeygen_eq_explicit :
-    evalDist actualGlobalChainKeygen =
-      evalDist explicitGlobalChainKeygen := by
+theorem evalDistEq_actualGlobalChainKeygen_explicit :
+    actualGlobalChainKeygen =ᵈ explicitGlobalChainKeygen := by
   unfold actualGlobalChainKeygen explicitGlobalChainKeygen Keygen.keygen
   simp only [simulateQ_bind, StateT.run_bind, simulateQ_pure,
     StateT.run_pure, bind_assoc, pure_bind]
@@ -249,8 +227,7 @@ theorem evalDist_actualGlobalChainKeygen_eq_explicit :
         Keygen.samplePublicParameter ∅)
   rw [hparameter]
   simp only [map_eq_bind_pure_comp, Function.comp_apply, bind_assoc, pure_bind]
-  apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-  intro parameter
+  refine EvalDistEq.bind_right _ fun parameter => ?_
   have hsecret :
       (simulateQ romImpl (liftM Keygen.sampleSecret)).run ∅ =
         (fun secret => (secret, ∅)) <$> Keygen.sampleSecret := by
@@ -261,8 +238,7 @@ theorem evalDist_actualGlobalChainKeygen_eq_explicit :
         Keygen.sampleSecret ∅)
   rw [hsecret]
   simp only [map_eq_bind_pure_comp, Function.comp_apply, bind_assoc, pure_bind]
-  apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-  intro secret
+  refine EvalDistEq.bind_right _ fun secret => ?_
   have htree :
       simulateQ romImpl
           (liftM (Merkle.treeNode parameter secret treeHeight
@@ -557,19 +533,17 @@ theorem programmedAllChainTrajectoriesFromCache_cons
 
 set_option maxHeartbeats 2400000 in
 set_option maxRecDepth 100000 in
-theorem evalDist_allChainTrajectories_eq_programmed
+theorem evalDistEq_allChainTrajectories_programmed
     (parameter : PublicParameter) (secret : LeafIndex → ChainIndex → Digest) :
     ∀ (chains : List ChainIndex) (cache : QueryCache HashSpec),
       chains.Nodup → AllChainAddressesAbsent parameter chains cache →
-      evalDist (Wots.allChainTrajectoriesFromCache parameter secret cache
-        chains) =
-      evalDist (programmedAllChainTrajectoriesFromCache parameter secret cache
-        chains) := by
+      Wots.allChainTrajectoriesFromCache parameter secret cache chains =ᵈ
+        programmedAllChainTrajectoriesFromCache parameter secret cache chains := by
   intro chains
   induction chains with
   | nil =>
       intro cache _hnodup _habsent
-      simp
+      exact EvalDistEq.rfl
   | cons chain chains ih =>
       intro cache hnodup habsent
       obtain ⟨hnotMem, htailNodup⟩ := List.nodup_cons.mp hnodup
@@ -579,37 +553,27 @@ theorem evalDist_allChainTrajectories_eq_programmed
         secret chain (chainLength - 1) cache allLeafIndices
       let programmedFirst := programmedFixedSeedChainTrajectoriesFromCache
         parameter secret chain (chainLength - 1) cache allLeafIndices
-      have hfirst : evalDist actualFirst = evalDist programmedFirst := by
-        apply evalDist_fixedSeedChainTrajectories_eq_programmed parameter secret
+      have hfirst : actualFirst =ᵈ programmedFirst := by
+        apply evalDistEq_fixedSeedChainTrajectories_programmed parameter secret
           chain (chainLength - 1) le_rfl allLeafIndices cache allLeafIndices_nodup
         intro leafIndex _hleafIndex step input haddress
         exact habsent chain (by simp) leafIndex step input haddress
-      calc
-        _ = evalDist (programmedFirst >>= fun first =>
-              Wots.allChainTrajectoriesFromCache parameter secret first.2
-                chains >>= fun rest =>
-              pure (Function.update rest.1 chain first.1, rest.2)) := by
-          rw [evalDist_bind, hfirst, ← evalDist_bind]
-        _ = evalDist (programmedFirst >>= fun first =>
-              programmedAllChainTrajectoriesFromCache parameter secret first.2
-                chains >>= fun rest =>
-              pure (Function.update rest.1 chain first.1, rest.2)) := by
-          apply evalDist_bind_congr
-          intro first hfirstProgrammed
-          have hfirstActual : first ∈ support actualFirst :=
-            (mem_support_iff_of_evalDist_eq hfirst first).mpr hfirstProgrammed
-          have htailAbsent : AllChainAddressesAbsent parameter chains first.2 := by
-            intro later hlater leafIndex step input haddress
-            apply Wots.fixedSeedChainTrajectories_preserves_otherChain_none
-              parameter secret chain later
-            · intro heq
-              subst later
-              exact hnotMem hlater
-            · exact hfirstActual
-            · exact haddress
-            · exact habsent later (by simp [hlater]) leafIndex step input haddress
-          have hrest := ih first.2 htailNodup htailAbsent
-          rw [evalDist_bind, hrest, ← evalDist_bind]
+      refine (hfirst.bind_left _).trans
+        (EvalDistEq.bind_congr_of_support _ fun first hfirstProgrammed => ?_)
+      have hfirstActual : first ∈ support actualFirst := by
+        rw [OracleComp.support_eq_of_evalDistEq hfirst]
+        exact hfirstProgrammed
+      have htailAbsent : AllChainAddressesAbsent parameter chains first.2 := by
+        intro later hlater leafIndex step input haddress
+        apply Wots.fixedSeedChainTrajectories_preserves_otherChain_none
+          parameter secret chain later
+        · intro heq
+          subst later
+          exact hnotMem hlater
+        · exact hfirstActual
+        · exact haddress
+        · exact habsent later (by simp [hlater]) leafIndex step input haddress
+      exact (ih first.2 htailNodup htailAbsent).bind_left _
 
 noncomputable def uniformTrajectoryFromSeed :
     (steps : Nat) → Digest → ProbComp (Vector Digest (steps + 1))
@@ -653,34 +617,26 @@ theorem trajectoryTailTape_push {steps : Nat}
   simp
 
 omit [Code] in
-theorem evalDist_uniformTrajectoryFromSeed_tailTape
+theorem evalDistEq_uniformTrajectoryFromSeed_tailTape
     (steps : Nat) (seed : Digest) :
-    evalDist (trajectoryTailTape <$>
-      uniformTrajectoryFromSeed steps seed) =
-      evalDist (uniformSnocList Digest steps) := by
+    trajectoryTailTape <$> uniformTrajectoryFromSeed steps seed =ᵈ
+      uniformSnocList Digest steps := by
   induction steps with
   | zero => simp [uniformSnocList]
   | succ steps ih =>
       rw [uniformTrajectoryFromSeed_succ, uniformSnocList]
       simp only [map_bind, bind_pure_comp]
       calc
-        _ = evalDist (uniformTrajectoryFromSeed steps seed >>= fun prior =>
+        _ = (uniformTrajectoryFromSeed steps seed >>= fun prior =>
               ($ᵗ Digest) >>= fun next =>
               pure (trajectoryTailTape prior ++ [next])) := by
-          apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-          intro prior
           simp [trajectoryTailTape_push]
-        _ = evalDist (uniformSnocList Digest steps >>= fun prior =>
-              ($ᵗ Digest) >>= fun next =>
-              pure (prior ++ [next])) := by
-          calc
-            _ = evalDist ((trajectoryTailTape <$>
-                  uniformTrajectoryFromSeed steps seed) >>= fun prior =>
-                ($ᵗ Digest) >>= fun next =>
-                pure (prior ++ [next])) := by
-              simp [map_eq_bind_pure_comp, bind_assoc]
-            _ = _ := by
-              rw [evalDist_bind, ih, ← evalDist_bind]
+        _ = ((trajectoryTailTape <$>
+              uniformTrajectoryFromSeed steps seed) >>= fun prior =>
+            ($ᵗ Digest) >>= fun next =>
+            pure (prior ++ [next])) := by
+          simp [map_eq_bind_pure_comp, bind_assoc]
+        _ =ᵈ _ := ih.bind_left _
 
 def trajectoryDrawTape {steps : Nat}
     (trajectory : Vector Digest (steps + 1)) : List Digest :=
@@ -699,29 +655,21 @@ theorem trajectoryDrawTape_ofDigitTable (values : Digit → Digest) :
   congr 1
 
 omit [Code] in
-theorem evalDist_uniformTrajectoryFromSeed_drawTape
+theorem evalDistEq_uniformTrajectoryFromSeed_drawTape
     (steps : Nat) (seed : Digest) :
-    evalDist (trajectoryDrawTape <$>
-      uniformTrajectoryFromSeed steps seed) =
-      evalDist (OracleComp.drawList ($ᵗ Digest) steps) := by
+    trajectoryDrawTape <$> uniformTrajectoryFromSeed steps seed =ᵈ
+      OracleComp.drawList ($ᵗ Digest) steps := by
   calc
-    _ = evalDist (List.reverse <$>
-          (trajectoryTailTape <$>
-            uniformTrajectoryFromSeed steps seed)) := by
+    _ = List.reverse <$>
+          (trajectoryTailTape <$> uniformTrajectoryFromSeed steps seed) := by
       rw [Functor.map_map]
       rfl
-    _ = evalDist (List.reverse <$>
-          uniformSnocList Digest steps) := by
-      rw [evalDist_map,
-        evalDist_uniformTrajectoryFromSeed_tailTape steps seed,
-        ← evalDist_map]
-    _ = evalDist (List.reverse <$>
-          (List.reverse <$>
-            OracleComp.drawList ($ᵗ Digest) steps)) := by
-      rw [evalDist_map,
-        evalDist_uniformSnocList_eq_reverse_drawList Digest steps,
-        ← evalDist_map]
-    _ = evalDist (OracleComp.drawList ($ᵗ Digest) steps) := by
+    _ =ᵈ List.reverse <$> uniformSnocList Digest steps :=
+      (evalDistEq_uniformTrajectoryFromSeed_tailTape steps seed).map _
+    _ =ᵈ List.reverse <$>
+          (List.reverse <$> OracleComp.drawList ($ᵗ Digest) steps) :=
+      (evalDistEq_uniformSnocList_reverse_drawList Digest steps).map _
+    _ = OracleComp.drawList ($ᵗ Digest) steps := by
       simp [Functor.map_map]
 
 omit [Code] in
@@ -760,25 +708,25 @@ theorem drawList_append (firstLength secondLength : Nat) :
           congr 1
           omega
 
-theorem evalDist_programmedChainExtension_fst
+theorem evalDistEq_programmedChainExtension_fst
     (parameter : PublicParameter) (leafIndex : LeafIndex) (chain : ChainIndex)
     (step : ChainStep) (values : Vector Digest (n + 1))
     (cache : QueryCache HashSpec) :
-    evalDist (Prod.fst <$>
-      programmedChainExtension parameter leafIndex chain step values cache) =
-      evalDist ((fun next : Digest => values.push next) <$> ($ᵗ Digest)) := by
+    Prod.fst <$>
+        programmedChainExtension parameter leafIndex chain step values cache =ᵈ
+      (fun next : Digest => values.push next) <$> ($ᵗ Digest) := by
   simp [programmedChainExtension]
 
 set_option maxRecDepth 100000 in
-theorem evalDist_programmedChainTrajectory_fst_eq_uniform
+theorem evalDistEq_programmedChainTrajectory_fst_uniform
     (parameter : PublicParameter) (leafIndex : LeafIndex) (chain : ChainIndex)
     (position : Nat) : ∀ (steps : Nat) (seed : Digest)
       (cache : QueryCache HashSpec),
       position + steps ≤ chainLength - 1 →
-      evalDist (Prod.fst <$>
-        programmedChainTrajectory parameter leafIndex chain position steps seed
-          cache) =
-      evalDist (uniformTrajectoryFromSeed steps seed) := by
+      Prod.fst <$>
+          programmedChainTrajectory parameter leafIndex chain position steps seed
+            cache =ᵈ
+        uniformTrajectoryFromSeed steps seed := by
   intro steps
   induction steps with
   | zero =>
@@ -791,23 +739,22 @@ theorem evalDist_programmedChainTrajectory_fst_eq_uniform
       let prior := programmedChainTrajectory parameter leafIndex chain position
         steps seed cache
       calc
-        _ = evalDist (prior >>= fun priorResult =>
+        _ =ᵈ (prior >>= fun priorResult =>
               (fun next : Digest => priorResult.1.push next) <$>
-                ($ᵗ Digest)) := by
-          apply evalDist_bind_congr
-          intro priorResult _hpriorResult
-          exact evalDist_programmedChainExtension_fst parameter leafIndex chain
-            ⟨position + steps, hvalid⟩ priorResult.1 priorResult.2
-        _ = evalDist ((Prod.fst <$> prior) >>= fun priorValues =>
+                ($ᵗ Digest)) :=
+          EvalDistEq.bind_right _ fun priorResult =>
+            evalDistEq_programmedChainExtension_fst parameter leafIndex chain
+              ⟨position + steps, hvalid⟩ priorResult.1 priorResult.2
+        _ = ((Prod.fst <$> prior) >>= fun priorValues =>
               (fun next : Digest => priorValues.push next) <$>
                 ($ᵗ Digest)) := by
           simp [map_eq_bind_pure_comp, bind_assoc]
-        _ = evalDist (uniformTrajectoryFromSeed steps seed >>=
+        _ =ᵈ (uniformTrajectoryFromSeed steps seed >>=
               fun priorValues =>
               (fun next : Digest => priorValues.push next) <$>
-                ($ᵗ Digest)) := by
-          rw [evalDist_bind, ih seed cache (by omega), ← evalDist_bind]
-        _ = evalDist (uniformTrajectoryFromSeed (steps + 1) seed) := by
+                ($ᵗ Digest)) :=
+          (ih seed cache (by omega)).bind_left _
+        _ = uniformTrajectoryFromSeed (steps + 1) seed := by
           simp [uniformTrajectoryFromSeed_succ, map_eq_bind_pure_comp]
 
 noncomputable def uniformFixedChainTrajectories
@@ -838,13 +785,12 @@ def fixedChainTrajectoryDrawTape {steps : Nat}
     (trajectories : List (Vector Digest (steps + 1))) : List Digest :=
   trajectories.flatMap trajectoryDrawTape
 
-theorem evalDist_uniformFixedChainTrajectories_drawTape
+theorem evalDistEq_uniformFixedChainTrajectories_drawTape
     (secret : LeafIndex → ChainIndex → Digest) (chain : ChainIndex)
     (steps : Nat) : ∀ leafIndices : List LeafIndex,
-    evalDist (fixedChainTrajectoryDrawTape <$>
-      uniformFixedChainTrajectories secret chain steps leafIndices) =
-      evalDist (OracleComp.drawList ($ᵗ Digest)
-        (leafIndices.length * steps)) := by
+    fixedChainTrajectoryDrawTape <$>
+        uniformFixedChainTrajectories secret chain steps leafIndices =ᵈ
+      OracleComp.drawList ($ᵗ Digest) (leafIndices.length * steps) := by
   intro leafIndices
   induction leafIndices with
   | nil => simp [fixedChainTrajectoryDrawTape, OracleComp.drawList]
@@ -852,52 +798,49 @@ theorem evalDist_uniformFixedChainTrajectories_drawTape
       rw [uniformFixedChainTrajectories_cons]
       simp only [map_bind, bind_pure_comp]
       calc
-        _ = evalDist (uniformTrajectoryFromSeed steps
+        _ = (uniformTrajectoryFromSeed steps
               (secret leafIndex chain) >>= fun first =>
             uniformFixedChainTrajectories secret chain steps leafIndices >>=
               fun rest =>
             pure (trajectoryDrawTape first ++
               fixedChainTrajectoryDrawTape rest)) := by
           simp [fixedChainTrajectoryDrawTape]
-        _ = evalDist ((trajectoryDrawTape <$>
+        _ = ((trajectoryDrawTape <$>
               uniformTrajectoryFromSeed steps (secret leafIndex chain)) >>=
             fun first =>
             (fixedChainTrajectoryDrawTape <$>
               uniformFixedChainTrajectories secret chain steps leafIndices) >>=
             fun rest => pure (first ++ rest)) := by
           simp [map_eq_bind_pure_comp, bind_assoc]
-        _ = evalDist (OracleComp.drawList ($ᵗ Digest) steps >>= fun first =>
+        _ =ᵈ (OracleComp.drawList ($ᵗ Digest) steps >>= fun first =>
             OracleComp.drawList ($ᵗ Digest) (leafIndices.length * steps) >>=
-              fun rest => pure (first ++ rest)) := by
-          rw [evalDist_bind,
-            evalDist_uniformTrajectoryFromSeed_drawTape steps
-              (secret leafIndex chain), ← evalDist_bind]
-          apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-          intro first
-          rw [evalDist_bind, ih, ← evalDist_bind]
-        _ = evalDist (OracleComp.drawList ($ᵗ Digest)
-              (steps + leafIndices.length * steps)) := by
+              fun rest => pure (first ++ rest)) :=
+          (evalDistEq_uniformTrajectoryFromSeed_drawTape steps
+              (secret leafIndex chain)).bind
+            fun _ => ih.bind_left _
+        _ = OracleComp.drawList ($ᵗ Digest)
+              (steps + leafIndices.length * steps) := by
           rw [drawList_append]
-        _ = evalDist (OracleComp.drawList ($ᵗ Digest)
-              ((leafIndex :: leafIndices).length * steps)) := by
-          congr 3
+        _ = OracleComp.drawList ($ᵗ Digest)
+              ((leafIndex :: leafIndices).length * steps) := by
+          congr 1
           simp only [List.length_cons]
           simp [Nat.add_mul, Nat.add_comm]
 
 set_option maxRecDepth 100000 in
-theorem evalDist_programmedFixedChainTrajectories_fst_eq_uniform
+theorem evalDistEq_programmedFixedChainTrajectories_fst_uniform
     (parameter : PublicParameter) (secret : LeafIndex → ChainIndex → Digest)
     (chain : ChainIndex) (steps : Nat) (hsteps : steps ≤ chainLength - 1) :
     ∀ (leafIndices : List LeafIndex) (cache : QueryCache HashSpec),
-      evalDist (Prod.fst <$>
-        programmedFixedSeedChainTrajectoriesFromCache parameter secret chain
-          steps cache leafIndices) =
-      evalDist (uniformFixedChainTrajectories secret chain steps leafIndices) := by
+      Prod.fst <$>
+          programmedFixedSeedChainTrajectoriesFromCache parameter secret chain
+            steps cache leafIndices =ᵈ
+        uniformFixedChainTrajectories secret chain steps leafIndices := by
   intro leafIndices
   induction leafIndices with
   | nil =>
       intro cache
-      rfl
+      exact EvalDistEq.rfl
   | cons leafIndex leafIndices ih =>
       intro cache
       rw [programmedFixedSeedChainTrajectoriesFromCache_cons,
@@ -906,37 +849,36 @@ theorem evalDist_programmedFixedChainTrajectories_fst_eq_uniform
       let firstProgram := programmedChainTrajectory parameter leafIndex chain 0
         steps (secret leafIndex chain) cache
       calc
-        _ = evalDist (firstProgram >>= fun first =>
+        _ =ᵈ (firstProgram >>= fun first =>
               uniformFixedChainTrajectories secret chain steps leafIndices >>=
                 fun rest =>
               pure (first.1 :: rest)) := by
-          apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-          intro first
+          refine EvalDistEq.bind_right _ fun first => ?_
           calc
-            _ = evalDist ((fun rest => first.1 :: rest) <$>
+            _ = (fun rest => first.1 :: rest) <$>
                   (Prod.fst <$>
                     programmedFixedSeedChainTrajectoriesFromCache parameter
-                      secret chain steps first.2 leafIndices)) := by
+                      secret chain steps first.2 leafIndices) := by
               simp [map_eq_bind_pure_comp, bind_assoc]
-            _ = evalDist ((fun rest => first.1 :: rest) <$>
-                  uniformFixedChainTrajectories secret chain steps leafIndices) := by
-              rw [evalDist_map, ih first.2, ← evalDist_map]
+            _ =ᵈ (fun rest => first.1 :: rest) <$>
+                  uniformFixedChainTrajectories secret chain steps leafIndices :=
+              (ih first.2).map _
             _ = _ := by
               simp [map_eq_bind_pure_comp]
-        _ = evalDist ((Prod.fst <$> firstProgram) >>= fun first =>
+        _ = ((Prod.fst <$> firstProgram) >>= fun first =>
               uniformFixedChainTrajectories secret chain steps leafIndices >>=
                 fun rest =>
               pure (first :: rest)) := by
           simp [map_eq_bind_pure_comp, bind_assoc]
-        _ = evalDist (uniformTrajectoryFromSeed steps (secret leafIndex chain) >>=
+        _ =ᵈ (uniformTrajectoryFromSeed steps (secret leafIndex chain) >>=
               fun first =>
               uniformFixedChainTrajectories secret chain steps leafIndices >>=
                 fun rest =>
-              pure (first :: rest)) := by
-          rw [evalDist_bind,
-            evalDist_programmedChainTrajectory_fst_eq_uniform parameter leafIndex
-              chain 0 steps (secret leafIndex chain) cache (by simpa using hsteps),
-            ← evalDist_bind]
+              pure (first :: rest)) :=
+          (evalDistEq_programmedChainTrajectory_fst_uniform parameter leafIndex
+            chain 0 steps (secret leafIndex chain) cache
+              (by simpa using hsteps)).bind_left _
+        _ = _ := by simp [map_eq_bind_pure_comp]
 
 noncomputable def uniformAllChainTrajectories
     (secret : LeafIndex → ChainIndex → Digest) :
@@ -1147,14 +1089,14 @@ theorem allChainTrajectoryDrawTape_update_cons
     allChainTrajectoryDrawTape_update_of_not_mem trajectories chain values
       chains hnotMem]
 
-theorem evalDist_uniformAllChainTrajectories_drawTape
+theorem evalDistEq_uniformAllChainTrajectories_drawTape
     (secret : LeafIndex → ChainIndex → Digest) :
     ∀ chains : List ChainIndex, chains.Nodup →
-    evalDist ((fun trajectories =>
+    (fun trajectories =>
       allChainTrajectoryDrawTape trajectories chains) <$>
-        uniformAllChainTrajectories secret chains) =
-      evalDist (OracleComp.drawList ($ᵗ Digest)
-        (chains.length * (allLeafIndices.length * (chainLength - 1)))) := by
+        uniformAllChainTrajectories secret chains =ᵈ
+      OracleComp.drawList ($ᵗ Digest)
+        (chains.length * (allLeafIndices.length * (chainLength - 1))) := by
   intro chains
   induction chains with
   | nil =>
@@ -1167,52 +1109,48 @@ theorem evalDist_uniformAllChainTrajectories_drawTape
       simp only [map_bind, bind_pure_comp]
       let blockSize := allLeafIndices.length * (chainLength - 1)
       calc
-        _ = evalDist (uniformFixedChainTrajectories secret chain
+        _ = (uniformFixedChainTrajectories secret chain
               (chainLength - 1) allLeafIndices >>= fun first =>
             uniformAllChainTrajectories secret chains >>= fun rest =>
             pure (fixedChainTrajectoryDrawTape first ++
               allChainTrajectoryDrawTape rest chains)) := by
-          apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-          intro first
+          refine _root_.bind_congr fun first => ?_
           calc
-            _ = evalDist ((fun rest => allChainTrajectoryDrawTape
+            _ = (fun rest => allChainTrajectoryDrawTape
                   (Function.update rest chain first) (chain :: chains)) <$>
-                uniformAllChainTrajectories secret chains) := by
+                uniformAllChainTrajectories secret chains := by
               rw [Functor.map_map]
-            _ = evalDist ((fun rest => fixedChainTrajectoryDrawTape first ++
+            _ = (fun rest => fixedChainTrajectoryDrawTape first ++
                   allChainTrajectoryDrawTape rest chains) <$>
-                uniformAllChainTrajectories secret chains) := by
-              congr 2
+                uniformAllChainTrajectories secret chains := by
+              congr 1
               funext rest
               exact allChainTrajectoryDrawTape_update_cons rest chain first
                 chains hnotMem
             _ = _ := by
               simp [map_eq_bind_pure_comp]
-        _ = evalDist ((fixedChainTrajectoryDrawTape <$>
+        _ = ((fixedChainTrajectoryDrawTape <$>
               uniformFixedChainTrajectories secret chain
                 (chainLength - 1) allLeafIndices) >>= fun first =>
             ((fun rest => allChainTrajectoryDrawTape rest chains) <$>
               uniformAllChainTrajectories secret chains) >>= fun rest =>
             pure (first ++ rest)) := by
           simp [map_eq_bind_pure_comp, bind_assoc]
-        _ = evalDist (OracleComp.drawList ($ᵗ Digest) blockSize >>=
+        _ =ᵈ (OracleComp.drawList ($ᵗ Digest) blockSize >>=
             fun first =>
             OracleComp.drawList ($ᵗ Digest)
               (chains.length * blockSize) >>= fun rest =>
-            pure (first ++ rest)) := by
-          rw [evalDist_bind,
-            evalDist_uniformFixedChainTrajectories_drawTape secret chain
-              (chainLength - 1) allLeafIndices, ← evalDist_bind]
-          apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-          intro first
-          rw [evalDist_bind, ih htailNodup, ← evalDist_bind]
-        _ = evalDist (OracleComp.drawList ($ᵗ Digest)
-              (blockSize + chains.length * blockSize)) := by
+            pure (first ++ rest)) :=
+          (evalDistEq_uniformFixedChainTrajectories_drawTape secret chain
+              (chainLength - 1) allLeafIndices).bind
+            fun _ => (ih htailNodup).bind_left _
+        _ = OracleComp.drawList ($ᵗ Digest)
+              (blockSize + chains.length * blockSize) := by
           rw [drawList_append]
-        _ = evalDist (OracleComp.drawList ($ᵗ Digest)
+        _ = OracleComp.drawList ($ᵗ Digest)
               ((chain :: chains).length *
-                (allLeafIndices.length * (chainLength - 1)))) := by
-          congr 3
+                (allLeafIndices.length * (chainLength - 1))) := by
+          congr 1
           dsimp only [blockSize]
           simp [Nat.add_mul, Nat.add_comm]
 
@@ -1256,49 +1194,39 @@ theorem globalTrajectoryEdgeTableOfTape_map
   · rename_i hlength
     exact (hlength (by simp)).elim
 
-theorem evalDist_uniformGlobalTrajectoryEdgeTableTape_eq_drawList :
-    evalDist ((fun table : GlobalChainEdgeIndex → Digest =>
+theorem evalDistEq_uniformGlobalTrajectoryEdgeTableTape_drawList :
+    (fun table : GlobalChainEdgeIndex → Digest =>
       globalTrajectoryEdgeOrder.map table) <$>
-        ($ᵗ (GlobalChainEdgeIndex → Digest))) =
-      evalDist (OracleComp.drawList ($ᵗ Digest)
-        globalTrajectoryEdgeOrder.length) := by
+        ($ᵗ (GlobalChainEdgeIndex → Digest)) =ᵈ
+      OracleComp.drawList ($ᵗ Digest) globalTrajectoryEdgeOrder.length := by
   calc
-    _ = evalDist (List.ofFn <$>
+    _ = List.ofFn <$>
         (globalTrajectoryEdgeTableTapeEquiv <$>
-          ($ᵗ (GlobalChainEdgeIndex → Digest)))) := by
+          ($ᵗ (GlobalChainEdgeIndex → Digest))) := by
       simp only [Functor.map_map]
-      congr 2
+      congr 1
       funext table
       exact (listOfFn_globalTrajectoryEdgeTableTapeEquiv table).symm
-    _ = evalDist (List.ofFn <$>
-        ($ᵗ (Fin globalTrajectoryEdgeOrder.length → Digest))) := by
-      rw [evalDist_map]
-      rw [evalDist_map_bijective_uniform_cross
-        (α := GlobalChainEdgeIndex → Digest)
-        (β := Fin globalTrajectoryEdgeOrder.length → Digest)
-        globalTrajectoryEdgeTableTapeEquiv
-          globalTrajectoryEdgeTableTapeEquiv.bijective]
-      rw [← evalDist_map]
-    _ = evalDist (OracleComp.drawList ($ᵗ Digest)
-        globalTrajectoryEdgeOrder.length) :=
-      evalDist_listOfFn_uniform_eq_drawList
-        globalTrajectoryEdgeOrder.length
+    _ =ᵈ List.ofFn <$>
+        ($ᵗ (Fin globalTrajectoryEdgeOrder.length → Digest)) :=
+      (SampleableType.map_uniformSample_evalDistEq_of_bijective
+        globalTrajectoryEdgeTableTapeEquiv.bijective).map _
+    _ =ᵈ OracleComp.drawList ($ᵗ Digest) globalTrajectoryEdgeOrder.length :=
+      evalDistEq_listOfFn_uniform_drawList globalTrajectoryEdgeOrder.length
 
 set_option maxHeartbeats 1000000 in
 set_option maxRecDepth 1000000 in
-theorem evalDist_globalTrajectoryEdgeTableOfTape_drawList_eq_uniform :
-    evalDist (globalTrajectoryEdgeTableOfTape <$>
-      OracleComp.drawList ($ᵗ Digest)
-        globalTrajectoryEdgeOrder.length) =
-      evalDist ($ᵗ (GlobalChainEdgeIndex → Digest)) := by
+theorem evalDistEq_globalTrajectoryEdgeTableOfTape_drawList_uniform :
+    globalTrajectoryEdgeTableOfTape <$>
+        OracleComp.drawList ($ᵗ Digest) globalTrajectoryEdgeOrder.length =ᵈ
+      ($ᵗ (GlobalChainEdgeIndex → Digest)) := by
   calc
-    _ = evalDist (globalTrajectoryEdgeTableOfTape <$>
+    _ =ᵈ globalTrajectoryEdgeTableOfTape <$>
         ((fun table : GlobalChainEdgeIndex → Digest =>
           globalTrajectoryEdgeOrder.map table) <$>
-            ($ᵗ (GlobalChainEdgeIndex → Digest)))) := by
-      rw [evalDist_map, evalDist_map,
-        evalDist_uniformGlobalTrajectoryEdgeTableTape_eq_drawList]
-    _ = evalDist ($ᵗ (GlobalChainEdgeIndex → Digest)) := by
+            ($ᵗ (GlobalChainEdgeIndex → Digest))) :=
+      evalDistEq_uniformGlobalTrajectoryEdgeTableTape_drawList.symm.map _
+    _ = ($ᵗ (GlobalChainEdgeIndex → Digest)) := by
       simp [Functor.map_map]
 
 noncomputable def globalChainEdgeTableOfTrajectories
@@ -1371,39 +1299,35 @@ theorem globalTrajectoryEdgeTableOfTape_drawTape
     (globalChainEdgeTableOfTrajectories trajectories)
 
 set_option maxRecDepth 100000 in
-theorem evalDist_uniformAllChainTrajectories_edgeTable_eq_uniform
+theorem evalDistEq_uniformAllChainTrajectories_edgeTable_uniform
     (secret : LeafIndex → ChainIndex → Digest) :
-    evalDist (globalChainEdgeTableOfTrajectories <$>
-      uniformAllChainTrajectories secret allChains) =
-      evalDist ($ᵗ (GlobalChainEdgeIndex → Digest)) := by
+    globalChainEdgeTableOfTrajectories <$>
+        uniformAllChainTrajectories secret allChains =ᵈ
+      ($ᵗ (GlobalChainEdgeIndex → Digest)) := by
   calc
-    _ = evalDist (globalTrajectoryEdgeTableOfTape <$>
+    _ =ᵈ globalTrajectoryEdgeTableOfTape <$>
           ((fun trajectories =>
             allChainTrajectoryDrawTape trajectories allChains) <$>
-              uniformAllChainTrajectories secret allChains)) := by
-      simp only [map_eq_bind_pure_comp, bind_assoc, pure_bind,
-        Function.comp_apply]
-      apply evalDist_bind_congr
-      intro trajectories htrajectories
+              uniformAllChainTrajectories secret allChains) := by
+      simp only [map_eq_bind_pure_comp, bind_assoc, pure_bind]
+      refine EvalDistEq.bind_congr_of_support _ fun trajectories htrajectories => ?_
       have hinfo := uniformAllChainTrajectories_support_info secret allChains
         trajectories allChains_nodup htrajectories
+      simp only [pure_bind, Function.comp_apply]
       rw [globalTrajectoryEdgeTableOfTape_drawTape trajectories
         (fun chain => (hinfo chain (mem_allChains chain)).1)]
-      simp
-    _ = evalDist (globalTrajectoryEdgeTableOfTape <$>
+    _ =ᵈ globalTrajectoryEdgeTableOfTape <$>
           OracleComp.drawList ($ᵗ Digest)
             (allChains.length *
-              (allLeafIndices.length * (chainLength - 1)))) := by
-      rw [evalDist_map,
-        evalDist_uniformAllChainTrajectories_drawTape secret allChains
-          allChains_nodup,
-        ← evalDist_map]
-    _ = evalDist (globalTrajectoryEdgeTableOfTape <$>
+              (allLeafIndices.length * (chainLength - 1))) :=
+      (evalDistEq_uniformAllChainTrajectories_drawTape secret allChains
+        allChains_nodup).map _
+    _ = globalTrajectoryEdgeTableOfTape <$>
           OracleComp.drawList ($ᵗ Digest)
-            globalTrajectoryEdgeOrder.length) := by
+            globalTrajectoryEdgeOrder.length := by
       rw [globalTrajectoryEdgeOrder_length]
-    _ = evalDist ($ᵗ (GlobalChainEdgeIndex → Digest)) :=
-      evalDist_globalTrajectoryEdgeTableOfTape_drawList_eq_uniform
+    _ =ᵈ ($ᵗ (GlobalChainEdgeIndex → Digest)) :=
+      evalDistEq_globalTrajectoryEdgeTableOfTape_drawList_uniform
 
 theorem globalChainTableMaterialEquiv_trajectories
     (secret : LeafIndex → ChainIndex → Digest)
@@ -1432,69 +1356,55 @@ noncomputable def sampleSecretGlobalChainMaterial :
 
 set_option maxHeartbeats 2000000 in
 set_option maxRecDepth 2000000 in
-theorem evalDist_sampleSecretGlobalChainMaterial_eq_independent :
-    evalDist sampleSecretGlobalChainMaterial =
-      evalDist independentGlobalChainTableMaterial := by
-  apply SPMF.ext
-  intro target
-  change Pr{let x ← sampleSecretGlobalChainMaterial}[x = target] =
-    Pr{let x ← independentGlobalChainTableMaterial}[x = target]
-  rw [sampleSecretGlobalChainMaterial, independentGlobalChainTableMaterial,
-    probOutput_seq_map_prod_mk_eq_mul,
-    probOutput_seq_map_prod_mk_eq_mul]
-  simp only [Keygen.probOutput_sampleSecret, probOutput_uniformSample]
+theorem evalDistEq_sampleSecretGlobalChainMaterial_independent :
+    sampleSecretGlobalChainMaterial =ᵈ independentGlobalChainTableMaterial := by
+  unfold sampleSecretGlobalChainMaterial independentGlobalChainTableMaterial
+    Keygen.sampleSecret
+  exact EvalDistEq.rfl
 
 set_option maxHeartbeats 2000000 in
 set_option maxRecDepth 2000000 in
-theorem evalDist_uniformGlobalChainTableFromTrajectories_eq_uniform :
-    evalDist uniformGlobalChainTableFromTrajectories =
-      evalDist ($ᵗ (GlobalChainValueIndex → Digest)) := by
+theorem evalDistEq_uniformGlobalChainTableFromTrajectories_uniform :
+    uniformGlobalChainTableFromTrajectories =ᵈ
+      ($ᵗ (GlobalChainValueIndex → Digest)) := by
   unfold uniformGlobalChainTableFromTrajectories
   calc
-    _ = evalDist (Keygen.sampleSecret >>= fun secret =>
+    _ =ᵈ (Keygen.sampleSecret >>= fun secret =>
           uniformAllChainTrajectories secret allChains >>= fun trajectories =>
           pure (globalChainTableMaterialEquiv.symm
             (secret, globalChainEdgeTableOfTrajectories trajectories))) := by
-      apply evalDist_bind_congr
-      intro secret _hsecret
-      apply evalDist_bind_congr
-      intro trajectories htrajectories
+      refine EvalDistEq.bind_right _ fun secret => ?_
+      refine EvalDistEq.bind_congr_of_support _ fun trajectories htrajectories => ?_
       rw [← globalChainTableMaterialEquiv_trajectories secret trajectories
         htrajectories, globalChainTableMaterialEquiv.symm_apply_apply]
-    _ = evalDist (Keygen.sampleSecret >>= fun secret =>
+    _ = (Keygen.sampleSecret >>= fun secret =>
           (globalChainEdgeTableOfTrajectories <$>
             uniformAllChainTrajectories secret allChains) >>= fun edges =>
           pure (globalChainTableMaterialEquiv.symm (secret, edges))) := by
       simp [map_eq_bind_pure_comp, bind_assoc]
-    _ = evalDist (Keygen.sampleSecret >>= fun secret =>
+    _ =ᵈ (Keygen.sampleSecret >>= fun secret =>
           ($ᵗ (GlobalChainEdgeIndex → Digest)) >>= fun edges =>
-          pure (globalChainTableMaterialEquiv.symm (secret, edges))) := by
-      apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-      intro secret
-      rw [evalDist_bind,
-        evalDist_uniformAllChainTrajectories_edgeTable_eq_uniform secret,
-        ← evalDist_bind]
-    _ = evalDist (globalChainTableMaterialEquiv.symm <$>
-          sampleSecretGlobalChainMaterial) := by
+          pure (globalChainTableMaterialEquiv.symm (secret, edges))) :=
+      EvalDistEq.bind_right _ fun secret =>
+        (evalDistEq_uniformAllChainTrajectories_edgeTable_uniform secret).bind_left _
+    _ = globalChainTableMaterialEquiv.symm <$>
+          sampleSecretGlobalChainMaterial := by
       simp [sampleSecretGlobalChainMaterial, monad_norm]
-    _ = evalDist (globalChainTableMaterialEquiv.symm <$>
-          independentGlobalChainTableMaterial) := by
-      exact EvalDistEq.map
-        evalDist_sampleSecretGlobalChainMaterial_eq_independent
-        globalChainTableMaterialEquiv.symm
-    _ = evalDist ($ᵗ (GlobalChainValueIndex → Digest)) := by
-      have h := EvalDistEq.map
-        evalDist_split_uniformGlobalChainTable_eq_independent
+    _ =ᵈ globalChainTableMaterialEquiv.symm <$>
+          independentGlobalChainTableMaterial :=
+      evalDistEq_sampleSecretGlobalChainMaterial_independent.map _
+    _ =ᵈ ($ᵗ (GlobalChainValueIndex → Digest)) := by
+      have h := evalDistEq_split_uniformGlobalChainTable_independent.map
         globalChainTableMaterialEquiv.symm
       simpa [Functor.map_map] using h.symm
 
 set_option maxRecDepth 100000 in
-theorem evalDist_programmedAllChainTrajectories_fst_eq_uniform
+theorem evalDistEq_programmedAllChainTrajectories_fst_uniform
     (parameter : PublicParameter) (secret : LeafIndex → ChainIndex → Digest) :
     ∀ (chains : List ChainIndex) (cache : QueryCache HashSpec),
-      evalDist (Prod.fst <$>
-        programmedAllChainTrajectoriesFromCache parameter secret cache chains) =
-      evalDist (uniformAllChainTrajectories secret chains) := by
+      Prod.fst <$>
+          programmedAllChainTrajectoriesFromCache parameter secret cache chains =ᵈ
+        uniformAllChainTrajectories secret chains := by
   intro chains
   induction chains with
   | nil =>
@@ -1508,42 +1418,40 @@ theorem evalDist_programmedAllChainTrajectories_fst_eq_uniform
       let firstProgram := programmedFixedSeedChainTrajectoriesFromCache
         parameter secret chain (chainLength - 1) cache allLeafIndices
       calc
-        _ = evalDist (firstProgram >>= fun first =>
+        _ =ᵈ (firstProgram >>= fun first =>
               uniformAllChainTrajectories secret chains >>= fun rest =>
               pure (Function.update rest chain first.1)) := by
-          apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-          intro first
+          refine EvalDistEq.bind_right _ fun first => ?_
           calc
-            _ = evalDist ((fun rest => Function.update rest chain first.1) <$>
+            _ = (fun rest => Function.update rest chain first.1) <$>
                   (Prod.fst <$>
                     programmedAllChainTrajectoriesFromCache parameter secret
-                      first.2 chains)) := by
+                      first.2 chains) := by
               simp [map_eq_bind_pure_comp, bind_assoc]
-            _ = evalDist ((fun rest => Function.update rest chain first.1) <$>
-                  uniformAllChainTrajectories secret chains) := by
-              rw [evalDist_map, ih first.2, ← evalDist_map]
+            _ =ᵈ (fun rest => Function.update rest chain first.1) <$>
+                  uniformAllChainTrajectories secret chains :=
+              (ih first.2).map _
             _ = _ := by
               simp [map_eq_bind_pure_comp]
-        _ = evalDist ((Prod.fst <$> firstProgram) >>= fun first =>
+        _ = ((Prod.fst <$> firstProgram) >>= fun first =>
               uniformAllChainTrajectories secret chains >>= fun rest =>
               pure (Function.update rest chain first)) := by
           simp [map_eq_bind_pure_comp, bind_assoc]
-        _ = evalDist (uniformFixedChainTrajectories secret chain
+        _ =ᵈ (uniformFixedChainTrajectories secret chain
               (chainLength - 1) allLeafIndices >>= fun first =>
               uniformAllChainTrajectories secret chains >>= fun rest =>
-              pure (Function.update rest chain first)) := by
-          rw [evalDist_bind,
-            evalDist_programmedFixedChainTrajectories_fst_eq_uniform parameter
-              secret chain (chainLength - 1) le_rfl allLeafIndices cache,
-            ← evalDist_bind]
+              pure (Function.update rest chain first)) :=
+          (evalDistEq_programmedFixedChainTrajectories_fst_uniform parameter
+            secret chain (chainLength - 1) le_rfl allLeafIndices cache).bind_left _
+        _ = _ := by simp [map_eq_bind_pure_comp]
 
-theorem evalDist_rootTree_run_eq_allChainTrajectories_then_rootTree
+theorem evalDistEq_rootTree_run_allChainTrajectories_then_rootTree
     (parameter : PublicParameter) (secret : LeafIndex → ChainIndex → Digest)
     (chains : List ChainIndex) (initialCache : QueryCache HashSpec) :
-    evalDist ((simulateQ randomOracle
+    (simulateQ randomOracle
       (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-        OracleComp HashSpec Digest)).run initialCache) =
-      evalDist (Wots.allChainTrajectoriesFromCache parameter secret
+        OracleComp HashSpec Digest)).run initialCache =ᵈ
+      (Wots.allChainTrajectoriesFromCache parameter secret
         initialCache chains >>= fun trajectoryResult =>
           (simulateQ randomOracle
             (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
@@ -1552,30 +1460,28 @@ theorem evalDist_rootTree_run_eq_allChainTrajectories_then_rootTree
   | nil => simp
   | cons chain chains ih =>
       calc
-        evalDist ((simulateQ randomOracle
+        (simulateQ randomOracle
             (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-              OracleComp HashSpec Digest)).run initialCache) =
-          evalDist (Wots.fixedSeedChainTrajectoriesFromCache parameter secret
+              OracleComp HashSpec Digest)).run initialCache =ᵈ
+          (Wots.fixedSeedChainTrajectoriesFromCache parameter secret
             chain (chainLength - 1) initialCache allLeafIndices >>=
               fun first =>
             (simulateQ randomOracle
               (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
                 OracleComp HashSpec Digest)).run first.2) :=
-          evalDist_rootTree_run_eq_fixedSeedTrajectories_then_rootTree
+          evalDistEq_rootTree_run_fixedSeedTrajectories_then_rootTree
             parameter secret chain (chainLength - 1) le_rfl allLeafIndices
               initialCache
-        _ = evalDist (Wots.fixedSeedChainTrajectoriesFromCache parameter
+        _ =ᵈ (Wots.fixedSeedChainTrajectoriesFromCache parameter
               secret chain (chainLength - 1) initialCache allLeafIndices >>=
             fun first =>
             Wots.allChainTrajectoriesFromCache parameter secret first.2
               chains >>= fun rest =>
             (simulateQ randomOracle
               (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-                OracleComp HashSpec Digest)).run rest.2) := by
-          apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-          intro first
-          exact ih first.2
-        _ = evalDist (Wots.allChainTrajectoriesFromCache parameter secret
+                OracleComp HashSpec Digest)).run rest.2) :=
+          EvalDistEq.bind_right _ fun first => ih first.2
+        _ = (Wots.allChainTrajectoriesFromCache parameter secret
               initialCache (chain :: chains) >>= fun trajectoryResult =>
             (simulateQ randomOracle
               (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
@@ -1617,74 +1523,41 @@ noncomputable def programmedAllChainTrajectoryKeygen :
     table := globalKeygenChainValueTable rootResult.2 secretKey
   }, trajectoryResult.1)
 
-theorem evalDist_allChainTrajectoryKeygen_eq_programmed :
-    evalDist allChainTrajectoryKeygen =
-      evalDist programmedAllChainTrajectoryKeygen := by
+theorem evalDistEq_allChainTrajectoryKeygen_programmed :
+    allChainTrajectoryKeygen =ᵈ programmedAllChainTrajectoryKeygen := by
   unfold allChainTrajectoryKeygen programmedAllChainTrajectoryKeygen
-  apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-  intro parameter
-  apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-  intro secret
-  conv_lhs => rw [evalDist_bind]
-  conv_rhs => rw [evalDist_bind]
-  rw [evalDist_allChainTrajectories_eq_programmed parameter secret allChains ∅
-    allChains_nodup (by simp [AllChainAddressesAbsent])]
+  refine EvalDistEq.bind_right _ fun parameter => ?_
+  refine EvalDistEq.bind_right _ fun secret => ?_
+  exact (evalDistEq_allChainTrajectories_programmed parameter secret allChains ∅
+    allChains_nodup (by simp [AllChainAddressesAbsent])).bind_left _
 
 def eraseAllChainTrajectories
     (result : ProgrammedGlobalChainKeygenView × AllChainTrajectories) :
     ProgrammedGlobalChainKeygenView := result.1
 
-theorem evalDist_explicitGlobalChainKeygen_eq_allChainTrajectoryKeygen :
-    evalDist explicitGlobalChainKeygen =
-      evalDist (eraseAllChainTrajectories <$> allChainTrajectoryKeygen) := by
+theorem evalDistEq_explicitGlobalChainKeygen_allChainTrajectoryKeygen :
+    explicitGlobalChainKeygen =ᵈ
+      eraseAllChainTrajectories <$> allChainTrajectoryKeygen := by
   unfold explicitGlobalChainKeygen allChainTrajectoryKeygen
     eraseAllChainTrajectories
   simp only [map_bind, bind_pure_comp, Functor.map_map]
-  apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-  intro parameter
-  apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-  intro secret
-  let finish : Digest × QueryCache HashSpec →
-      ProbComp ProgrammedGlobalChainKeygenView := fun rootResult =>
-    let secretKey : SecretKey := (SecretKey.withoutPrecomputation parameter secret)
-    pure {
-      publicKey := ⟨rootResult.1, parameter⟩
-      secretKey
-      cache := rootResult.2
-      table := globalKeygenChainValueTable rootResult.2 secretKey
-    }
-  change evalDist ((simulateQ randomOracle
-      (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-        OracleComp HashSpec Digest)).run ∅ >>= finish) =
-    evalDist (Wots.allChainTrajectoriesFromCache parameter secret ∅
-      allChains >>= fun trajectoryResult =>
-      (simulateQ randomOracle
-        (Merkle.treeNode parameter secret treeHeight Merkle.rootNode :
-          OracleComp HashSpec Digest)).run trajectoryResult.2 >>= finish)
-  conv_lhs => rw [evalDist_bind]
-  conv_rhs => rw [evalDist_bind]
-  rw [evalDist_rootTree_run_eq_allChainTrajectories_then_rootTree parameter
-    secret allChains ∅]
-  simp only [evalDist_bind, bind_assoc]
+  refine EvalDistEq.bind_right _ fun parameter => ?_
+  refine EvalDistEq.bind_right _ fun secret => ?_
+  refine ((evalDistEq_rootTree_run_allChainTrajectories_then_rootTree parameter
+    secret allChains ∅).map _).trans ?_
+  rw [map_bind]
 
-theorem evalDist_actualGlobalChainKeygen_eq_allChainTrajectoryKeygen :
-    evalDist actualGlobalChainKeygen =
-      evalDist (eraseAllChainTrajectories <$> allChainTrajectoryKeygen) :=
-  evalDist_actualGlobalChainKeygen_eq_explicit.trans
-    evalDist_explicitGlobalChainKeygen_eq_allChainTrajectoryKeygen
+theorem evalDistEq_actualGlobalChainKeygen_allChainTrajectoryKeygen :
+    actualGlobalChainKeygen =ᵈ
+      eraseAllChainTrajectories <$> allChainTrajectoryKeygen :=
+  evalDistEq_actualGlobalChainKeygen_explicit.trans
+    evalDistEq_explicitGlobalChainKeygen_allChainTrajectoryKeygen
 
-theorem evalDist_actualGlobalChainKeygen_eq_programmedAllChainTrajectories :
-    evalDist actualGlobalChainKeygen =
-      evalDist (eraseAllChainTrajectories <$>
-        programmedAllChainTrajectoryKeygen) := by
-  calc
-    _ = evalDist (eraseAllChainTrajectories <$>
-        allChainTrajectoryKeygen) :=
-      evalDist_actualGlobalChainKeygen_eq_allChainTrajectoryKeygen
-    _ = evalDist (eraseAllChainTrajectories <$>
-        programmedAllChainTrajectoryKeygen) := by
-      rw [evalDist_map, evalDist_allChainTrajectoryKeygen_eq_programmed,
-        ← evalDist_map]
+theorem evalDistEq_actualGlobalChainKeygen_programmedAllChainTrajectories :
+    actualGlobalChainKeygen =ᵈ
+      eraseAllChainTrajectories <$> programmedAllChainTrajectoryKeygen :=
+  evalDistEq_actualGlobalChainKeygen_allChainTrajectoryKeygen.trans
+    (evalDistEq_allChainTrajectoryKeygen_programmed.map _)
 
 theorem Wots.fixedSeedChainTrajectoriesFromCache_avoids_leaf
     (parameter : PublicParameter) (secret : LeafIndex → ChainIndex → Digest)
@@ -1852,9 +1725,9 @@ theorem programmedAllChainTrajectories_treeValuesFresh
   have hactual : result ∈ support
       (Wots.allChainTrajectoriesFromCache parameter secret ∅
         allChains) := by
-    apply (mem_support_iff_of_evalDist_eq
-      (evalDist_allChainTrajectories_eq_programmed parameter secret allChains ∅
-        allChains_nodup (by simp [AllChainAddressesAbsent])) result).mpr
+    rw [OracleComp.support_eq_of_evalDistEq
+      (evalDistEq_allChainTrajectories_programmed parameter secret allChains ∅
+        allChains_nodup (by simp [AllChainAddressesAbsent]))]
     exact hresult
   intro index _hindex input hinput
   by_cases hzero : index.1.val = 0
@@ -1908,34 +1781,32 @@ theorem programmedGlobalChainTrajectoryMaterial_support_trajectories
   subst material
   exact htrajectories
 
-theorem evalDist_programmedGlobalChainTrajectoryMaterial_table_eq_uniform
+theorem evalDistEq_programmedGlobalChainTrajectoryMaterial_table_uniform
     (parameter : PublicParameter) :
-    evalDist (globalChainTrajectoryMaterialTable <$>
-      programmedGlobalChainTrajectoryMaterial parameter) =
-      evalDist ($ᵗ (GlobalChainValueIndex → Digest)) := by
+    globalChainTrajectoryMaterialTable <$>
+        programmedGlobalChainTrajectoryMaterial parameter =ᵈ
+      ($ᵗ (GlobalChainValueIndex → Digest)) := by
   unfold programmedGlobalChainTrajectoryMaterial
     globalChainTrajectoryMaterialTable
   simp only [map_eq_bind_pure_comp, bind_assoc]
   calc
-    _ = evalDist (Keygen.sampleSecret >>= fun secret =>
+    _ = (Keygen.sampleSecret >>= fun secret =>
           globalChainValueTableOfTrajectories <$>
             (Prod.fst <$> programmedAllChainTrajectoriesFromCache parameter
               secret ∅ allChains)) := by
-      apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-      intro secret
+      refine _root_.bind_congr fun secret => ?_
       simp [map_eq_bind_pure_comp, bind_assoc]
-    _ = evalDist (Keygen.sampleSecret >>= fun secret =>
+    _ =ᵈ (Keygen.sampleSecret >>= fun secret =>
           globalChainValueTableOfTrajectories <$>
-            uniformAllChainTrajectories secret allChains) := by
-      apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-      intro secret
-      rw [evalDist_map,
-        evalDist_programmedAllChainTrajectories_fst_eq_uniform parameter
-          secret allChains ∅,
-        ← evalDist_map]
-    _ = evalDist uniformGlobalChainTableFromTrajectories := rfl
-    _ = evalDist ($ᵗ (GlobalChainValueIndex → Digest)) :=
-      evalDist_uniformGlobalChainTableFromTrajectories_eq_uniform
+            uniformAllChainTrajectories secret allChains) :=
+      EvalDistEq.bind_right _ fun secret =>
+        (evalDistEq_programmedAllChainTrajectories_fst_uniform parameter
+          secret allChains ∅).map _
+    _ = uniformGlobalChainTableFromTrajectories := by
+      simp only [uniformGlobalChainTableFromTrajectories, map_eq_bind_pure_comp,
+        Function.comp_def]
+    _ =ᵈ ($ᵗ (GlobalChainValueIndex → Digest)) :=
+      evalDistEq_uniformGlobalChainTableFromTrajectories_uniform
 
 def globalChainTrajectoryMaterialBase
     (result : GlobalChainTrajectoryMaterial ×
@@ -1945,30 +1816,28 @@ def globalChainTrajectoryMaterialBase
 set_option maxHeartbeats 2000000 in
 set_option maxRecDepth 1000000 in
 set_option linter.constructorNameAsVariable false in
-theorem evalDist_programmedGlobalChainTrajectoryMaterial_table_eq_base
+theorem evalDistEq_programmedGlobalChainTrajectoryMaterial_table_base
     (parameter : PublicParameter) :
-    evalDist (globalChainTrajectoryMaterialTable <$>
-        programmedGlobalChainTrajectoryMaterial parameter) =
-      evalDist (globalChainTrajectoryMaterialBase <$>
-        programmedGlobalChainTrajectoryMaterialWithBase parameter) := by
+    globalChainTrajectoryMaterialTable <$>
+        programmedGlobalChainTrajectoryMaterial parameter =ᵈ
+      globalChainTrajectoryMaterialBase <$>
+        programmedGlobalChainTrajectoryMaterialWithBase parameter := by
   calc
-    _ = evalDist ($ᵗ (GlobalChainValueIndex → Digest)) :=
-      evalDist_programmedGlobalChainTrajectoryMaterial_table_eq_uniform
+    _ =ᵈ ($ᵗ (GlobalChainValueIndex → Digest)) :=
+      evalDistEq_programmedGlobalChainTrajectoryMaterial_table_uniform
         parameter
-    _ = evalDist (globalChainTrajectoryMaterialBase <$>
-        programmedGlobalChainTrajectoryMaterialWithBase parameter) := by
+    _ =ᵈ globalChainTrajectoryMaterialBase <$>
+        programmedGlobalChainTrajectoryMaterialWithBase parameter := by
       unfold programmedGlobalChainTrajectoryMaterialWithBase
         globalChainTrajectoryMaterialBase
       simp only [map_eq_bind_pure_comp, bind_assoc, pure_bind]
       symm
       calc
-        _ = evalDist ($ᵗ (GlobalChainValueIndex → Digest) >>= fun base =>
-              pure base) := by
-          apply evalDist_bind_congr
-          intro base _hbase
-          exact OracleComp.DeferredSampling.evalDist_bind_const_neverFails
-            (programmedGlobalChainTrajectoryMaterial parameter)
-            (probFailure_eq_zero' inferInstance) (pure base)
+        _ =ᵈ ($ᵗ (GlobalChainValueIndex → Digest) >>= fun base =>
+              pure base) :=
+          EvalDistEq.bind_right _ fun base =>
+            OracleComp.EvalDistEq.bind_const
+              (programmedGlobalChainTrajectoryMaterial parameter) (pure base)
         _ = _ := by simp
 
 structure CoupledGlobalChainKeygenView where
@@ -2033,10 +1902,9 @@ theorem programmedGlobalChainTrajectoryMaterial_table_eq_keygenTable
   have hactual : material.2 ∈ support
       (Wots.allChainTrajectoriesFromCache parameter material.1 ∅
         allChains) := by
-    apply (mem_support_iff_of_evalDist_eq
-      (evalDist_allChainTrajectories_eq_programmed parameter material.1
-        allChains ∅ allChains_nodup
-          (by simp [AllChainAddressesAbsent])) material.2).mpr
+    rw [OracleComp.support_eq_of_evalDistEq
+      (evalDistEq_allChainTrajectories_programmed parameter material.1
+        allChains ∅ allChains_nodup (by simp [AllChainAddressesAbsent]))]
     exact hprogrammed
   exact Wots.allChainTrajectoriesFromCache_globalTable_eq parameter
     material.1 material.2 tree.2 hactual
@@ -2054,11 +1922,11 @@ def CoupledGlobalChainKeygenView.toProgrammedView
 
 set_option maxHeartbeats 2000000 in
 set_option maxRecDepth 1000000 in
-theorem evalDist_coupledGlobalChainKeygen_toProgrammedView_eq
+theorem evalDistEq_coupledGlobalChainKeygen_toProgrammedView
     (parameter : PublicParameter) :
-    evalDist (CoupledGlobalChainKeygenView.toProgrammedView parameter <$>
-      coupledGlobalChainKeygenExperiment parameter) =
-    evalDist (programmedGlobalChainTrajectoryMaterial parameter >>=
+    CoupledGlobalChainKeygenView.toProgrammedView parameter <$>
+      coupledGlobalChainKeygenExperiment parameter =ᵈ
+    (programmedGlobalChainTrajectoryMaterial parameter >>=
       fun material =>
       (simulateQ randomOracle
         (Merkle.treeNode parameter material.1 treeHeight Merkle.rootNode :
@@ -2073,8 +1941,7 @@ theorem evalDist_coupledGlobalChainKeygen_toProgrammedView_eq
   unfold coupledGlobalChainKeygenExperiment
   simp only [map_eq_bind_pure_comp, bind_assoc, pure_bind,
     Function.comp_apply]
-  apply evalDist_bind_congr
-  intro material hmaterial
+  refine EvalDistEq.bind_congr_of_support _ fun material hmaterial => ?_
   let finish : Digest × QueryCache HashSpec →
       ProbComp ProgrammedGlobalChainKeygenView := fun rootResult => pure {
     publicKey := ⟨rootResult.1, parameter⟩
@@ -2085,18 +1952,17 @@ theorem evalDist_coupledGlobalChainKeygen_toProgrammedView_eq
   }
   symm
   calc
-    evalDist ((simulateQ randomOracle
+    (simulateQ randomOracle
           (Merkle.treeNode parameter material.1 treeHeight Merkle.rootNode :
-            OracleComp HashSpec Digest)).run material.2.2 >>= finish) =
-      evalDist (((fun tree : List Digest × QueryCache HashSpec =>
+            OracleComp HashSpec Digest)).run material.2.2 >>= finish =ᵈ
+      ((fun tree : List Digest × QueryCache HashSpec =>
           (CacheReplay.treeNode tree.2 parameter material.1
             treeHeight Merkle.rootNode, tree.2)) <$>
             treeValues parameter material.1 allTreeValueIndices
-              material.2.2) >>= finish) := by
-        rw [evalDist_bind,
-          evalDist_rootTree_run_eq_treeValues_root_cache,
-          ← evalDist_bind]
-    _ = evalDist (treeValues parameter material.1 allTreeValueIndices
+              material.2.2) >>= finish :=
+      (evalDistEq_rootTree_run_treeValues_root_cache parameter material.1
+        material.2.2).bind_left finish
+    _ =ᵈ (treeValues parameter material.1 allTreeValueIndices
           material.2.2 >>= fun tree =>
         pure (CoupledGlobalChainKeygenView.toProgrammedView parameter {
           secret := material.1
@@ -2106,8 +1972,7 @@ theorem evalDist_coupledGlobalChainKeygen_toProgrammedView_eq
         })) := by
       simp only [map_eq_bind_pure_comp, bind_assoc, pure_bind,
         Function.comp_apply]
-      apply evalDist_bind_congr
-      intro tree htree
+      refine EvalDistEq.bind_congr_of_support _ fun tree htree => ?_
       unfold finish CoupledGlobalChainKeygenView.toProgrammedView
         CoupledGlobalChainKeygenView.root
       rw [programmedGlobalChainTrajectoryMaterial_table_eq_keygenTable
@@ -2121,22 +1986,22 @@ noncomputable def coupledGlobalChainKeygen :
 
 set_option maxHeartbeats 2000000 in
 set_option maxRecDepth 1000000 in
-theorem evalDist_coupledGlobalChainKeygen_eq_programmedTrajectories :
-    evalDist coupledGlobalChainKeygen =
-      evalDist (eraseAllChainTrajectories <$>
-        programmedAllChainTrajectoryKeygen) := by
+theorem evalDistEq_coupledGlobalChainKeygen_programmedTrajectories :
+    coupledGlobalChainKeygen =ᵈ
+      eraseAllChainTrajectories <$> programmedAllChainTrajectoryKeygen := by
   unfold coupledGlobalChainKeygen programmedAllChainTrajectoryKeygen
     eraseAllChainTrajectories
   simp only [map_eq_bind_pure_comp, bind_assoc, pure_bind,
     Function.comp_apply]
-  apply OracleComp.DeferredSampling.evalDist_bind_congr_left
-  intro parameter
-  change evalDist
-      (CoupledGlobalChainKeygenView.toProgrammedView parameter <$>
-        coupledGlobalChainKeygenExperiment parameter) = _
-  rw [evalDist_coupledGlobalChainKeygen_toProgrammedView_eq parameter]
-  unfold programmedGlobalChainTrajectoryMaterial
-  simp only [bind_assoc, pure_bind]
+  refine EvalDistEq.bind_right _ fun parameter => ?_
+  calc
+    _ = CoupledGlobalChainKeygenView.toProgrammedView parameter <$>
+        coupledGlobalChainKeygenExperiment parameter := by
+      simp only [map_eq_bind_pure_comp, Function.comp_def]
+    _ =ᵈ _ := evalDistEq_coupledGlobalChainKeygen_toProgrammedView parameter
+    _ = _ := by
+      unfold programmedGlobalChainTrajectoryMaterial
+      simp only [bind_assoc, pure_bind]
 
 def ProgrammedGlobalChainKeygenRelation
     (left : ProgrammedGlobalChainKeygenView)

@@ -212,7 +212,8 @@ def fallbackForgery : Forgery := { message := { context := [], message := [] }, 
 /-- The verifier, as world queries of the game. -/
 noncomputable def verifyShare (pk : PublicKey) (forgery : Forgery) : OracleComp ShareSpec Bool :=
   simulateQ (⟨fun world => (query (spec := ShareSpec) (worldQuery world) :
-      OracleComp ShareSpec (OracleWorld.Range world))⟩ : QueryImpl OracleWorld (OracleComp ShareSpec))
+      OracleComp ShareSpec (OracleWorld.Range world))⟩ :
+      QueryImpl OracleWorld (OracleComp ShareSpec))
     (Scheme.verify (m := OracleComp OracleWorld) pk forgery.message forgery.signature)
 
 /-- **The computation both games run.** -/

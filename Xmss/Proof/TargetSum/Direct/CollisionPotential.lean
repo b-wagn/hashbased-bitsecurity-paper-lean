@@ -14,7 +14,6 @@ epoch raises its expectation by at most `collisionRate q` (`expected_leafPotenti
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
 
 open Xmss.Generic
 
@@ -42,6 +41,9 @@ theorem realP_ge : 1 / 2 ^ 15 ≤ realP := by
     TargetSum.acceptanceProbability_ne_top).mpr TargetSum.acceptanceProbability_lower.le
   rw [show (1 : ℝ) / 2 ^ 15 = 32768⁻¹ by norm_num]
   simpa [realP, ENNReal.toReal_div] using h
+
+/-- Stated with `≤`: a `0 < realD` term makes Lean whnf the real literal. -/
+theorem realD_nonneg : 0 ≤ realD := by unfold realD; norm_num
 
 theorem ofReal_realP : ENNReal.ofReal realP = TargetSum.acceptanceProbability :=
   ENNReal.ofReal_toReal TargetSum.acceptanceProbability_ne_top
@@ -110,9 +112,9 @@ theorem leafMain_C_add (K V C extra : ℝ) :
 theorem leafMain_C_mono {K V C C' : ℝ} (hC : C ≤ C') :
     leafMain realN realD realM realP ((q : ℝ) + 1) K V C ≤
       leafMain realN realD realM realP ((q : ℝ) + 1) K V C' := by
-  have hpD : 0 < realP * realD := mul_pos realP_pos (by unfold realD; norm_num)
+  have hpD : 0 ≤ realP * realD := mul_nonneg realP_pos.le realD_nonneg
   unfold leafMain
-  have := div_le_div_of_nonneg_right hC hpD.le
+  have := div_le_div_of_nonneg_right hC hpD
   linarith
 
 /-! ### One fresh query at an epoch -/
@@ -131,7 +133,7 @@ theorem probEvent_uniform_mem (T : Set Digest) :
       (T.ncard : ℝ≥0∞) := by
     rw [← Set.ncard_coe_finset, hset]
   have hdigest : (Fintype.card Digest : ℝ≥0∞) = ((2 ^ digestBits : ℕ) : ℝ≥0∞) := by
-    rw [card_bitVec]
+    rw [Fintype.card_bitVec]
   rw [hcard, hdigest]
 
 theorem tsum_uniform_ite (event : Digest → Prop) [DecidablePred event] (a b : ℝ≥0∞) :
@@ -141,15 +143,18 @@ theorem tsum_uniform_ite (event : Digest → Prop) [DecidablePred event] (a b : 
       Pr{let x ← $ᵗ Digest}[x = output] * (if event output then a else 0) +
         Pr{let x ← $ᵗ Digest}[x = output] * (if ¬ event output then b else 0) := by
     intro output
-    by_cases h : event output <;> simp [h]
+    by_cases h : event output
+    · rw [ite_eq_left h, ite_eq_left h, ite_eq_right (not_not_intro h), mul_zero, add_zero]
+    · rw [ite_eq_right h, ite_eq_right h, ite_eq_left h, mul_zero, zero_add]
   simp_rw [hsplit]
   rw [ENNReal.tsum_add, OracleComp.prEvent_eq_tsum_ite, OracleComp.prEvent_eq_tsum_ite, ← ENNReal.tsum_mul_right,
     ← ENNReal.tsum_mul_right]
-  congr 1 <;> refine tsum_congr fun output => ?_ <;> split_ifs <;> simp
+  congr 1 <;> refine tsum_congr fun output => ?_ <;> split_ifs <;>
+    simp only [mul_zero, zero_mul]
 
 theorem tsum_uniform_const (value : ℝ≥0∞) :
     ∑' output, Pr{let x ← $ᵗ Digest}[x = output] * value = value := by
-  rw [ENNReal.tsum_mul_right, OracleComp.tsum_prEvent_eq_one (probFailure_uniformSample _), one_mul]
+  rw [ENNReal.tsum_mul_right, OracleComp.tsum_prEvent_eq_one, one_mul]
 
 theorem probEvent_invalid_eq :
     Pr{let output ← $ᵗ Digest}[¬ Code.ValidDigest (output)] =
@@ -177,7 +182,7 @@ theorem expected_leafPotential_cacheQuery_le (hq : q + 1 ≤ 2 ^ 127)
       ENNReal.ofReal (leafPotential q parameter cache leafIndex) + collisionRate q := by
   classical
   have h := hyp q hq
-  have hpD : 0 < realP * realD := mul_pos realP_pos (by unfold realD; norm_num)
+  have hpD : 0 ≤ realP * realD := mul_nonneg realP_pos.le realD_nonneg
   set K : ℝ := ((entries parameter cache leafIndex).ncard : ℝ)
   set V : ℝ := ((validEntries parameter cache leafIndex).ncard : ℝ)
   set C : ℝ := ((partneredEntries parameter cache leafIndex).ncard : ℝ)
@@ -292,14 +297,14 @@ theorem expected_leafPotential_cacheQuery_le (hq : q + 1 ≤ 2 ^ 127)
       rw [hzero, add_zero]
     _ = ENNReal.ofReal (realP * A1 + (1 - realP) * A0 +
           (validDigests parameter cache leafIndex).ncard / realN * (2 / (realP * realD)) + R) := by
-      have hN : 0 < realN := by unfold realN; positivity
+      have hN : 0 ≤ realN := by unfold realN; positivity
       have hhit0 : 0 ≤ ((validDigests parameter cache leafIndex).ncard : ℝ) / realN :=
-        div_nonneg (Nat.cast_nonneg _) hN.le
+        div_nonneg (Nat.cast_nonneg _) hN
       have h1p : 0 ≤ 1 - realP := by linarith [realP_le_one]
       have ht1 : 0 ≤ realP * A1 := mul_nonneg realP_pos.le hA1
       have ht2 : 0 ≤ (1 - realP) * A0 := mul_nonneg h1p hA0
       have ht3 : 0 ≤ ((validDigests parameter cache leafIndex).ncard : ℝ) / realN *
-          (2 / (realP * realD)) := mul_nonneg hhit0 (div_nonneg (by norm_num) hpD.le)
+          (2 / (realP * realD)) := mul_nonneg hhit0 (div_nonneg (by norm_num) hpD)
       rw [← ofReal_realP, hhitProb, ← ENNReal.ofReal_mul realP_pos.le,
         ← ENNReal.ofReal_mul h1p, ← ENNReal.ofReal_mul hhit0,
         ← ENNReal.ofReal_add ht1 ht2, ← ENNReal.ofReal_add (add_nonneg ht1 ht2) ht3,

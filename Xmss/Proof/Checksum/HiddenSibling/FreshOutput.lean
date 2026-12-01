@@ -20,8 +20,6 @@ set_option linter.constructorNameAsVariable false
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.Checksum.HiddenSibling
@@ -43,7 +41,7 @@ theorem probEvent_bind_le_of_imp {α β : Type} (head : ProbComp α) (tail : α 
       exact mul_le_of_le_one_right' (prEvent_le_one _)
     · rw [if_neg hevent]
       have hzero : Pr{let x ← tail a}[event x] = 0 :=
-        probEvent_eq_zero fun b hb hb' => hevent (himp a ha b hb hb')
+        prEvent_eq_zero_of_forall_mem_support _ _ fun b hb hb' => hevent (himp a ha b hb hb')
       rw [hzero, mul_zero]
   · rw [(prEvent_eq_zero_of_not_mem_support _) ha, zero_mul]
     exact zero_le
@@ -57,7 +55,7 @@ theorem probEvent_injective_comp_le {α β γ : Type} (computation : ProbComp α
   · obtain ⟨preimage, rfl⟩ := hrange
     simpa only [hencode.eq_iff] using hbound preimage
   · push Not at hrange
-    rw [probEvent_eq_zero fun a _ ha => hrange _ ha]
+    rw [prEvent_eq_zero_of_forall_not _ _ fun a ha => hrange _ ha]
     exact zero_le
 
 theorem tsum_probOutput_mul_le_of_mem_support {β : Type} (computation : ProbComp β)
@@ -199,9 +197,8 @@ theorem probEvent_rootTree_treeNode_le (parameter : PublicParameter)
     Pr{let result ← ((simulateQ randomOracle
         (Generic.Merkle.treeNode parameter secret treeHeight Generic.Merkle.rootNode :
           OracleComp HashSpec Digest)).run ∅)}[CacheReplay.treeNode result.2 parameter secret levels node = target] ≤ digestInverse := by
-  rw [probEvent_congr' (fun _ _ => Iff.rfl)
-    (evalDist_rootTree_run_eq_treeNode_then_rootTree parameter secret levels node hlevels
-      hvalid ∅)]
+  rw [(evalDistEq_rootTree_run_treeNode_then_rootTree parameter secret levels node hlevels
+    hvalid ∅).prEvent_eq]
   refine (probEvent_bind_le_of_imp _ _ _ (fun warm => warm.1 = target) ?_).trans
     (probEvent_treeNode_le parameter secret levels node hlevels hvalid target)
   intro warm hwarm result hresult hevent
@@ -221,9 +218,8 @@ theorem probEvent_rootTree_chainValue_le (parameter : PublicParameter)
           OracleComp HashSpec Digest)).run ∅)}[Wots.walk
         (CacheView.chainStep result.2 parameter leafIndex chain) 0 steps
         (secret leafIndex chain) = target] ≤ digestInverse := by
-  rw [probEvent_congr' (fun _ _ => Iff.rfl)
-    (evalDist_rootTree_run_eq_chainWalk_then_rootTree parameter secret leafIndex chain steps
-      hsteps ∅)]
+  rw [(evalDistEq_rootTree_run_chainWalk_then_rootTree parameter secret leafIndex chain steps
+    hsteps ∅).prEvent_eq]
   refine (probEvent_bind_le_of_imp _ _ _ (fun warm => warm.1 = target) ?_).trans
     (probEvent_chainWalk_le parameter leafIndex chain steps hpositive hsteps _ target)
   intro warm hwarm result hresult hevent

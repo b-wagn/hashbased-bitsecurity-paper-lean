@@ -24,8 +24,9 @@ open CanonicalGraph RedrawCell ShareGame
 /-- **The walk's warm cache is the table's union cache over nothing.** -/
 theorem warm_eq_unionCache (setup : Setup) :
     setup.warm = unionCache setup.publicSeed setup.table ∅ := by
-  funext input
+  ext input : 1
   rw [unionCache, openCache_total]
+  dsimp only
   cases h : Programming.cacheFrom setup.publicSeed setup.table.1
     (fullOutput setup.table.1 setup.table.2) Programming.order ∅ input with
   | none => rw [Setup.warm, h]; rfl
