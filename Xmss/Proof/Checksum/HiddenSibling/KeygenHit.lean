@@ -17,8 +17,6 @@ is unpredictable (`FreshOutput.lean`).
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.Checksum.HiddenSibling
@@ -60,7 +58,7 @@ theorem probEvent_sampleSecret_apply (leafIndex : LeafIndex) (chain : Generic.Ch
   rw [probEvent_uniformFun_apply leafIndex (fun values : Generic.ChainIndex → Digest =>
       values chain = target)]
   rw [probEvent_uniformFun_apply chain (fun value : Digest => value = target),
-    probEvent_eq_eq_probOutput, probOutput_uniformSample]
+    SampleableType.prEvent_uniformSample_eq_singleton]
   have hcard : Fintype.card Digest = 2 ^ digestBits := by simp
   rw [hcard]
 
@@ -122,7 +120,7 @@ theorem probEvent_rootTree_cached_le (parameter : PublicParameter)
   rcases Classical.em (∃ domain, AtHashAddress parameter domain input) with
     ⟨domain, hdomain⟩ | hunaddressed
   swap
-  · rw [probEvent_eq_zero fun result hresult hcached =>
+  · rw [prEvent_eq_zero_of_forall_mem_support _ _ fun result hresult hcached =>
       hcached (rootTree_cache_none_unaddressed parameter secret input hunaddressed result hresult)]
     exact zero_le
   have hinput := eq_tweakableHashInput_of_atHashAddress parameter domain input hdomain
@@ -152,7 +150,7 @@ theorem probEvent_rootTree_cached_le (parameter : PublicParameter)
         _ ≤ Pr{let result ← tree}[CacheView.chainInput parameter leafIndex chain step
                 (Wots.walk (CacheView.chainStep result.2 parameter leafIndex chain) 0
                   step.val (secret leafIndex chain)) = input] :=
-          prEvent_mono fun result hresult hcached => himp result hresult hcached
+          prEvent_mono_of_support _ _ _ fun result hresult hcached => himp result hresult hcached
         _ ≤ digestInverse :=
           probEvent_injective_comp_le tree _ _
             (CacheView.chainInput_injective parameter leafIndex chain step) _
@@ -176,7 +174,7 @@ theorem probEvent_rootTree_cached_le (parameter : PublicParameter)
         _ ≤ Pr{let result ← tree}[CacheView.leafInput parameter leafIndex
                 (CacheReplay.oneTimePublicKey result.2 parameter secret leafIndex) =
                 input] :=
-          prEvent_mono fun result hresult hcached => himp result hresult hcached
+          prEvent_mono_of_support _ _ _ fun result hresult hcached => himp result hresult hcached
         _ ≤ digestInverse := by
           refine probEvent_injective_comp_le tree _ _
             (CacheView.leafInput_injective parameter leafIndex) _ (fun target => ?_)
@@ -184,7 +182,7 @@ theorem probEvent_rootTree_cached_le (parameter : PublicParameter)
           calc
             _ ≤ Pr{let result ← tree}[Wots.walk (CacheView.chainStep result.2 parameter leafIndex firstChain)
                     0 (chainLength - 1) (secret leafIndex firstChain) = target firstChain] :=
-              prEvent_mono fun result _ hequal => by
+              prEvent_mono _ _ _ fun result hequal => by
                 rw [← hequal]
                 rfl
             _ ≤ digestInverse :=
@@ -230,18 +228,18 @@ theorem probEvent_rootTree_cached_le (parameter : PublicParameter)
                       (Generic.Merkle.childNode node false),
                     CacheReplay.treeNode result.2 parameter secret level.val
                       (Generic.Merkle.childNode node true)) = input] :=
-            prEvent_mono fun result hresult hcached => himp result hresult hcached
+            prEvent_mono_of_support _ _ _ fun result hresult hcached => himp result hresult hcached
           _ ≤ digestInverse := by
             refine probEvent_injective_comp_le tree _ _ hinjective _ (fun target => ?_) input
             calc
               _ ≤ Pr{let result ← tree}[CacheReplay.treeNode result.2 parameter secret level.val
                       (Generic.Merkle.childNode node false) = target.1] :=
-                prEvent_mono fun result _ hequal => by rw [← hequal]
+                prEvent_mono _ _ _ fun result hequal => by rw [← hequal]
               _ ≤ digestInverse :=
                 probEvent_rootTree_treeNode_le parameter secret level.val _
                   (by have := level.isLt; omega)
                   (childNode_subtreeValid level.val node false hparentValid) target.1
-      · rw [probEvent_eq_zero fun result hresult hcached => hcached
+      · rw [prEvent_eq_zero_of_forall_mem_support _ _ fun result hresult hcached => hcached
           (rootTree_cache_none_of_zero_bound parameter secret _ input hdomain
             (by
               have h := Merkle.treeNode_queryBound_merkleAddress parameter secret level node
@@ -255,7 +253,7 @@ theorem probEvent_rootTree_cached_le (parameter : PublicParameter)
             result hresult)]
         exact zero_le
   | encoding leafIndex =>
-      rw [probEvent_eq_zero fun result hresult hcached => hcached
+      rw [prEvent_eq_zero_of_forall_mem_support _ _ fun result hresult hcached => hcached
         (rootTree_cache_none_of_zero_bound parameter secret _ input hdomain
           (Merkle.treeNode_queryBound_zero_encodingAddress parameter secret leafIndex
             treeHeight Generic.Merkle.rootNode) result hresult)]

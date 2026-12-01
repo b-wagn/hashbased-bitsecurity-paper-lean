@@ -121,11 +121,12 @@ theorem Wots.allChainTrajectoriesFromCache_chainWalk_run_eq_pure
   have hwalk : (trajectory.back, walkAfter) ∈ support
       ((simulateQ randomOracle
         (Wots.chainWalk parameter leafIndex chain 0 (chainLength - 1)
-          (secret leafIndex chain) : OracleComp HashSpec Digest)).run walkBefore) :=
-    (mem_support_iff_of_evalDist_eq
-      (evalDist_chainTrajectory_run_cache_eq_chainWalk_run_cache
+          (secret leafIndex chain) : OracleComp HashSpec Digest)).run walkBefore) := by
+    rw [← OracleComp.support_eq_of_evalDistEq
+      (evalDistEq_chainTrajectory_run_cache_chainWalk_run_cache
         parameter leafIndex chain 0 (chainLength - 1) (secret leafIndex chain)
-          walkBefore) (trajectory.back, walkAfter)).mp hmapped
+          walkBefore)]
+    exact hmapped
   have hwalkLe : walkAfter ≤ largerCache :=
     hwalkAfter.trans (hafter.trans hle)
   have hreplay :=
@@ -213,10 +214,12 @@ theorem programmedGlobalChainTrajectoryMaterial_edgesMatch
   have hprogrammedTrajectories :=
     programmedGlobalChainTrajectoryMaterial_support_trajectories parameter
       material hmaterial
-  have heq := evalDist_allChainTrajectories_eq_programmed parameter material.1
+  have heq := evalDistEq_allChainTrajectories_programmed parameter material.1
     allChains ∅ allChains_nodup (by simp [AllChainAddressesAbsent])
-  have hactual := (mem_support_iff_of_evalDist_eq heq material.2).mpr
-    hprogrammedTrajectories
+  have hactual : material.2 ∈ support
+      (Wots.allChainTrajectoriesFromCache parameter material.1 ∅ allChains) := by
+    rw [OracleComp.support_eq_of_evalDistEq heq]
+    exact hprogrammedTrajectories
   exact Wots.allChainTrajectoriesFromCache_edgesMatch parameter material.1
     material.2 hactual
 
@@ -436,16 +439,8 @@ theorem relTriple_globalLeafHash_fixed_run
           OracleComp HashSpec Digest)).run rightCache)
       (TreeCacheResult parameter leftSecret rightSecret leftEndpoints
         rightEndpoints) := by
-  change RelTriple
-    ((fun result : Digest × QueryCache HashSpec =>
-      (result.1, result.2)) <$>
-        (randomOracle (CacheView.leafInput parameter leafIndex
-          (leftEndpoints leafIndex))).run leftCache)
-    ((fun result : Digest × QueryCache HashSpec =>
-      (result.1, result.2)) <$>
-        (randomOracle (CacheView.leafInput parameter leafIndex
-          (rightEndpoints leafIndex))).run rightCache) _
-  apply relTriple_map
+  simp only [Hashing.leafHash, Hashing.tweakableHash, Hashing.oracleHash,
+    simulateQ_HasQuery_query]
   apply relTriple_post_mono
     (relTriple_randomOracle_globalLeaf_fixed parameter leftEndpoints
       rightEndpoints leftSecret rightSecret leftCache rightCache hcache
@@ -460,10 +455,9 @@ theorem programmedGlobalChainTrajectoryMaterial_support_as_actual
     material.2 ∈ support
       (Wots.allChainTrajectoriesFromCache parameter material.1 ∅
         allChains) := by
-  apply (mem_support_iff_of_evalDist_eq
-    (evalDist_allChainTrajectories_eq_programmed parameter material.1
-      allChains ∅ allChains_nodup (by
-        simp [AllChainAddressesAbsent])) material.2).mpr
+  rw [OracleComp.support_eq_of_evalDistEq
+    (evalDistEq_allChainTrajectories_programmed parameter material.1
+      allChains ∅ allChains_nodup (by simp [AllChainAddressesAbsent]))]
   exact programmedGlobalChainTrajectoryMaterial_support_trajectories
     parameter material hmaterial
 
@@ -623,16 +617,8 @@ theorem relTriple_globalNodeHash_run_with_endpoint_matches
           OracleComp HashSpec Digest)).run rightCache)
       (TreeCacheResult parameter leftSecret rightSecret leftEndpoints
         rightEndpoints) := by
-  change RelTriple
-    ((fun result : Digest × QueryCache HashSpec =>
-      (result.1, result.2)) <$>
-        (randomOracle (CacheView.merkleInput parameter level node
-          leftChild rightChild)).run leftCache)
-    ((fun result : Digest × QueryCache HashSpec =>
-      (result.1, result.2)) <$>
-        (randomOracle (CacheView.merkleInput parameter level node
-          leftChild rightChild)).run rightCache) _
-  apply relTriple_map
+  simp only [Hashing.nodeHash, Hashing.tweakableHash, Hashing.oracleHash,
+    simulateQ_HasQuery_query]
   apply relTriple_post_mono
     (relTriple_randomOracle_globalMerkle_with_endpoint_matches parameter
       leftEndpoints rightEndpoints leftSecret rightSecret leftCache rightCache
@@ -804,14 +790,11 @@ theorem relTriple_globalMaterial_allLeafValues_run
   have hzero : ∀ index ∈ treeValueIndicesAtHeight 0,
       index.1.val = 0 := by
     intro index hindex
-    rw [treeValueIndicesAtHeight, List.mem_ofFn] at hindex
-    obtain ⟨node, rfl⟩ := hindex
+    obtain ⟨node, rfl⟩ := List.mem_ofFn.mp hindex
     rfl
   have hordered : (treeValueIndicesAtHeight 0).Pairwise
       TreeValueIndex.Precedes := by
-    simp only [treeValueIndicesAtHeight, List.pairwise_ofFn]
-    intro leftNode rightNode hlt
-    exact Or.inr ⟨rfl, hlt⟩
+    exact List.pairwise_ofFn.mpr fun _ _ hlt => Or.inr ⟨rfl, hlt⟩
   have hleftFresh : TreeValuesFresh parameter
       (treeValueIndicesAtHeight 0) left.2.2 := by
     have hall := programmedAllChainTrajectories_treeValuesFresh parameter left.1
@@ -1170,9 +1153,7 @@ theorem relTriple_globalMaterial_merkleHeight_run
         (childTreeValueIndex_mem_below current hcurrentPositive true)
   have hordered : (treeValueIndicesAtHeight height).Pairwise
       TreeValueIndex.Precedes := by
-    simp only [treeValueIndicesAtHeight, List.pairwise_ofFn]
-    intro leftNode rightNode hlt
-    exact Or.inr ⟨rfl, hlt⟩
+    exact List.pairwise_ofFn.mpr fun _ _ hlt => Or.inr ⟨rfl, hlt⟩
   have hcoupling := relTriple_globalMaterial_merkleTreeValues_run parameter
     left right (treeValueIndicesAtHeight height)
       (treeValueIndicesBelow height.val) leftBase rightBase hchildren hordered
