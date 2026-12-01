@@ -69,7 +69,7 @@ theorem expected_stopped_probe_hazards_le (adversary : Adversary) (q : ℕ) (hpo
     _ = _ := by
       simp_rw [mul_add]
       rw [ENNReal.tsum_add, ENNReal.tsum_mul_right,
-        OracleComp.tsum_prEvent_eq_one (probFailure_of_liftM_PMF _), one_mul, ← ENNReal.tsum_mul_left]
+        OracleComp.tsum_prEvent_eq_one, one_mul, ← ENNReal.tsum_mul_left]
       congr 1
       apply tsum_congr
       intro result
@@ -84,8 +84,7 @@ theorem stopped_probedHit_probability_le (adversary : Adversary) (q : ℕ) (hpos
   have hhit : Pr{let x ← Deciding.coupledFirstLaneProgram (Deciding.publicPrefixExecution (stoppedAdversary q adversary))}[(CoupledFreshProbedHit q) x] =
       Pr{let result ← Deciding.coupledFirstLaneProgram (publicFreshPrefixProbeExecution q (stoppedAdversary q adversary))}[FirstLaneOracleSimulation.CombinedHit result.1.2 (FirstLaneOracleSimulation.enforceHazardTrace (q + 1) result.2.2)] := by
     rw [coupledFreshPrefixProbe_eq_map, prEvent_map]
-    apply probEvent_congr' (fun result _ => ?_) rfl
-    simp only [Function.comp_def]
+    refine prEvent_congr _ _ _ fun result => ?_
     rw [FirstLaneOracleSimulation.enforceHazardTrace_eq_self_of_count_le _ _ (hazardCount_appendFreshPrefixProbe_le q _ _ _)]
     rfl
   rw [hhit]

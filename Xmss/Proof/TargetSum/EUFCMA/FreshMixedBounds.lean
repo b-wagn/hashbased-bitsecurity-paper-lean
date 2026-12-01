@@ -38,7 +38,7 @@ theorem freshMixedPrefixProbability_le_of_cached (adversary : Adversary) (D : �
       simp only [bind_pure_comp, prEvent_map, Function.comp_def]
       by_cases hvalid : Code.ValidDigest (output)
       · rw [if_pos hvalid]
-        apply le_trans (probEvent_mono'' (fun _ h => h.2))
+        apply le_trans (prEvent_mono _ _ _ fun _ h => h.2)
         apply (mixedPrefix_probability_le_direct adversary D hD _).trans
         exact hgeneral.trans (by simp only [add_assoc]; exact add_le_add le_rfl (le_add_left le_rfl))
       · rw [if_neg hvalid, add_zero]
@@ -47,13 +47,11 @@ theorem freshMixedPrefixProbability_le_of_cached (adversary : Adversary) (D : �
           | none => rfl
           | some encoding => exact (hvalid ⟨encoding, hdecode⟩).elim
         simp only [hnone]
-        refine (le_of_eq ?_).trans hcached
-        congr 1
-        funext result
-        exact propext (freshMixedPrefixEvent_none result.1 result.2)
+        refine (prEvent_congr _ _ _ fun result => ?_).le.trans hcached
+        exact freshMixedPrefixEvent_none result.1 result.2
     _ = _ := by
       simp only [mul_add, ENNReal.tsum_add, ENNReal.tsum_mul_right,
-        OracleComp.tsum_prEvent_eq_one (probFailure_of_liftM_PMF _), one_mul]
+        OracleComp.tsum_prEvent_eq_one, one_mul]
       congr 1
       rw [← TargetSum.probEvent_validDigest_uniform, OracleComp.prEvent_eq_tsum_ite,
         ← ENNReal.tsum_mul_right]

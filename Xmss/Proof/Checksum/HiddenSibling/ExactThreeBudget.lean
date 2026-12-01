@@ -7,8 +7,6 @@ import Xmss.Proof.TargetSum.Direct.ReferenceSeedQueries
 open OracleComp OracleSpec ENNReal
 open Xmss.Generic
 
-set_option backward.isDefEq.respectTransparency false
-
 namespace Xmss.Checksum.HiddenSibling
 
 theorem hashFree_signedProbability_le_signRate (adversary : Adversary)
@@ -140,7 +138,7 @@ theorem threeBudget_with_seed_le (adversary : Adversary)
   have hsplit : Pr{let execution ← detailedGameWithCache precomputedScheme adversary}[execution.1.won = true] ≤
       Pr{let execution ← detailedGameWithCache precomputedScheme adversary}[execution.1.won = true ∧ execution.1.signingLog ≠ []] +
       Pr{let execution ← detailedGameWithCache precomputedScheme adversary}[execution.1.won = true ∧ execution.1.signingLog = []] := by
-    refine (prEvent_mono fun execution _ hwin => ?_).trans (prEvent_or_le _ _ _)
+    refine (prEvent_mono _ _ _ fun execution hwin => ?_).trans (prEvent_or_le _ _ _)
     by_cases hlog : execution.1.signingLog = []
     · exact Or.inr ⟨hwin, hlog⟩
     · exact Or.inl ⟨hwin, hlog⟩

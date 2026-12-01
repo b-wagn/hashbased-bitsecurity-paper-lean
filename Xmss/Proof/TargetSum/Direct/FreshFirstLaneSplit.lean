@@ -12,7 +12,6 @@ value. The encoding collision is paid by the source's acceptance credit. -/
 open OracleComp OracleSpec ENNReal
 open scoped Classical
 
-
 open Xmss.Generic
 
 namespace Xmss.TargetSum.Deciding

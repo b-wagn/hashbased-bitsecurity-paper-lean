@@ -9,8 +9,6 @@ the verifier's fresh encoding in one first-lane prefix experiment. -/
 open OracleComp OracleSpec ENNReal
 open scoped Classical
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 attribute [local irreducible] Xmss.TargetSum.decodeDigest
@@ -73,10 +71,9 @@ theorem sourcePrefixFinish_freshFirstLane_probability_le_mixed_add_encoding (adv
   by_cases hfresh : ¬ Unforgeability.SigningTranscript.ContainsRequest prefixResult.2.2.toSigningLog prefixResult.1
   · simp only [FreshMixedPrefixEvent, hfresh, not_false_eq_true, true_and]
     apply le_trans _ (sourcePrefixFinish_firstLane_probability_le_mixed_add_encoding adversary key hkey prefixResult hprefix)
-    exact probEvent_mono'' (fun _ hevent => hevent.2)
+    exact prEvent_mono _ _ _ fun _ hevent => hevent.2
   · have hzero : Pr{let result ← Deciding.sourcePrefixFinish key prefixResult}[SourceWinningFreshFirstLane (key, result)] = 0 := by
-      apply probEvent_eq_zero
-      intro result hresult hevent
+      refine prEvent_eq_zero_of_forall_mem_support _ _ fun result hresult hevent => ?_
       exact hfresh (sourcePrefixFinish_standardFresh adversary key prefixResult hprefix result hresult hevent.1)
     rw [hzero]
     exact zero_le
@@ -90,7 +87,7 @@ theorem freshMixedPrefixProbability_eq_prefix (adversary : Adversary) :
         (Code.decodeDigest (pair.2))] := by
   unfold freshMixedPrefixProbability mixedEncodingPrefixProgram
   apply CappedExecution.probEvent_eq_of_evalDist_eq
-  exact OracleComp.DeferredSampling.evalDist_bind_comm ($ᵗ Digest) (Deciding.sourcePrefixProgram adversary)
+  exact OracleComp.EvalDistEq.bind_bind_swap ($ᵗ Digest) (Deciding.sourcePrefixProgram adversary)
     (fun output prefixPair => pure (prefixPair, output))
 
 theorem freshFirstLane_probability_le_mixed_add_encoding (adversary : Adversary) :

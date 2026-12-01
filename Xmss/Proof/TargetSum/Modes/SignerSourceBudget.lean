@@ -8,8 +8,6 @@ first-lane coupling. -/
 
 open OracleComp OracleSpec
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.TargetSum.Modes
@@ -77,9 +75,8 @@ theorem signer_countedSourceBudget_after_trajectory
       (DeterministicSigning.memoize (adversary.main key.publicKey) ∅) (CountedSourceState.initial key.cache) := by
   apply signer_countedSourceBudget_after_keygen adversary q hsmall hbound
     (Keygen.materializeCachedKeyResult key.keyResult)
-  apply (mem_support_iff_of_evalDist_eq
-    CappedExecution.evalDist_materializedTrajectoryGlobalChainKeygen_eq_cappedKeygen _).mp
-  rw [support_map]
+  rw [← OracleComp.support_eq_of_evalDistEq
+    CappedExecution.evalDist_materializedTrajectoryGlobalChainKeygen_eq_cappedKeygen, support_map]
   exact ⟨key, hkey, rfl⟩
 
 /-- info: 'Xmss.TargetSum.Modes.signer_countedSource_bound_after_keygen' depends on axioms: [propext, Classical.choice, Quot.sound] -/

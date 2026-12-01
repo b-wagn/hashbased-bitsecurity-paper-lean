@@ -9,8 +9,6 @@ and one deciding probe. A direct-query bound suffices for this experiment. -/
 open OracleComp OracleSpec ENNReal
 open OracleComp.ProgramLogic.Relational
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.TargetSum.EUFCMA
@@ -50,11 +48,10 @@ theorem publicMixedPrefixProbeExecution_eager (adversary : Adversary) (fallback 
         (simulateQ (FirstLaneOracleSimulation.eagerTraceImpl base) (Deciding.publicPrefixExecution adversary key)).run := by
   unfold publicMixedPrefixProbeExecution
   simp only [simulateQ_bind, WriterT.run_bind']
-  apply bind_congr
-  intro result
+  rw [map_eq_bind_pure_comp]
+  refine bind_congr fun result => ?_
   rw [Deciding.publicDecidingProbe_eager]
   simp [appendMixedPrefixProbe, Prod.map]
-  rfl
 
 theorem mixedPrefix_coupling_afterKeygen (adversary : Adversary) (D : ℕ)
     (hD : Direct.IsDirectQueryBound adversary D) (fallback : Option Encoding)

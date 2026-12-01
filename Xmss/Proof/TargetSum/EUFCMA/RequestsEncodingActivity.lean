@@ -87,7 +87,7 @@ theorem sourcePrefixProgram_encodingActivity_probability_le (adversary : Adversa
         unfold Direct.expectedDirectEncodingQueries
         apply tsum_congr
         intro keyResult
-        rw [probOutput_congr rfl CappedExecution.evalDist_materializedTrajectoryGlobalChainKeygen_eq_cappedKeygen]
+        rw [CappedExecution.evalDist_materializedTrajectoryGlobalChainKeygen_eq_cappedKeygen.prEvent_eq (· = keyResult)]
   unfold sourceCountedPrefixProgram
   rw [OracleComp.prEvent_bind_eq_tsum, ← hmean]
   apply ENNReal.tsum_le_tsum

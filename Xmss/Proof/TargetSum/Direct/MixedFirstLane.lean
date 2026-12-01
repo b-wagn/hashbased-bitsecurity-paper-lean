@@ -8,8 +8,6 @@ experiment. Only the separately paid fresh encoding collision remains outside it
 open OracleComp OracleSpec ENNReal
 open scoped Classical
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 attribute [local irreducible] Xmss.TargetSum.decodeDigest
@@ -40,11 +38,9 @@ theorem sourcePrefixFinish_fresh_revealed_probability_le_mixed (adversary : Adve
       Pr{let output ← $ᵗ Digest}[MixedEncodingPrefixEvent key prefixResult
         (Code.decodeDigest (output))] := by
   rw [sourcePrefixFinish_eq_uniform_afterHash _ _ hfresh]
-  apply probEvent_bind_le_probEvent
-  intro output _ hnone
+  refine prEvent_bind_le_prEvent_of_support _ _ _ _ fun output _ hnone => ?_
   by_cases hvalid : Code.ValidDigest (output)
-  · apply probEvent_eq_zero
-    intro result hresult hevent
+  · refine prEvent_eq_zero_of_forall_mem_support _ _ fun result hresult hevent => ?_
     let accepted : TargetSum.AcceptedHashOutput := ⟨output, hvalid⟩
     apply hnone
     refine Or.inr ⟨sourcePrefix_forgedEncoding_eq_none_of_fresh key hkey prefixResult hfresh,
@@ -68,23 +64,21 @@ theorem sourcePrefixFinish_firstLane_probability_le_mixed_add_encoding (adversar
         Pr{let result ← Deciding.sourcePrefixFinish key prefixResult}[SourceWinningRevealedEvent (key, result)] +
         Pr{let result ← Deciding.sourcePrefixFinish key prefixResult}[SourceWinningEncodingEvent (key, result)] := by
       apply le_trans _ (prEvent_or_le _ _ _)
-      apply probEvent_mono''
-      intro result hevent
+      refine prEvent_mono _ _ _ fun result hevent => ?_
       rcases hevent with hencoding | hrevealed
       · exact Or.inr hencoding.1
       · exact Or.inl hrevealed
     exact hsplit.trans (add_le_add
       (sourcePrefixFinish_fresh_revealed_probability_le_mixed adversary key hkey prefixResult hprefix hfresh) le_rfl)
-  · simp only [hfresh, false_and, probEvent_False, add_zero]
+  · simp only [hfresh, false_and, prEvent_false, add_zero]
     by_cases haccepted : AcceptedPrefixFirstLaneEvent key prefixResult
     · have htrue : Pr{let output ← $ᵗ Digest}[MixedEncodingPrefixEvent key prefixResult
           (Code.decodeDigest (output))] = 1 := by
-        simp [MixedEncodingPrefixEvent, haccepted]
+        simp [MixedEncodingPrefixEvent, haccepted, -SampleableType.prEvent_uniformSample]
       rw [htrue]
       exact (prEvent_le_one _)
     · have hzero : Pr{let result ← Deciding.sourcePrefixFinish key prefixResult}[Deciding.SourceWinningDecidingFirstLaneEvent (key, result)] = 0 := by
-        apply probEvent_eq_zero
-        intro result hresult hevent
+        refine prEvent_eq_zero_of_forall_mem_support _ _ fun result hresult hevent => ?_
         apply haccepted
         apply sourceFirstLaneEvent_implies_acceptedPrefixEvent adversary key hkey prefixResult hprefix _ result hresult hevent
         have hparameter := CappedExecution.keygen_parameter_eq key.keyResult
@@ -106,7 +100,7 @@ theorem mixedEncodingPrefixProbability_eq_prefix (adversary : Adversary) :
         (Code.decodeDigest (pair.2))] := by
   unfold mixedEncodingPrefixProbability mixedEncodingPrefixProgram
   apply CappedExecution.probEvent_eq_of_evalDist_eq
-  exact OracleComp.DeferredSampling.evalDist_bind_comm ($ᵗ Digest) (Deciding.sourcePrefixProgram adversary)
+  exact OracleComp.EvalDistEq.bind_bind_swap ($ᵗ Digest) (Deciding.sourcePrefixProgram adversary)
     (fun output prefixPair => pure (prefixPair, output))
 
 theorem decidingFirstLane_probability_le_mixed_add_encoding (adversary : Adversary) :
@@ -115,9 +109,8 @@ theorem decidingFirstLane_probability_le_mixed_add_encoding (adversary : Adversa
   rw [Deciding.decidingFirstLane_probability_eq_source, Deciding.sourceProgram_eq_prefix_finish,
     mixedEncodingPrefixProbability_eq_prefix]
   unfold freshSourceEncodingProbability
-  rw [OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_bind_eq_tsum, ← ENNReal.tsum_add]
-  apply ENNReal.tsum_le_tsum
-  intro pair
+  rw [OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_bind_eq_tsum, ← tsum_add]
+  refine tsum_le_tsum fun pair => ?_
   simp only [bind_pure_comp, prEvent_map, Function.comp_def]
   rw [← mul_add]
   by_cases hpair : pair ∈ support (Deciding.sourcePrefixProgram adversary)

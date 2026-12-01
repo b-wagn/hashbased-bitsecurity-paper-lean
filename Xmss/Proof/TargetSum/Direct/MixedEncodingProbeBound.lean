@@ -9,8 +9,6 @@ open OracleComp OracleSpec ENNReal
 open OracleComp.ProgramLogic.Relational
 open scoped Classical
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.TargetSum.Deciding
@@ -64,8 +62,7 @@ theorem expectedCoupledLimitedMixedProbe_hazards_le (limit : Nat) (adversary : A
   calc
     _ ≤ ∑' result, Pr{let x ← Deciding.coupledFirstLaneProgram (publicLimitedPrefixExecution limit adversary)}[x = result] *
         ((limit : ℝ≥0∞) + if CoupledLimitedMixedProbeEligible fallback result then 1 else 0) := by
-      apply ENNReal.tsum_le_tsum
-      intro result
+      refine tsum_le_tsum fun result => ?_
       by_cases hresult : result ∈ support (Deciding.coupledFirstLaneProgram (publicLimitedPrefixExecution limit adversary))
       · apply mul_le_mul' le_rfl
         have hcount := coupledLimitedPrefix_trace_bound limit adversary result hresult
@@ -77,8 +74,8 @@ theorem expectedCoupledLimitedMixedProbe_hazards_le (limit : Nat) (adversary : A
       · rw [(prEvent_eq_zero_of_not_mem_support _) hresult, zero_mul, zero_mul]
     _ = _ := by
       simp_rw [mul_add]
-      rw [ENNReal.tsum_add, ENNReal.tsum_mul_right,
-        OracleComp.tsum_prEvent_eq_one (probFailure_of_liftM_PMF _), one_mul]
+      rw [tsum_add, ENNReal.tsum_mul_right,
+        OracleComp.tsum_prEvent_eq_one, one_mul]
       congr 1
       apply tsum_congr
       intro result
@@ -96,7 +93,7 @@ theorem coupledLimitedMixedProbedHit_probability_le (adversary : Adversary) (lim
         rw [coupledLimitedMixedEncodingProbe_eq_map, prEvent_map]
         rfl
       _ = _ := by
-        apply probEvent_congr' (fun result hresult => ?_) rfl
+        refine prEvent_congr_of_support _ _ _ fun result hresult => ?_
         rw [FirstLaneOracleSimulation.enforceHazardTrace_eq_self_of_count_le _ _
           (coupledLimitedMixedEncodingProbe_trace_bound limit adversary fallback result hresult)]
   rw [hevent]

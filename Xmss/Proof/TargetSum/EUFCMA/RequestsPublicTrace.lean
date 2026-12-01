@@ -102,7 +102,7 @@ theorem publicTrace_run {α : Type} (table : CappedExecution.GlobalChainValueInd
         simulateQ_spec_query, StateT.run_bind, WriterT.run_bind', map_bind]
       apply bind_congr
       rintro ⟨⟨answer, state'⟩, trace⟩
-      rw [ih]
+      refine (ih _ _ _).trans ?_
       simp only [Functor.map_map, List.append_assoc]
       congr 1
 
