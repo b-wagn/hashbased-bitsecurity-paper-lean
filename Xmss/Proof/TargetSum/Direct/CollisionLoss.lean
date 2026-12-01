@@ -18,8 +18,6 @@ signer-counted budget is available.
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.TargetSum.Direct
@@ -34,7 +32,8 @@ theorem collisionRate_le (q : ℕ) (hq : q + 1 ≤ 2 ^ 127) :
     refine hrate.trans ?_
     unfold realN realD
     rw [div_le_div_iff₀ (by norm_num) (by norm_num)]
-    nlinarith
+    have hq0 : (0 : ℝ) ≤ q := Nat.cast_nonneg q
+    linarith
   unfold collisionRate
   rw [ENNReal.ofReal_le_iff_le_toReal (by finiteness)]
   refine hreal.trans_eq ?_

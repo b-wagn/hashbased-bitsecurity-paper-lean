@@ -46,7 +46,7 @@ theorem walk_bound {adversary : Adversary} {q : Nat} (hbudget : TailBudgetW adve
           (ShareFinal.setupOf prfSeed publicSeed table))}[(ShareFinal.setupOf prfSeed publicSeed table).Good ∧ z.2.2 = true] := by
   classical
   by_cases hgood : (ShareFinal.setupOf prfSeed publicSeed table).Good
-  · refine le_trans (prEvent_mono fun result _ hevent => hevent.2) ?_
+  · refine le_trans (prEvent_mono _ _ _ fun result hevent => hevent.2) ?_
     have hlinked := SharePresent.probEvent_recordedTail_linked adversary prfSeed publicSeed table
       (fun x => (RoutedSplit.InputBad (SharedJoin.recordedTraceOf
           (WalkTable.walkOfTable prfSeed publicSeed table, ((x.1, 0), x.2))) ∨
@@ -57,12 +57,12 @@ theorem walk_bound {adversary : Adversary} {q : Nat} (hbudget : TailBudgetW adve
     refine le_trans (le_trans ?_ (JointBudget.probEvent_realFlat_le hbudget prfSeed publicSeed
       table (fun r => ShareFinal.RealEvent (ShareFinal.setupOf prfSeed publicSeed table) r ∧
         r.1.1.2.1 = true))) ?_
-    · exact prEvent_mono fun r _ h => ⟨h, h.2⟩
+    · exact prEvent_mono _ _ _ fun r h => ⟨h, h.2⟩
     · rw [TouchedKeys.keysOf_eq]
       exact le_trans (hsetup (ShareFinal.setupOf prfSeed publicSeed table) hgood)
-        (prEvent_mono fun z _ hz => ⟨hgood, hz⟩)
-  · refine le_trans (le_of_eq (probEvent_eq_zero fun result _ hevent =>
-      hgood ((ShareFinal.goodWalk_iff prfSeed publicSeed table).mp hevent.1))) (by simp)
+        (prEvent_mono _ _ _ fun z hz => ⟨hgood, hz⟩)
+  · refine le_trans (le_of_eq (prEvent_eq_zero_of_forall_not _ _ fun result hevent =>
+      hgood ((ShareFinal.goodWalk_iff prfSeed publicSeed table).mp hevent.1))) zero_le
 
 open BlindCharge in
 set_option maxHeartbeats 4000000 in
@@ -75,7 +75,7 @@ theorem hshared (q : Nat) (adversary : Adversary) (hbudget : TailBudgetW adversa
         pair.2.1.1.1.verified = true] ≤
       ((q - 8 : Nat) : ℝ≥0∞) / ((2 ^ 128 : Nat) : ℝ≥0∞) := by
   classical
-  rw [probEvent_congr' (fun _ _ => Iff.rfl) (RecordedWalkTable.evalDist_recordedPairedRun adversary)]
+  refine ((RecordedWalkTable.evalDist_recordedPairedRun adversary).prEvent_eq _).trans_le ?_
   calc Pr{let pair ← (do
           let prfSeed ← ($ᵗ Digest : ProbComp Digest)
           let publicSeed ← ($ᵗ Digest : ProbComp Digest)
@@ -97,7 +97,6 @@ theorem hshared (q : Nat) (adversary : Adversary) (hbudget : TailBudgetW adversa
         rw [RecordedWalkTable.recordedTableRun, probEvent_eq_ex_bind]
         refine ex_congr _ fun table => ?_
         rw [bind_pure_comp, prEvent_map]
-        rfl
     _ ≤ ex ($ᵗ Digest : ProbComp Digest) fun prfSeed => ex ($ᵗ Digest : ProbComp Digest)
           fun publicSeed => ex ($ᵗ (Cells × Padding) : ProbComp (Cells × Padding)) fun table =>
             Pr{let z ← (ShareBound.flagRun (ShareJoint.shareCompJ adversary (q - 569))

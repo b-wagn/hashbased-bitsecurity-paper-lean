@@ -101,9 +101,8 @@ theorem relTriple_globalMonitored_firstLane_action
         RevealProbeOracleSimulation.ActionTrace GlobalChainValueIndex) :=
     Classical.decEq _
   apply relTriple_of_evalDist_map_eq_with_support_general
-  exact congrArg evalDist
-    (map_globalMonitored_action_eq_firstLane keyView base input
-      monitoredState)
+  rw [map_globalMonitored_action_eq_firstLane keyView base input
+    monitoredState]
 
 def globalStateOfFirstLane
     (firstLaneState : GlobalDirectTracedState)
