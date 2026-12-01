@@ -7,8 +7,6 @@ namespace Xmss.Generic.Seeded
 
 variable [Code]
 
-set_option backward.isDefEq.respectTransparency false
-
 variable {ι : Type} {spec : OracleSpec ι}
 
 /-- Remove queries whose answers are already fixed, retaining every other query. -/
@@ -66,9 +64,10 @@ theorem Erases.bind_known {α β : Type} {known : QueryCache spec} {left : Oracl
     Erases known (left >>= next) right :=
   .trans (by simpa only [pure_bind] using h.bind next next (fun _ => Erases.refl known _)) tail
 
-def worldKnown (known : QueryCache HashSpec) : QueryCache OracleWorld
-  | .inl _ => none
-  | .inr input => known input
+def worldKnown (known : QueryCache HashSpec) : QueryCache OracleWorld :=
+  ⟨fun
+    | .inl _ => none
+    | .inr input => known input⟩
 
 omit [Code] in
 theorem Erases.lift_hash {α : Type} {known : QueryCache HashSpec}
@@ -99,15 +98,15 @@ theorem romImpl_preserves_known (known cache : QueryCache HashSpec) (h : known �
   exact h.trans (romImpl_query_cache_le input cache result hresult)
 
 omit [Code] in
-theorem Erases.evalDist_run {α : Type} {known : QueryCache HashSpec}
+theorem Erases.evalDistEq_run {α : Type} {known : QueryCache HashSpec}
     {left right : OracleComp OracleWorld α} (h : Erases (worldKnown known) left right)
     (cache : QueryCache HashSpec) (hcache : known ≤ cache) :
-    𝒟[(simulateQ romImpl left).run cache] = 𝒟[(simulateQ romImpl right).run cache] := by
+    (simulateQ romImpl left).run cache =ᵈ (simulateQ romImpl right).run cache := by
   induction h generalizing cache with
-  | pure value => rfl
+  | pure value => exact EvalDistEq.rfl
   | query input left right _ ih =>
       simp only [simulateQ_bind, simulateQ_spec_query, StateT.run_bind]
-      exact evalDist_bind_congr fun result hresult =>
+      exact EvalDistEq.bind_congr_of_support _ fun result hresult =>
         ih result.1 result.2 (romImpl_preserves_known known cache hcache input result hresult)
   | skip input answer hknown next right _ ih =>
       cases input with
@@ -115,7 +114,7 @@ theorem Erases.evalDist_run {α : Type} {known : QueryCache HashSpec}
       | inr input =>
           have hc : cache input = some answer := hcache hknown
           simp only [simulateQ_bind, simulateQ_spec_query, StateT.run_bind]
-          change 𝒟[(randomOracle (spec := HashSpec) input).run cache >>= _] = _
+          change (randomOracle (spec := HashSpec) input).run cache >>= _ =ᵈ _
           rw [QueryImpl.withCaching_run_some _ hc, pure_bind]
           exact ih cache hcache
   | cached input answer hknown left right _ ih =>
@@ -124,11 +123,20 @@ theorem Erases.evalDist_run {α : Type} {known : QueryCache HashSpec}
       | inr input =>
           have hc : cache input = some answer := hcache hknown
           simp only [simulateQ_bind, simulateQ_spec_query, StateT.run_bind]
-          change 𝒟[(randomOracle (spec := HashSpec) input).run cache >>= _] =
-            𝒟[(randomOracle (spec := HashSpec) input).run cache >>= _]
+          change (randomOracle (spec := HashSpec) input).run cache >>= _ =ᵈ
+            (randomOracle (spec := HashSpec) input).run cache >>= _
           rw [QueryImpl.withCaching_run_some _ hc, pure_bind, pure_bind]
           exact ih cache hcache
   | trans _ _ first second => exact (first cache hcache).trans (second cache hcache)
+
+omit [Code] in
+/-- The output-measure form of `Erases.evalDistEq_run`. -/
+theorem Erases.evalDist_run {α : Type} [MeasurableSpace (α × QueryCache HashSpec)]
+    {known : QueryCache HashSpec} {left right : OracleComp OracleWorld α}
+    (h : Erases (worldKnown known) left right) (cache : QueryCache HashSpec)
+    (hcache : known ≤ cache) :
+    𝒟[(simulateQ romImpl left).run cache] = 𝒟[(simulateQ romImpl right).run cache] :=
+  (h.evalDistEq_run cache hcache).evalDist_eq
 
 omit [Code] in
 theorem Erases.hashQueryBound {α : Type} {known : QueryCache HashSpec}
