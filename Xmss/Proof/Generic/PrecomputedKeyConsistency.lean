@@ -52,9 +52,8 @@ theorem Keygen.oldKeygen_support_materializedPrecomputedKeygen
       ((simulateQ romImpl Keygen.keygen).run ∅)) :
     Keygen.materializeCachedKeyResult keyResult ∈ support
       ((simulateQ romImpl Keygen.precomputedKeygen).run ∅) := by
-  apply (mem_support_iff_of_evalDist_eq
-    Keygen.evalDist_materialized_keygen_eq_precomputedKeygen _).mp
-  rw [support_map]
+  rw [← support_eq_of_evalDistEq Keygen.evalDistEq_materialized_keygen_precomputedKeygen,
+    support_map]
   exact ⟨keyResult, hmem, rfl⟩
 
 theorem Keygen.precomputedKeygen_support_secretKey_components

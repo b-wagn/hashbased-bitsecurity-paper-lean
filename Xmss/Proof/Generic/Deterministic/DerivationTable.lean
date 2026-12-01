@@ -8,7 +8,6 @@ namespace Xmss.Generic.Seeded
 
 variable [Code]
 
-set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 4096
 
 noncomputable def signRequestEquiv : SignRequest ≃ (LeafIndex × Message) where
@@ -51,12 +50,11 @@ theorem derivationCache_randomizer_fresh (seed : MasterSeed) (parameterOutput : 
     (outputs : ChainSecrets) (position : RandomizerPosition) :
     derivationCache seed parameterOutput outputs
       (randomizerInputs (parameterOutput) seed position) = none := by
-  unfold derivationCache
-  rw [cacheRows_apply_of_not_mem]
-  · exact QueryCache.cacheQuery_of_ne _ _
-      (randomizerHashInput_ne_keygenHashInput _ _ _ _ _ _ _ .parameter)
-  · intro leafIndex chain
-    exact randomizerHashInput_ne_keygenHashInput _ _ _ _ _ _ _ (.chain leafIndex chain)
+  rw [derivationCache, cacheRows_apply_of_not_mem _ (chainInputs parameterOutput seed) _
+    (randomizerInputs parameterOutput seed position) fun leafIndex chain =>
+      randomizerHashInput_ne_keygenHashInput _ _ _ _ _ _ _ (.chain leafIndex chain)]
+  exact QueryCache.cacheQuery_of_ne _ _
+    (randomizerHashInput_ne_keygenHashInput _ _ _ _ _ _ _ .parameter)
 
 noncomputable def signingDerivationCache (seed : MasterSeed) (parameterOutput : Digest)
     (outputs : ChainSecrets) (randomizers : RandomizerOutputs) : QueryCache HashSpec :=
@@ -66,19 +64,33 @@ noncomputable def signingDerivationCache (seed : MasterSeed) (parameterOutput : 
 theorem signingDerivationCache_randomizer (seed : MasterSeed) (parameterOutput : Digest)
     (outputs : ChainSecrets) (randomizers : RandomizerOutputs) (position : RandomizerPosition) :
     signingDerivationCache seed parameterOutput outputs randomizers
-      (randomizerInputs (parameterOutput) seed position) = some (randomizers position) :=
-  cacheTable_apply _ _ (randomizerInputs_injective _ _) _ _
+      (randomizerInputs (parameterOutput) seed position) = some (randomizers position) := by
+  have hentry := cacheTable_apply (derivationCache seed parameterOutput outputs)
+    (randomizerInputs parameterOutput seed) (randomizerInputs_injective _ _) randomizers position
+  rw [signingDerivationCache]
+  -- Abstract the table so the kernel never evaluates it when matching the two cache types.
+  generalize cacheTable (derivationCache seed parameterOutput outputs)
+    (randomizerInputs parameterOutput seed) randomizers = table at hentry ⊢
+  exact hentry
 
 noncomputable def prepareRandomizers (parameter : PublicParameter) (seed : MasterSeed) :
     OracleComp HashSpec RandomizerOutputs := queryTable (randomizerInputs parameter seed)
 
-theorem evalDist_prepareRandomizers (seed : MasterSeed) (parameterOutput : Digest)
+theorem evalDistEq_prepareRandomizers (seed : MasterSeed) (parameterOutput : Digest)
     (outputs : ChainSecrets) :
+    (simulateQ randomOracle (prepareRandomizers (parameterOutput) seed)).run
+      (derivationCache seed parameterOutput outputs) =ᵈ
+        (fun randomizers => (randomizers, signingDerivationCache seed parameterOutput outputs randomizers)) <$>
+          sampleRandomizerOutputs :=
+  evalDistEq_queryTable_fresh _ (randomizerInputs_injective _ seed) _
+    (derivationCache_randomizer_fresh seed parameterOutput outputs)
+
+theorem evalDist_prepareRandomizers [MeasurableSpace (RandomizerOutputs × QueryCache HashSpec)]
+    (seed : MasterSeed) (parameterOutput : Digest) (outputs : ChainSecrets) :
     𝒟[(simulateQ randomOracle (prepareRandomizers (parameterOutput) seed)).run
       (derivationCache seed parameterOutput outputs)] =
         𝒟[(fun randomizers => (randomizers, signingDerivationCache seed parameterOutput outputs randomizers)) <$>
           sampleRandomizerOutputs] :=
-  evalDist_queryTable_fresh _ (randomizerInputs_injective _ seed) _
-    (derivationCache_randomizer_fresh seed parameterOutput outputs)
+  (evalDistEq_prepareRandomizers seed parameterOutput outputs).evalDist_eq
 
 end Xmss.Generic.Seeded
