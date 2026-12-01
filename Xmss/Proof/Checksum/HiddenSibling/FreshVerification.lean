@@ -7,8 +7,6 @@ honest, or the remaining path collides. -/
 open OracleComp OracleSpec ENNReal
 open Xmss.Generic
 
-set_option backward.isDefEq.respectTransparency false
-
 namespace Xmss.Checksum.HiddenSibling
 
 open Generic.Deciding Generic.Direct
@@ -73,7 +71,7 @@ theorem fresh_verification_probability_le (adversary : Generic.Adversary)
         exact no_structural_collision_cacheQuery_encoding keyResult.1.2 keyResult.2 before.2
           hle before.1.1.epoch before.1.1.message before.1.1.signature.randomness digest
           (by rw [← hinput]; exact hfresh) hcollision
-      refine (prEvent_mono fun result _ hwon => (result.1.won_eq_true_iff.mp hwon).2.2).trans ?_
+      refine (prEvent_mono _ _ _ fun result hwon => (result.1.won_eq_true_iff.mp hwon).2.2).trans ?_
       exact path_verification_probability_le (withForgedEncodingQuery adversary) keyResult hkey
         (before.1, before.2.cacheQuery input digest) hprefix (encode digest)
         (freshChain signed digest) hdecode hvalue hnone
@@ -83,17 +81,17 @@ theorem fresh_verification_probability_le (adversary : Generic.Adversary)
         ((if guess digest then 1 else 0) +
           ((decidingQueryBound - (encode digest (freshChain signed digest)).val : ℕ) : ℝ≥0∞) /
             ((2 ^ digestBits : ℕ) : ℝ≥0∞)) := by
-      exact ENNReal.tsum_le_tsum fun digest => mul_le_mul' le_rfl (hpointwise digest)
+      exact tsum_le_tsum fun digest => mul_le_mul' le_rfl (hpointwise digest)
     _ = Pr{let x ← ($ᵗ Digest)}[guess x] +
         (∑' digest, Pr{let x ← ($ᵗ Digest)}[x = digest] *
           ((decidingQueryBound - (encode digest (freshChain signed digest)).val : ℕ) : ℝ≥0∞)) /
             ((2 ^ digestBits : ℕ) : ℝ≥0∞) := by
       simp_rw [mul_add, div_eq_mul_inv, ← mul_assoc]
-      rw [ENNReal.tsum_add, ENNReal.tsum_mul_right, OracleComp.prEvent_eq_tsum_ite]
+      rw [tsum_add, ENNReal.tsum_mul_right, OracleComp.prEvent_eq_tsum_ite]
       congr 1
       apply tsum_congr
       intro digest
-      split_ifs <;> simp
+      split_ifs <;> simp only [mul_one, mul_zero]
     _ ≤ _ := add_le_add le_rfl (ENNReal.div_le_div (expected_freshChain_path_le signed) le_rfl)
 
 end Xmss.Checksum.HiddenSibling

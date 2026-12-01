@@ -43,13 +43,13 @@ theorem countedSource_query_selected_cost (publicKey : PublicKey) (secretKey : G
           mul_zero, tsum_zero, add_zero]
       simp only [cappedSourceUnloggedMappedAdversaryImpl, hquery, Direct.IsDirectWorldQuery,
         referencePhaseCountsImpl, phaseCountsImpl, StateT.run, OracleComp.tsum_prEvent_map_mul]
-      rw [ENNReal.tsum_mul_right, OracleComp.tsum_prEvent_eq_one (probFailure_of_liftM_PMF _), one_mul]
+      rw [ENNReal.tsum_mul_right, OracleComp.tsum_prEvent_eq_one, one_mul]
       split_ifs <;> exact le_rfl
   | inr request =>
       simp only [Direct.IsDirectWorldQuery, if_false, zero_add,
         referencePhaseCountsImpl, phaseCountsImpl, StateT.run, OracleComp.tsum_prEvent_map_mul,
-        Nat.cast_add, mul_add, ENNReal.tsum_add]
-      rw [ENNReal.tsum_mul_right, OracleComp.tsum_prEvent_eq_one (probFailure_of_liftM_PMF _), one_mul]
+        Nat.cast_add, mul_add, tsum_add]
+      rw [ENNReal.tsum_mul_right, OracleComp.tsum_prEvent_eq_one, one_mul]
       rw [add_comm]
       apply add_le_add le_rfl
       change expectedSimulatedQueryCount romImpl selected
@@ -128,7 +128,7 @@ theorem expectedPrefixEncodingQueries_le (adversary : Adversary) :
     Deciding.expectedPrefixEncodingQueries adversary ≤
       Direct.expectedDirectEncodingQueries adversary + expectedSourceSignerHashes adversary := by
   unfold Deciding.expectedPrefixEncodingQueries Direct.expectedDirectEncodingQueries expectedSourceSignerHashes
-  rw [← ENNReal.tsum_add]
+  rw [← tsum_add]
   apply ENNReal.tsum_le_tsum
   intro keyResult
   rw [← mul_add]

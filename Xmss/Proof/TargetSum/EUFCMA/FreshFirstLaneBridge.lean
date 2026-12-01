@@ -8,8 +8,6 @@ event to the fresh, accepted adversary prefix. -/
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
-
 namespace Xmss.TargetSum.EUFCMA
 open Xmss.EUFCMA
 
@@ -26,11 +24,11 @@ theorem freshFirstLane_probability_eq_source (adversary : Generic.Adversary) :
       Pr{let x ← Generic.CappedExecution.sourceGlobalExactTracedProgram adversary}[SourceWinningFreshFirstLane x] := by
   calc
     _ = Pr{let x ← Generic.CappedExecution.cappedDetailedGameWithKeygenCacheAndBothTraces adversary}[(WinningFreshFirstLane ∘ Generic.CappedExecution.cappedBothEncodingProjection) x] := by
-      rw [← prEvent_map]
-      exact probEvent_congr' (fun _ _ => Iff.rfl) (congrArg evalDist
-        (Generic.CappedExecution.cappedDetailedGameWithKeygenCacheAndBothTraces_encodingProjection_eq adversary)).symm
+      rw [← Generic.CappedExecution.cappedDetailedGameWithKeygenCacheAndBothTraces_encodingProjection_eq
+        adversary, prEvent_map]
+      rfl
     _ = Pr{let x ← Generic.CappedExecution.sourceGlobalExactProgramResult <$> Generic.CappedExecution.sourceGlobalExactTracedProgram adversary}[(WinningFreshFirstLane ∘ Generic.CappedExecution.cappedBothEncodingProjection) x] :=
-      Generic.CappedExecution.probEvent_eq_of_evalDist_eq _ (Generic.CappedExecution.evalDist_sourceGlobalExact_eq_cappedBothTraces adversary).symm
+      (Generic.CappedExecution.evalDist_sourceGlobalExact_eq_cappedBothTraces adversary).symm.prEvent_eq _
     _ = _ := by rw [prEvent_map]; rfl
 
 theorem sourceWinningFreshFirstLane_implies_prefix (adversary : Generic.Adversary)
@@ -63,8 +61,11 @@ theorem freshFirstLane_probability_le_prefix_of_cached (adversary : Generic.Adve
     Pr{let x ← Generic.cappedDetailedGameWithEncodingTrace adversary}[WinningFreshFirstLane x] ≤
       Pr{let result ← Generic.Deciding.sourcePrefixProgram adversary}[FreshPrefixFirstLaneEvent result.1 result.2] := by
   rw [freshFirstLane_probability_eq_source, Generic.Deciding.sourceProgram_eq_prefix_finish]
-  apply probEvent_bind_le_probEvent
-  intro prefixPair hprefixPair hnone
+  refine prEvent_bind_le_prEvent_of_support _ _
+    (fun result : Generic.CappedExecution.ProgrammedGlobalChainKeygenView ×
+        (Generic.Forgery × Generic.CappedExecution.SourceExactTracedState) =>
+      FreshPrefixFirstLaneEvent result.1 result.2)
+    _ fun prefixPair hprefixPair hnone => ?_
   unfold Generic.Deciding.sourcePrefixProgram at hprefixPair
   rw [mem_support_bind_iff] at hprefixPair
   obtain ⟨key, hkey, hprefixPair⟩ := hprefixPair
@@ -72,8 +73,7 @@ theorem freshFirstLane_probability_le_prefix_of_cached (adversary : Generic.Adve
   obtain ⟨prefixResult, hprefix, hpure⟩ := hprefixPair
   simp only [support_pure, Set.mem_singleton_iff] at hpure
   subst prefixPair
-  apply probEvent_eq_zero
-  intro finalResult hfinal hevent
+  refine prEvent_eq_zero_of_forall_mem_support _ _ fun finalResult hfinal hevent => ?_
   rw [mem_support_bind_iff] at hfinal
   obtain ⟨execution, hfinish, hpure⟩ := hfinal
   simp only [support_pure, Set.mem_singleton_iff] at hpure
@@ -105,8 +105,7 @@ theorem forgeAdvantage_le_fresh_deciding_lanes (adversary : Generic.Adversary) :
             (Generic.WinningEncodingPrehitOccurs execution ∨
               (standardWon execution.1 = true ∧ ¬ Generic.OutcomeBadEventOccurs execution.2.1.1 execution.1 .encoding ∧
                 ¬ Generic.Deciding.DecidingChainValueRevealed execution.2.1.1 execution.1))] := by
-      apply prEvent_mono
-      intro execution _hmem hwin
+      refine prEvent_mono _ _ _ fun execution hwin => ?_
       have hstrong := strongWon_of_standardWon execution.1 hwin
       by_cases hprehit : Generic.WinningEncodingPrehitOccurs execution
       · exact Or.inr (Or.inl hprehit)

@@ -7,8 +7,6 @@ open OracleComp OracleSpec ENNReal
 open scoped BigOperators
 open Xmss.Generic
 
-set_option backward.isDefEq.respectTransparency false
-
 namespace Xmss.Checksum.HiddenSibling
 
 open Generic.Deciding
@@ -23,7 +21,8 @@ theorem expected_freshChain_path_le (signed : Digest) :
         (firstMessageDifference (messageDigit signed) (messageDigit digest))).val : ℕ) : ℝ≥0∞)) ≤
       ((663 * 2 ^ 124 : ℕ) : ℝ≥0∞) := by
     exact_mod_cast hsum
-  simp only [probOutput_uniformSample, card_bitVec, decidingQueryBound_eq,
+  simp only [SampleableType.prEvent_uniformSample_eq_singleton, Fintype.card_bitVec,
+    decidingQueryBound_eq,
     freshChain, Checksum.encode_messageChain]
   rw [tsum_fintype, ← Finset.mul_sum]
   refine (mul_le_mul' le_rfl hcast).trans ?_

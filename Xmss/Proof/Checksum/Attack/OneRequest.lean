@@ -11,7 +11,6 @@ when the signer is charged. -/
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 1000
 
 namespace Xmss.Checksum.Attack
@@ -91,7 +90,7 @@ theorem signingOracleCounted_zero_run {Key : Type}
     WriterT.run_bind, WriterT.run_monadLift, Modes.run_run_liftM, WriterT.run_pure,
     WriterT.run_tell, AddWriterT.run_addTell, pure_bind, bind_map_left, map_bind,
     map_pure, mul_one, one_mul, add_zero]
-  rfl
+  simp only [List.empty_eq, List.nil_append, List.append_nil, bind_pure_comp]
 
 theorem oneRequestMain_counted_zero {Key : Type}
     (scheme : EpochBasedSignature OracleWorld PublicKey Key Message Generic.Signature lifetime)

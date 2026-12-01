@@ -12,8 +12,6 @@ The exact advantage bound is assembled in `ExactThreeBudget.lean`. -/
 open OracleComp OracleSpec ENNReal
 open Xmss.Generic
 
-set_option backward.isDefEq.respectTransparency false
-
 namespace Xmss.Checksum.HiddenSibling
 
 /-- The adversary with every direct hash query answered by `default` without querying. -/
@@ -46,17 +44,15 @@ theorem signed_won_eq_hashFree (adversary : Adversary)
   · congr 1
     have h := probEvent_realRun_sign_eq keyResult.1.2 3 3 (adversary.main keyResult.1.1)
       (hweighted keyResult.1.1) le_rfl keyResult.2 (· = prefixResult)
-    rw [← probEvent_eq_eq_probOutput, ← probEvent_eq_eq_probOutput]
     calc
       _ = Pr{let result ← realRun keyResult.1.2 (adversary.main keyResult.1.1) keyResult.2}[result = prefixResult ∧ result.1.2 ≠ []] :=
-        probEvent_congr' (fun result _ => ⟨fun heq => ⟨heq, heq ▸ hsigned⟩, fun h => h.1⟩) rfl
+        prEvent_congr _ _ _ fun result => ⟨fun heq => ⟨heq, heq ▸ hsigned⟩, fun h => h.1⟩
       _ = _ := h
-      _ = _ := probEvent_congr' (fun result _ => ⟨fun h => h.1, fun heq => ⟨heq, heq ▸ hsigned⟩⟩)
-        rfl
+      _ = _ := prEvent_congr _ _ _ fun result => ⟨fun h => h.1, fun heq => ⟨heq, heq ▸ hsigned⟩⟩
   · have hzero : ∀ secretKey publicKey,
         Pr{let execution ← ((simulateQ romImpl (Deciding.verificationPhase publicKey secretKey prefixResult.1)).run
             prefixResult.2)}[execution.1.won = true ∧ execution.1.signingLog ≠ []] = 0 := fun secretKey publicKey =>
-      probEvent_eq_zero fun execution hexecution hevent => hsigned (by
+      prEvent_eq_zero_of_forall_mem_support _ _ fun execution hexecution hevent => hsigned (by
         rw [← (Deciding.verificationPhase_support _ _ _ _ _ hexecution).2.2.2.1]
         exact hevent.2)
     simp only [hzero, mul_zero]

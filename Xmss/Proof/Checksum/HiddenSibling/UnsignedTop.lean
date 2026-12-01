@@ -6,8 +6,6 @@ import Xmss.Proof.Checksum.HiddenSibling.UnsignedForward
 open OracleComp OracleSpec ENNReal
 open Xmss.Generic
 
-set_option backward.isDefEq.respectTransparency false
-
 namespace Xmss.Checksum.HiddenSibling
 
 noncomputable def unsignedPrefixProbability (adversary : Adversary)
@@ -58,7 +56,7 @@ theorem unsigned_top_keyResult_le (adversary : Adversary)
     intro before hbefore
     by_cases hlog : before.1.2 = []
     swap
-    · rw [probEvent_eq_zero fun after hafter hevent => hlog (by
+    · rw [prEvent_eq_zero_of_forall_mem_support _ _ fun after hafter hevent => hlog (by
         rw [← (Deciding.verificationPhase_support _ _ _ _ _ hafter).2.2.2.1]
         exact hevent.2)]
       exact zero_le

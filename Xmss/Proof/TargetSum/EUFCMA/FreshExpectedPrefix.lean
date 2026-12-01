@@ -8,8 +8,6 @@ so structural queries and signing requests do not consume this allowance. -/
 
 open OracleComp OracleSpec ENNReal
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.TargetSum.EUFCMA
@@ -36,7 +34,7 @@ theorem sourcePrefix_freshAccepted_probability_le_expected (adversary : Adversar
     (Keygen.materializePrecomputation key.cache key.secretKey)
     (adversary.main key.publicKey) ((key.cache, []), []) [], prEvent_map] at hbound
   apply le_trans _ hbound
-  apply probEvent_mono''
+  refine prEvent_mono _ _ _ ?_
   rintro result ⟨hfresh, encoding, hdecode⟩
   exact hasFreshAcceptedEncoding_of_decode key.secretKey.parameter
     (result.2.1.1.1, result.2.2) result.1 encoding hfresh hdecode
@@ -57,7 +55,8 @@ theorem sourcePrefixProgram_freshAccepted_probability_le_expected (adversary : A
         unfold Direct.expectedDirectEncodingQueries
         apply tsum_congr
         intro keyResult
-        rw [probOutput_congr rfl CappedExecution.evalDist_materializedTrajectoryGlobalChainKeygen_eq_cappedKeygen]
+        rw [CappedExecution.evalDist_materializedTrajectoryGlobalChainKeygen_eq_cappedKeygen.prEvent_eq
+          (· = keyResult)]
   unfold Deciding.sourcePrefixProgram
   rw [OracleComp.prEvent_bind_eq_tsum, ← hmean, ← ENNReal.tsum_mul_left]
   apply ENNReal.tsum_le_tsum

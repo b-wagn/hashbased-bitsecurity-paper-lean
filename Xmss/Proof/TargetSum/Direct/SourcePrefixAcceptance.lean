@@ -93,7 +93,8 @@ theorem sourceCountedPrefix_accepted_probability_le (adversary : Adversary) :
       _ = ∑' keyResult, Pr{let x ← (simulateQ romImpl precomputedScheme.keygen).run ∅}[x = keyResult] * credit keyResult := by
         apply tsum_congr
         intro keyResult
-        rw [probOutput_congr rfl CappedExecution.evalDist_materializedTrajectoryGlobalChainKeygen_eq_cappedKeygen]
+        rw [CappedExecution.evalDist_materializedTrajectoryGlobalChainKeygen_eq_cappedKeygen.prEvent_eq
+          (· = keyResult)]
       _ = _ := by
         simp only [credit, mul_add, ENNReal.tsum_add]
         rfl
@@ -114,9 +115,10 @@ theorem sourceCountedPrefix_accepted_probability_le (adversary : Adversary) :
         apply countedSource_accepted_probability_le key.publicKey
           (Keygen.materializePrecomputation key.cache key.secretKey) (adversary.main key.publicKey) key.cache
         apply Keygen.precomputedKeygen_no_acceptedEncoding (Keygen.materializeCachedKeyResult key.keyResult)
-        apply (mem_support_iff_of_evalDist_eq CappedExecution.evalDist_materializedTrajectoryGlobalChainKeygen_eq_cappedKeygen _).mp
-        rw [support_map]
-        exact ⟨key, hkey, rfl⟩
+        have hsupport := OracleComp.support_eq_of_evalDistEq
+          CappedExecution.evalDist_materializedTrajectoryGlobalChainKeygen_eq_cappedKeygen
+        rw [support_map] at hsupport
+        exact (Set.ext_iff.mp hsupport _).mp ⟨key, hkey, rfl⟩
       · rw [(prEvent_eq_zero_of_not_mem_support _) hkey, zero_mul, zero_mul]
     _ = _ := by
       simp_rw [mul_left_comm _ TargetSum.acceptanceProbability]

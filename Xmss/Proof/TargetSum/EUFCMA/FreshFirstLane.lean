@@ -9,8 +9,6 @@ collision contribution on divergent executions cancels the extra probe charge. -
 open OracleComp OracleSpec ENNReal
 open OracleComp.ProgramLogic.Relational
 
-set_option backward.isDefEq.respectTransparency false
-
 open Xmss.Generic
 
 namespace Xmss.TargetSum.EUFCMA
@@ -118,8 +116,7 @@ theorem sourcePrefixProgram_freshAccepted_probability_le (adversary : Adversary)
     Pr{let result ← Deciding.sourcePrefixProgram adversary}[SourcePrefixFreshAccepted result.1 result.2] ≤
       TargetSum.acceptanceProbability * (D : ℝ≥0∞) := by
   unfold Deciding.sourcePrefixProgram
-  apply prEvent_bind_le_of_forall_le
-  intro key hkey
+  refine prEvent_bind_le_of_forall_le_of_support _ _ _ fun key hkey => ?_
   simp only [bind_pure_comp, prEvent_map, Function.comp_def]
   exact sourcePrefix_freshAccepted_probability_le adversary key hkey D hD
 
