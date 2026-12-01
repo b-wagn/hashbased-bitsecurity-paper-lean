@@ -9,7 +9,7 @@ cd "$(dirname "$0")/.."
 theorems='Statement\.Theorems\.'
 import_status=0
 for lib in Xmss SLH-DSA-SHAKE-128s; do
-  case "$lib" in *-*) mod="«$lib»" ;; *) mod="$lib" ;; esac
+  case "$lib" in *-*) mod="«${lib}»" ;; *) mod="$lib" ;; esac
   while IFS= read -r file; do
     case "$file" in
       "$lib"/Statement/Theorems/*) forbidden="$mod\\.$theorems" ;;
