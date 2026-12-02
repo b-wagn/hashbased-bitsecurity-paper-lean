@@ -61,3 +61,6 @@ lake check
 `lake check` rebuilds the project in a sandbox, exports every declaration and replays the export
 through Lean's kernel outside that code, rejecting any axiom beyond the three above. It needs
 `bubblewrap` (`apt install bubblewrap`) and takes about ten minutes.
+
+`lake check --paranoid` also runs five external checkers. Four accept this project; nanoda fails on
+two proofs in Lean core's own `Std.Time` (in every Mathlib project), not on code here.
