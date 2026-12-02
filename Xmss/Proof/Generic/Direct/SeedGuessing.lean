@@ -409,13 +409,13 @@ theorem signingDerivationCache_agreeOutside_derivationHit (seed : MasterSeed)
     AgreeOutside (DerivationHit seed)
       (signingDerivationCache seed parameterOutput outputs randomizers) ∅ := by
   intro input hinput
-  rw [signingDerivationCache, cacheTable_apply_of_not_mem _ (randomizerInputs parameterOutput seed) _
-      input fun position heq => hinput (heq.symm ▸ ⟨derivationSeedHit_randomizer (parameterOutput)
+  rw [signingDerivationCache_apply_of_not_mem _ _ _ _ input fun position heq =>
+      hinput (heq.symm ▸ ⟨derivationSeedHit_randomizer (parameterOutput)
         seed position.1.epoch position.1.message position.2,
         maySeedHit_randomizerHashInput (parameterOutput) seed
           position.1.epoch position.1.message position.2⟩),
-    derivationCache, cacheRows_apply_of_not_mem _ (chainInputs parameterOutput seed) _ input
-      fun leafIndex chain h => hinput (h.symm ▸ ⟨derivationSeedHit_keygen (parameterOutput)
+    derivationCache_apply_of_not_mem _ _ _ input fun leafIndex chain h =>
+      hinput (h.symm ▸ ⟨derivationSeedHit_keygen (parameterOutput)
         (.chain leafIndex chain) seed,
         maySeedHit_keygenHashInput (parameterOutput) (.chain leafIndex chain) seed⟩)]
   apply QueryCache.cacheQuery_of_ne

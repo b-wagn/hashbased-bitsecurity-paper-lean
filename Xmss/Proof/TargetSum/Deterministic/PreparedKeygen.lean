@@ -143,8 +143,8 @@ theorem exists_prepared_tree_of_independent (seed : MasterSeed)
   · intro input hinput
     exact hagree input (fun h => hinput h.1)
   · intro position
-    exact (DeterministicSigning.cache_le_of_run _ _ _ hcache)
-      (Seeded.signingDerivationCache_randomizer seed parameterOutput outputs randomizers position)
+    exact (DeterministicSigning.cache_le_of_run' _ _ _ _ hcache) ((Seeded.hashCache_apply _ _).trans
+      (Seeded.signingDerivationCache_randomizer seed parameterOutput outputs randomizers position))
 
 /-- info: 'Xmss.TargetSum.Seeded.exists_prepared_tree_of_independent' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
