@@ -109,18 +109,22 @@ theorem Keygen.precomputedKeygen_support_consistent
   have hold := Keygen.precomputedKeygen_support_oldKeygen keyResult hmem
   have hstable := keygen_support_treeCacheStable
     ((keyResult.1.1, Keygen.erasePrecomputation keyResult.1.2), keyResult.2) hold
+  simp only [Keygen.erasePrecomputation_parameter, Keygen.erasePrecomputation_chainStart]
+    at hstable
   intro largerCache hle leafIndex randomness encoding
   rw [hsecretKey] at hold hstable ⊢
   unfold Signing.precomputedSignWithEncoding CacheReplay.signWithEncoding
   refine congrArg₂ (Xmss.Signature.mk randomness) ?_ ?_
   · rw [CacheReplay.precomputedSignedChainValues_eq]
     funext chain
-    exact Keygen.keygen_chainWalk_eq_of_cache_le
-      ((keyResult.1.1,
-        Keygen.erasePrecomputation
-          (Keygen.precomputedSecretKey parameter secret keyResult.2)), keyResult.2)
-      hold largerCache hle leafIndex chain (encoding chain).val
-        (Nat.le_pred_of_lt (encoding chain).isLt)
+    simpa only [CacheReplay.signedChainValues, Keygen.erasePrecomputation_parameter,
+      Keygen.erasePrecomputation_chainStart] using
+      Keygen.keygen_chainWalk_eq_of_cache_le
+        ((keyResult.1.1,
+          Keygen.erasePrecomputation
+            (Keygen.precomputedSecretKey parameter secret keyResult.2)), keyResult.2)
+        hold largerCache hle leafIndex chain (encoding chain).val
+          (Nat.le_pred_of_lt (encoding chain).isLt)
   · rw [CacheReplay.precomputedAuthenticationPath_eq]
     exact CappedExecution.TreeCacheStable.authenticationPath_eq
       (Keygen.precomputedSecretKey parameter secret keyResult.2) keyResult.2

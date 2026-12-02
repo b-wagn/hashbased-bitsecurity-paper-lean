@@ -94,6 +94,19 @@ attribute [irreducible] cappedSign
 def Keygen.erasePrecomputation (secretKey : SecretKey) : SecretKey :=
   SecretKey.withoutPrecomputation secretKey.parameter secretKey.chainStart
 
+/-- Rewrite with this rather than leaving `(erasePrecomputation key).parameter = key.parameter` to
+definitional unfolding: for a concrete key, a type checker may compare the two keys field by field,
+including their `lifetime`-long vectors, which external checkers such as nanoda cannot finish. The
+proof goes through `cases` so that `simp` records the rewrite instead of applying it definitionally. -/
+theorem Keygen.erasePrecomputation_parameter (secretKey : SecretKey) :
+    (erasePrecomputation secretKey).parameter = secretKey.parameter := by
+  cases secretKey; rfl
+
+/-- See `Keygen.erasePrecomputation_parameter`. -/
+theorem Keygen.erasePrecomputation_chainStart (secretKey : SecretKey) :
+    (erasePrecomputation secretKey).chainStart = secretKey.chainStart := by
+  cases secretKey; rfl
+
 def Keygen.erasePrecomputedKeyResult (result : PublicKey × SecretKey) :
     PublicKey × SecretKey :=
   (result.1, erasePrecomputation result.2)

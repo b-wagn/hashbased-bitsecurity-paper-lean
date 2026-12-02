@@ -58,9 +58,9 @@ theorem run_deriveParametersAndSecrets_prepared (seed : MasterSeed)
       (Seeded.signingDerivationCache seed parameterOutput outputs randomizers) =
         pure ((parameterOutput, outputs),
           Seeded.signingDerivationCache seed parameterOutput outputs randomizers) := by
-  exact ((DeterministicSigning.resolves_of_run (Seeded.deriveParametersAndSecrets seed) ∅ _
+  exact ((DeterministicSigning.resolves_of_run' (Seeded.deriveParametersAndSecrets seed) ∅ _ _
     (deriveParametersAndSecrets_support seed parameterOutput outputs)).mono
-      (DeterministicSigning.cache_le_of_run (Seeded.prepareRandomizers (parameterOutput) seed) _ _
+      (DeterministicSigning.cache_le_of_run' (Seeded.prepareRandomizers parameterOutput seed) _ _ _
         (prepareRandomizers_support seed parameterOutput outputs randomizers))).run_eq_pure
 
 theorem keygenFromSeed_eq_derive_then_tree (seed : MasterSeed) :
