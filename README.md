@@ -50,3 +50,17 @@ lake exe slh-dsa-kat                                  # signing takes minutes pe
 
 The build fails if a main theorem depends on an axiom other than `propext`, `Classical.choice` and
 `Quot.sound`.
+
+### Sandboxed kernel check (optional)
+
+```sh
+lake check
+```
+
+`lake build` trusts the build itself: tactics and other code from every dependency run inside it.
+`lake check` rebuilds the project in a sandbox, exports every declaration and replays the export
+through Lean's kernel outside that code, rejecting any axiom beyond the three above. It needs
+`bubblewrap` (`apt install bubblewrap`) and takes about ten minutes.
+
+`lake check --paranoid` also runs five external checkers. Four accept this project; nanoda fails on
+two proofs in Lean core's own `Std.Time` (in every Mathlib project), not on code here.

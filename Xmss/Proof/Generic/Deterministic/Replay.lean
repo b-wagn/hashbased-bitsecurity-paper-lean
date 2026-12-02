@@ -76,6 +76,25 @@ theorem resolves_of_run {α : Type} (computation : OracleComp (D →ₒ R) α)
         (ih step.1 step.2 result htail)
 
 omit [Code] in
+/-- `resolves_of_run` with the result's value and cache as separate arguments. Use it when they are
+concrete terms: the plain form leaves `(value, after).2` to be matched against `after`, and a type
+checker that unfolds a large cache definition before reducing that projection may not finish. -/
+theorem resolves_of_run' {α : Type} (computation : OracleComp (D →ₒ R) α)
+    (before : QueryCache (D →ₒ R)) (value : α) (after : QueryCache (D →ₒ R))
+    (h : (value, after) ∈ support ((simulateQ randomOracle computation).run before)) :
+    Resolves after computation value :=
+  resolves_of_run computation before (value, after) h
+
+omit [Code] in
+/-- `cache_le_of_run` with the result's value and cache as separate arguments; see
+`resolves_of_run'`. -/
+theorem cache_le_of_run' {α : Type} (computation : OracleComp (D →ₒ R) α)
+    (before : QueryCache (D →ₒ R)) (value : α) (after : QueryCache (D →ₒ R))
+    (h : (value, after) ∈ support ((simulateQ randomOracle computation).run before)) :
+    before ≤ after :=
+  cache_le_of_run computation before (value, after) h
+
+omit [Code] in
 theorem Resolves.run_eq_pure {α : Type} {cache : QueryCache (D →ₒ R)}
     {computation : OracleComp (D →ₒ R) α} {value : α}
     (h : Resolves cache computation value) :

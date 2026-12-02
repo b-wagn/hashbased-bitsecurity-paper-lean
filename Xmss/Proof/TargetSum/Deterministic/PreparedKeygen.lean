@@ -58,9 +58,9 @@ theorem run_deriveParametersAndSecrets_prepared (seed : MasterSeed)
       (Seeded.signingDerivationCache seed parameterOutput outputs randomizers) =
         pure ((parameterOutput, outputs),
           Seeded.signingDerivationCache seed parameterOutput outputs randomizers) := by
-  exact ((DeterministicSigning.resolves_of_run (Seeded.deriveParametersAndSecrets seed) ∅ _
+  exact ((DeterministicSigning.resolves_of_run' (Seeded.deriveParametersAndSecrets seed) ∅ _ _
     (deriveParametersAndSecrets_support seed parameterOutput outputs)).mono
-      (DeterministicSigning.cache_le_of_run (Seeded.prepareRandomizers (parameterOutput) seed) _ _
+      (DeterministicSigning.cache_le_of_run' (Seeded.prepareRandomizers parameterOutput seed) _ _ _
         (prepareRandomizers_support seed parameterOutput outputs randomizers))).run_eq_pure
 
 theorem keygenFromSeed_eq_derive_then_tree (seed : MasterSeed) :
@@ -143,8 +143,8 @@ theorem exists_prepared_tree_of_independent (seed : MasterSeed)
   · intro input hinput
     exact hagree input (fun h => hinput h.1)
   · intro position
-    exact (DeterministicSigning.cache_le_of_run _ _ _ hcache)
-      (Seeded.signingDerivationCache_randomizer seed parameterOutput outputs randomizers position)
+    exact (DeterministicSigning.cache_le_of_run' _ _ _ _ hcache) ((Seeded.hashCache_apply _ _).trans
+      (Seeded.signingDerivationCache_randomizer seed parameterOutput outputs randomizers position))
 
 /-- info: 'Xmss.TargetSum.Seeded.exists_prepared_tree_of_independent' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
